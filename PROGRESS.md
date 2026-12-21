@@ -1,0 +1,114 @@
+# Progress
+
+Milestones from the brief. After each: `flutter analyze` (0 issues) and `flutter test` (green).
+
+- [x] 1. Project setup, dependencies, lint rules, folder structure, router, theme
+- [x] 2. Core pixel system (palette, sprite atlas, pixel text, widgets, sprite gallery)
+- [x] 3. Audio synth + SFX service, haptics
+- [x] 4. Progress models, repository, XP/stars logic, with tests
+- [x] 5. Game contract, registry, shared shell (HUD, pause, tutorial, results)
+- [x] 6. Home, category, level select, settings screens wired to real data
+- [x] 7. Games (one at a time):
+  - [x] Pixel Pairs
+  - [x] Number Hunt
+  - [x] Bubble Pop
+  - [x] Breath Orb
+  - [x] Light Flip
+  - [x] Slide 15
+  - [x] Echo Tones
+  - [x] Color Clash
+  - [x] Grid Recall
+  - [x] Tidy Up
+  - [x] Go / No-Go
+  - [x] Arrow Flanker
+  - [x] Market List
+  - [x] N-Back Blocks
+  - [x] Crate Push
+  - [x] Pixel Paint
+  - [x] Sand Garden
+  - [x] Steady Path
+  - [x] Brick Bounce
+  - [x] Block Drop
+- [x] 8. Meta systems UI: daily missions, daily mix, streaks, achievements, shop, stats, mood
+- [x] 9. Polish: transitions, reduce motion, colorblind mode, empty states, app icon, splash
+- [x] 10. Final analyze + tests, README, summary
+
+## Notes for a resuming session
+
+- Material is imported from `package:material_ui/material_ui.dart` (Flutter 3.50).
+- Logic for meta systems (streak, missions, achievements) lives in `lib/meta/` and is
+  applied by `lib/progress/apply_result.dart`; UI is under `lib/screens/`.
+- Games are written by following `docs/GAME_GUIDE.md`; `lib/games/pixel_pairs/` is the reference.
+
+## Summary
+
+20 offline mini-games in four categories (Calm, Focus, Memory, Play), 30 levels each,
+plus endless modes for Bubble Pop, Sand Garden, Brick Bounce and Block Drop. Around them:
+XP and titles, coins and a cosmetics shop, three daily missions, a daily mix, streaks with
+a weekly freeze, 28 achievements, stats and an optional mood check-in. Art is Dart string
+grids, sound is synthesised at runtime, progress is versioned JSON on the device.
+
+### Checked
+
+- `flutter analyze`, `dart format` and `flutter test`. Every menu and every game's level 1
+  is laid out at 320x568 and 1024x1366, at text scale 1 and 2.
+- Levels 1 and 30 of all games viewed as rendered frames at 390x844.
+- iPhone 17 Pro simulator: Crate Push level 1 played to the results screen, part of a
+  Bubble Pop level, menus, saved progress after relaunch.
+- Android release APK builds and requests no INTERNET permission.
+
+### Not checked
+
+- Nothing has run on a physical device or an Android emulator.
+- 60 fps has not been profiled. Sound and haptics have not been heard or felt (the
+  simulator log shows no audio errors).
+- The other 18 games have been tested by automated tests and still frames, not by hand.
+  Difficulty and star thresholds are not tuned with real players.
+
+### Known limitations
+
+- Touch targets below 44 dp: Pixel Paint cells (about 14 dp in 24x24 pictures; painting
+  works by dragging) and Steady Path's corridor (about 26 dp when narrowest, by design).
+  Sizes assume 2 dp per art pixel; screens narrower than about 360 dp scale smaller.
+- Menu text grows with the system setting up to 1.5x, then stops. Text inside game
+  canvases does not scale.
+- Steady Path only ever heads downward.
+- Slide 15 stars compare against scramble length, not the true shortest solution.
+- Crate Push does not warn when a crate is stuck; undo and restart are free. Its level
+  data file is 428 lines, slightly over the 400-line goal.
+- Block Drop has no soft drop. Line missions there and Brick Bounce levels end at 4:30.
+- Timed Focus rounds and N-Back need roughly 50-60% accuracy to clear.
+- The Android release build is signed with the debug key (Flutter's default); set up a
+  real key before publishing.
+
+# Expansion
+
+Plan and decisions: `PLAN_EXPANSION.md`. Rules for new games: `docs/GAME_GUIDE.md`.
+
+- [x] 1. Read the existing code, write `PLAN_EXPANSION.md`
+- [x] 2. Contract, migration + test, category colours, home grid
+- [x] 3. Part A: [x] Odd One Out [x] Koi Pond [x] Room Shift [x] Pipe Flow
+- [x] 4. Hero, stats, gear, gold, camp shop, hero screen
+- [x] 5. Adventure: [x] Dungeon Dash [x] Boss Duel [x] Rune Gate [x] Arrow Ranger [x] Tactics Camp [x] Sky Ruins
+- [x] 6. Story Mode: map, data, dialogue, chapter bosses, rewards, credits
+- [x] 7. Casino foundation: bankroll, refills, odds, toggles, reminder
+- [x] 8. Casino: [x] Pixel Slots [x] Scratch & Win [x] Lucky Wheel [x] Plinko Drop [x] Mega Reels [x] Pixel Derby
+- [x] 9. Daily mix, missions, awards, stats, Hide Casino everywhere
+- [x] 10. Polish, final tests, README, summary
+
+## Expansion summary
+
+- 36 games, six per category. Story Mode has 6 chapters: 36 missions, 12 dialogue scenes and 6 bosses.
+- Saves moved to schema 2. Checked with a fixture written by the old app and by
+  upgrading a real install in the simulator.
+- Every level or mission of the Adventure games is beaten in tests by a bot or solver
+  with a level 1 hero. All casino options return 90-97%.
+- The games were built in parallel, not strictly in the order above, and the full
+  suite ran after they were combined.
+
+### Not verified
+
+- No physical device: 60 fps, sound and haptics are unmeasured there.
+- No people have playtested it. Star thresholds, difficulty and "under 5 minutes"
+  come from bots and estimates.
+- Early Sky Ruins levels take a bot 41-59 s, a little under the 60 s target.

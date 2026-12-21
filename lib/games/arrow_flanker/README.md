@@ -1,0 +1,18 @@
+# Arrow Flanker (Focus)
+
+A flanker task: five arrows appear in a row and you tap the direction of the
+**middle** one (marked by an orange underline) while the outer four try to
+mislead you.
+
+- **Round:** 14 trials (level 1) up to 22 (level 30).
+- **Directions:** left/right buttons for levels 1–15, a four-way d-pad
+  (adds up/down) from level 16.
+- **Trial mix:** incongruent share 30% → 75%; neutral bars (no direction)
+  appear only in early levels; congruent trials fill the rest. With four
+  directions some incongruent flankers point perpendicular.
+- **Window:** 2.5 s down to 1.1 s; running out counts as a miss.
+- **Jitter:** from level 11 the row shifts sideways a little each trial.
+- **Stars:** 3★ accuracy ≥ 90% and average reaction ≤ 1000 ms (early) down
+  to 750 ms (level 30); 2★ ≥ 75%; 1★ ≥ 50%; below that not cleared.
+- **Stats:** `reactionMs`, `accuracy` (0–100), `flankerCostMs`
+  (incongruent minus congruent average reaction).

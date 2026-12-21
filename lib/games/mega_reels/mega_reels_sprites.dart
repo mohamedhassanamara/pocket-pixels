@@ -1,0 +1,153 @@
+import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
+
+/// Original 12x12 reel art, in the order of `MegaSymbol.values`. Every symbol
+/// has its own outline, so none relies on colour.
+abstract final class MegaSprites {
+  static const Sprite clover = [
+    '...88..88...',
+    '..88888888..',
+    '..88888888..',
+    '.8888888888.',
+    '888889988888',
+    '888898898888',
+    '888889988888',
+    '.8888998888.',
+    '..88.99.88..',
+    '.....99.....',
+    '....99......',
+    '...99.......',
+  ];
+  static const Sprite mushroom = [
+    '....5555....',
+    '..55544555..',
+    '.5555445555.',
+    '.5445555555.',
+    '554455554455',
+    '555555554455',
+    '555555555555',
+    '...eeeeee...',
+    '...44444e...',
+    '...44444e...',
+    '...44444e...',
+    '....444e....',
+  ];
+  static const Sprite fish = [
+    '............',
+    '....bbb.....',
+    '...bbbbb...b',
+    '.bbbbbbbb.bb',
+    'bb4bbabbbbbb',
+    'bb1bbbabbbb.',
+    'bbbbbbabbbb.',
+    'bbbbbabbbbbb',
+    '.bbbbbbbb.bb',
+    '...bbbbb...b',
+    '....bb......',
+    '............',
+  ];
+  static const Sprite key = [
+    '...3333.....',
+    '..334433....',
+    '.334..333...',
+    '.34....33...',
+    '.33....33...',
+    '.333..333...',
+    '..333333....',
+    '...3333.....',
+    '....33......',
+    '....33333...',
+    '....33.33...',
+    '....3333....',
+  ];
+  static const Sprite crown = [
+    '............',
+    '.....55.....',
+    '7....77....7',
+    '77..7777..77',
+    '777.7777.777',
+    '777777777777',
+    '774777777477',
+    '777777777777',
+    '666666666666',
+    '6a66d66d66a6',
+    '666666666666',
+    '............',
+  ];
+  static const Sprite gem = [
+    '............',
+    '..aaaaaaaa..',
+    '.a44aaaaaba.',
+    'a444aaaaabba',
+    'bbbbbbbbbbbb',
+    '.a4aaaaaaba.',
+    '..a4aaaaba..',
+    '...a4aaba...',
+    '....a4ba....',
+    '.....aa.....',
+    '............',
+    '............',
+  ];
+  static const Sprite rocket = [
+    '.....55.....',
+    '....5555....',
+    '...444443...',
+    '...44bb43...',
+    '...44bb43...',
+    '...444443...',
+    '.5.444443.5.',
+    '55.444443.55',
+    '555444443555',
+    '5..366663..5',
+    '....6776....',
+    '.....77.....',
+  ];
+  static const Sprite wild = [
+    'cccccccccccc',
+    'c4444444444c',
+    'c4c44cc44c4c',
+    'c4c44cc44c4c',
+    'c4c44cc44c4c',
+    'c4c4cccc4c4c',
+    'c4cccccccc4c',
+    'c4ccc44ccc4c',
+    'c4cc4444cc4c',
+    'c4c444444c4c',
+    'c4444444444c',
+    'cccccccccccc',
+  ];
+  static const Sprite scatter = [
+    '..dd....dd..',
+    '.d..d..d..d.',
+    '.d...dd...d.',
+    '..dddddddd..',
+    'dddd4444dddd',
+    'dddd4444dddd',
+    '222222222222',
+    '.dddd44dddd.',
+    '.dddd44dddd.',
+    '.dddd44dddd.',
+    '.dddd44dddd.',
+    '.dddddddddd.',
+  ];
+
+  static const List<Sprite> symbols = [clover, mushroom, fish, key, crown, gem, rocket, wild, scatter];
+
+  static const Sprite icon = [
+    '7777777777777777',
+    '7111111111111117',
+    '7188.55.aa.88.17',
+    '7188.55.aa.88.17',
+    '71............17',
+    '7222222222222227',
+    '71............17',
+    '74444.55.77.4447',
+    '74444.55.77.4447',
+    '71............17',
+    '7222222222222227',
+    '71............17',
+    '71aa.77.88.55.17',
+    '71aa.77.88.55.17',
+    '7111111111111117',
+    '7777777777777777',
+  ];
+}

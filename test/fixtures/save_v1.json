@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "xp": 1840,
+  "coins": 263,
+  "games": {
+    "pixel_pairs": {
+      "levels": {
+        "0": {
+          "s": 1,
+          "b": 500,
+          "t": 9000,
+          "p": 2
+        },
+        "1": {
+          "s": 2,
+          "b": 501,
+          "t": 9001,
+          "p": 2
+        },
+        "2": {
+          "s": 3,
+          "b": 502,
+          "t": 9002,
+          "p": 2
+        },
+        "3": {
+          "s": 1,
+          "b": 503,
+          "t": 9003,
+          "p": 2
+        },
+        "4": {
+          "s": 2,
+          "b": 504,
+          "t": 9004,
+          "p": 2
+        },
+        "5": {
+          "s": 3,
+          "b": 505,
+          "t": 9005,
+          "p": 2
+        },
+        "6": {
+          "s": 1,
+          "b": 506,
+          "t": 9006,
+          "p": 2
+        },
+        "7": {
+          "s": 2,
+          "b": 507,
+          "t": 9007,
+          "p": 2
+        },
+        "8": {
+          "s": 3,
+          "b": 508,
+          "t": 9008,
+          "p": 2
+        },
+        "9": {
+          "s": 1,
+          "b": 509,
+          "t": 9009,
+          "p": 2
+        },
+        "10": {
+          "s": 2,
+          "b": 510,
+          "t": 9010,
+          "p": 2
+        },
+        "11": {
+          "s": 3,
+          "b": 511,
+          "t": 9011,
+          "p": 2
+        }
+      },
+      "endlessBest": 0,
+      "playTimeMs": 0,
+      "tutorialSeen": false
+    },
+    "block_drop": {
+      "levels": {
+        "0": {
+          "s": 3,
+          "b": 900,
+          "p": 5
+        }
+      },
+      "endlessBest": 4100,
+      "playTimeMs": 654321,
+      "tutorialSeen": true
+    }
+  },
+  "settings": {
+    "music": false,
+    "sfx": true,
+    "haptics": true,
+    "reduceMotion": true,
+    "shapeMode": false,
+    "highContrast": false,
+    "moodCheckIn": true
+  },
+  "streak": {
+    "current": 4,
+    "best": 9,
+    "last": 20261220,
+    "freezeWeek": 202650
+  },
+  "missionDate": 20261220,
+  "missions": [
+    {
+      "id": "g_hunt",
+      "target": 2,
+      "progress": 1,
+      "rewarded": false
+    }
+  ],
+  "achievements": [
+    "first_clear",
+    "shopper",
+    "streak_3"
+  ],
+  "owned": [
+    "blob",
+    "classic",
+    "dusk",
+    "gold",
+    "standard"
+  ],
+  "theme": "dusk",
+  "hudFrame": "gold",
+  "pet": "blob",
+  "moods": [
+    {
+      "d": 20261220,
+      "g": "breath_orb",
+      "b": 2,
+      "a": 4
+    }
+  ],
+  "counters": {
+    "bubblesPopped": 212,
+    "missionsDone": 4,
+    "bestReactionMs": 341.5
+  },
+  "nbackTrend": [
+    60,
+    80,
+    95
+  ],
+  "mixDate": 20261220,
+  "mixStep": 2,
+  "createdAt": 1766200000000
+}

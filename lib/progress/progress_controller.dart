@@ -1,0 +1,151 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/game_registry.dart';
+import 'package:pocket_pixels/meta/achievements.dart';
+import 'package:pocket_pixels/meta/shop.dart';
+import 'package:pocket_pixels/progress/apply_result.dart';
+import 'package:pocket_pixels/progress/apply_special.dart';
+import 'package:pocket_pixels/progress/models.dart';
+import 'package:pocket_pixels/progress/player_profile.dart';
+import 'package:pocket_pixels/progress/progress_repository.dart';
+
+/// Overridden in `main.dart` with the real repository.
+final progressRepositoryProvider = Provider<ProgressRepository>((ref) => InMemoryProgressRepository());
+
+/// Overridden in `main.dart` with the profile loaded before `runApp`.
+final initialProfileProvider = Provider<PlayerProfile>((ref) => PlayerProfile());
+
+/// Injectable clock for tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final progressProvider = NotifierProvider<ProgressController, PlayerProfile>(ProgressController.new);
+
+class ProgressController extends Notifier<PlayerProfile> {
+  @override
+  PlayerProfile build() {
+    final p = ref.read(initialProfileProvider).copy();
+    ensureMissionsForToday(p, ref.read(clockProvider)());
+    return p;
+  }
+
+  DateTime get _now => ref.read(clockProvider)();
+
+  AchievementContext get _context => AchievementContext(
+    categories: {for (final g in gameRegistry) g.id: g.category},
+    levelCounts: {for (final g in gameRegistry) g.id: g.levelCount},
+    today: _now,
+  );
+
+  /// Copies the profile, applies [change], publishes and persists it.
+  T _mutate<T>(T Function(PlayerProfile p) change) {
+    final next = state.copy();
+    final out = change(next);
+    state = next;
+    unawaited(ref.read(progressRepositoryProvider).save(next));
+    return out;
+  }
+
+  /// Changes the profile from outside this class. [change] edits a copy that
+  /// is then published and saved.
+  T update<T>(T Function(PlayerProfile p) change) => _mutate(change);
+
+  /// Like [update], then unlocks any awards the change earned.
+  void updateAndCheck(void Function(PlayerProfile p) change) => _mutate((p) {
+    change(p);
+    Achievements.check(p, _context);
+  });
+
+  /// Records one finished story node.
+  Reward recordStory(StoryReward node, LevelResult result) =>
+      _mutate((p) => applyStoryResult(p, node: node, result: result, now: _now, context: _context));
+
+  Reward recordResult(MiniGame game, LevelConfig config, LevelResult result) => _mutate(
+    (p) => applyResult(
+      p,
+      gameId: game.id,
+      category: game.category,
+      levelIndex: config.levelIndex,
+      result: result,
+      now: _now,
+      context: _context,
+    ),
+  );
+
+  /// Called when the date may have rolled over (e.g. app resumed).
+  void refreshDay() {
+    if (state.missionDateKey != dateKey(_now)) _mutate((p) => ensureMissionsForToday(p, _now));
+  }
+
+  void updateSettings(void Function(Settings s) change) => _mutate((p) => change(p.settings));
+
+  void markTutorialSeen(String gameId) {
+    if (state.peekGame(gameId)?.tutorialSeen ?? false) return;
+    _mutate((p) => p.game(gameId).tutorialSeen = true);
+  }
+
+  /// Buys [id] if affordable. Returns true on success.
+  bool buy(String id) {
+    final item = Shop.byId(id);
+    if (item == null || item.reward || state.owned.contains(id) || state.coins < item.price) return false;
+    _mutate((p) {
+      p
+        ..coins -= item.price
+        ..owned.add(id);
+      Achievements.check(p, _context);
+    });
+    equip(id);
+    return true;
+  }
+
+  void equip(String id) {
+    final item = Shop.byId(id);
+    if (item == null || !state.owned.contains(id)) return;
+    _mutate((p) {
+      switch (item.kind) {
+        case CosmeticKind.theme:
+          p.theme = id;
+        case CosmeticKind.frame:
+          p.hudFrame = id;
+        case CosmeticKind.pet:
+          p.pet = id;
+      }
+    });
+  }
+
+  void addMoodBefore(String gameId, int mood) =>
+      _mutate((p) => p.moods.add(MoodEntry(dateKey: dateKey(_now), gameId: gameId, before: mood)));
+
+  void addMoodAfter(int mood) => _mutate((p) {
+    if (p.moods.isNotEmpty && p.moods.last.after == null) p.moods.last.after = mood;
+    if (p.moods.length > 60) p.moods.removeRange(0, p.moods.length - 60);
+  });
+
+  /// Daily Mix bookkeeping. [step] is how many mix games are done today.
+  void setDailyMixStep(int step) => _mutate((p) {
+    final today = dateKey(_now);
+    if (p.dailyMixDateKey != today) {
+      p
+        ..dailyMixDateKey = today
+        ..dailyMixStep = 0;
+    }
+    p.dailyMixStep = step;
+    if (step == 3) {
+      p.addCounter('dailyMixes', 1);
+      Achievements.check(p, _context);
+    }
+  });
+
+  int dailyMixStepToday() => state.dailyMixDateKey == dateKey(_now) ? state.dailyMixStep : 0;
+
+  Future<void> resetAll() async {
+    final settings = state.settings;
+    await ref.read(progressRepositoryProvider).reset();
+    final fresh = PlayerProfile(settings: settings, createdAt: _now.millisecondsSinceEpoch);
+    ensureMissionsForToday(fresh, _now);
+    state = fresh;
+    unawaited(ref.read(progressRepositoryProvider).save(fresh));
+  }
+}

@@ -1,0 +1,216 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/audio/audio_service.dart';
+import 'package:pocket_pixels/core/audio/sfx.dart';
+import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/shared/overlays.dart';
+import 'package:pocket_pixels/meta/missions.dart';
+import 'package:pocket_pixels/progress/apply_result.dart';
+import 'package:pocket_pixels/progress/xp.dart';
+
+class ResultsView extends StatefulWidget {
+  const ResultsView({
+    required this.game,
+    required this.config,
+    required this.result,
+    required this.reward,
+    required this.audio,
+    required this.reduceMotion,
+    required this.onRetry,
+    required this.onMenu,
+    super.key,
+    this.onNext,
+    this.nextLabel = 'NEXT',
+    this.askMood = false,
+    this.onMood,
+  });
+
+  final MiniGame game;
+  final LevelConfig config;
+  final LevelResult result;
+  final Reward reward;
+  final AudioService audio;
+  final bool reduceMotion;
+  final VoidCallback onRetry;
+  final VoidCallback onMenu;
+  final VoidCallback? onNext;
+  final String nextLabel;
+  final bool askMood;
+  final ValueChanged<int>? onMood;
+
+  @override
+  State<ResultsView> createState() => _ResultsViewState();
+}
+
+class _ResultsViewState extends State<ResultsView> {
+  int _shown = 0;
+  int? _mood;
+  final List<Timer> _timers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final stars = widget.result.cleared ? widget.result.stars : 0;
+    if (widget.reduceMotion) {
+      _shown = stars;
+    } else {
+      for (var i = 0; i < stars; i++) {
+        _timers.add(
+          Timer(Duration(milliseconds: 350 + i * 380), () {
+            if (!mounted) return;
+            setState(() => _shown = i + 1);
+            widget.audio.play(Sfx.star);
+          }),
+        );
+      }
+    }
+    if (widget.reward.leveledUp) {
+      _timers.add(Timer(Duration(milliseconds: 500 + stars * 380), () => widget.audio.play(Sfx.levelUp)));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.result;
+    final rw = widget.reward;
+    final accent = widget.game.category.accent;
+    final endless = widget.config.isEndless;
+    final casino = widget.game.category == GameCategory.casino;
+    final title = casino
+        ? (r.cleared ? 'TABLE COMPLETE!' : 'NOT THIS TIME')
+        : widget.config.mission != null && r.cleared
+        ? 'MISSION CLEAR!'
+        : endless
+        ? 'RUN OVER'
+        : r.cleared
+        ? 'LEVEL CLEAR!'
+        : 'TRY AGAIN';
+    return ShellOverlay(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PixelText(title, size: 14, color: r.cleared || endless ? pc(P.yellow) : pc(P.red), align: TextAlign.center),
+          const SizedBox(height: 16),
+          if (!endless) Center(child: StarRow(earned: _shown, cell: 5)),
+          if (!endless) const SizedBox(height: 16),
+          if (casino) ...[
+            _row('ROUNDS', '${r.stats['rounds'] ?? 0}'),
+            _row('CHIPS', '${(r.stats['net'] ?? 0) > 0 ? '+' : ''}${r.stats['net'] ?? 0}'),
+          ] else ...[
+            _row('SCORE', '${r.score}'),
+            if (widget.config.mission == null)
+              _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
+          ],
+          _row('TIME', formatDuration(r.time)),
+          if (rw.xp > 0) _row('XP', '+${rw.xp}', color: pc(P.green)),
+          if (rw.coins > 0) _row('COINS', '+${rw.coins}', color: pc(P.yellow)),
+          if (rw.gold > 0) _row('GOLD', '+${rw.gold}', color: pc(P.orange)),
+          if (rw.heroXp > 0) _row('HERO XP', '+${rw.heroXp}', color: pc(P.teal)),
+          for (final name in rw.unlocks) ...[
+            const SizedBox(height: 8),
+            PixelText('FOUND: ${name.toUpperCase()}', color: pc(P.lilac), align: TextAlign.center),
+          ],
+          if (rw.heroLevel != null) ...[
+            const SizedBox(height: 8),
+            PixelText('HERO LEVEL ${rw.heroLevel}!', color: pc(P.teal), align: TextAlign.center),
+          ],
+          if (rw.leveledUp) ...[
+            const SizedBox(height: 8),
+            PixelText(
+              'LEVEL UP! LV ${rw.newLevel} ${Xp.titleFor(rw.newLevel).toUpperCase()}',
+              color: pc(P.yellow),
+              align: TextAlign.center,
+            ),
+          ],
+          if (rw.freezeUsed) ...[
+            const SizedBox(height: 8),
+            PixelText('Streak freeze used - streak saved!', color: pc(P.teal), align: TextAlign.center),
+          ],
+          for (final m in rw.missions) ...[
+            const SizedBox(height: 8),
+            PixelText(
+              'MISSION DONE: ${Missions.template(m.templateId)?.describe(m.target) ?? ''}',
+              color: pc(P.green),
+              align: TextAlign.center,
+            ),
+          ],
+          for (final a in rw.achievements) ...[
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SpriteView(Sprites.trophy, cell: 2),
+                const SizedBox(width: 8),
+                Flexible(child: PixelText(a.title.toUpperCase(), color: pc(P.yellow))),
+              ],
+            ),
+          ],
+          if (widget.askMood) ...[
+            const SizedBox(height: 16),
+            PixelText('HOW DO YOU FEEL NOW?', color: pc(P.teal), align: TextAlign.center),
+            const SizedBox(height: 8),
+            MoodPicker(
+              selected: _mood,
+              onPick: (m) {
+                if (_mood != null) return;
+                setState(() => _mood = m);
+                widget.onMood?.call(m);
+              },
+            ),
+          ],
+          const SizedBox(height: 20),
+          if (widget.onNext != null) ...[
+            PixelButton(
+              label: widget.nextLabel,
+              onPressed: widget.onNext,
+              color: accent,
+              sfx: Sfx.select,
+              expand: true,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: PixelButton(label: 'RETRY', icon: Sprites.restart, onPressed: widget.onRetry, expand: true),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PixelButton(
+                  label: 'MENU',
+                  icon: Sprites.home,
+                  onPressed: widget.onMenu,
+                  color: pc(P.slate),
+                  expand: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(String k, String v, {Color? color}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        PixelText(k, color: pc(P.grey)),
+        const Spacer(),
+        PixelText(v, color: color),
+      ],
+    ),
+  );
+}

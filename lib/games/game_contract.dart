@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/pixel/palette.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
@@ -104,6 +105,10 @@ abstract class MiniGame {
 
   /// Extra sprites to render into the atlas at startup.
   List<Sprite> get sprites => const [];
+
+  /// Background sound while the game is open. Calm games without one use the
+  /// shared pad, other games play in silence.
+  Track? get track => null;
 
   /// A short explainer shown before a level starts (e.g. N-Back rules).
   String? preLevelNote(LevelConfig config) => null;

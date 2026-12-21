@@ -58,7 +58,11 @@ class _PocketPixelsAppState extends ConsumerState<PocketPixelsApp> {
     ref.read(audioServiceProvider)
       ..sfxEnabled = s.sfx
       ..musicEnabled = s.music;
-    if (!s.music) ref.read(audioServiceProvider).stopAmbient();
+    if (!s.music) {
+      ref.read(audioServiceProvider)
+        ..stopAmbient()
+        ..stopTrack();
+    }
     ref.read(hapticsProvider).enabled = s.haptics;
 
     final palette = paletteFor(profile);

@@ -89,7 +89,12 @@ class _GameShellState extends ConsumerState<GameShell> {
     final seen = profile.peekGame(game.id)?.tutorialSeen ?? false;
     _phase = !seen ? _Phase.tutorial : _afterTutorial();
     if (_phase == _Phase.playing) _beginPlay();
-    if (_calm) _audio.startAmbient();
+    final track = game.track;
+    if (track != null) {
+      _audio.startTrack(track);
+    } else if (_calm) {
+      _audio.startAmbient();
+    }
   }
 
   void _casinoTick() {
@@ -217,7 +222,11 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   @override
   void dispose() {
-    if (_calm) _audio.stopAmbient();
+    if (game.track != null) {
+      _audio.stopTrack();
+    } else if (_calm) {
+      _audio.stopAmbient();
+    }
     _lifecycle.dispose();
     _casinoTimer?.cancel();
     _paused.dispose();

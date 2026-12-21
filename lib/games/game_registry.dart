@@ -14,6 +14,7 @@ import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/go_no_go/go_no_go_game.dart';
 import 'package:pocket_pixels/games/grid_recall/grid_recall_game.dart';
 import 'package:pocket_pixels/games/koi_pond/koi_pond_game.dart';
+import 'package:pocket_pixels/games/lantern_drift/lantern_drift_game.dart';
 import 'package:pocket_pixels/games/light_flip/light_flip_game.dart';
 import 'package:pocket_pixels/games/lucky_wheel/lucky_wheel_game.dart';
 import 'package:pocket_pixels/games/market_list/market_list_game.dart';
@@ -46,6 +47,7 @@ const List<MiniGame> gameRegistry = [
   TidyUpGame(),
   PixelPaintGame(),
   KoiPondGame(),
+  LanternDriftGame(),
   ColorClashGame(),
   NumberHuntGame(),
   GoNoGoGame(),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_table.dart';
+import 'package:pocket_pixels/casino/result_summary.dart';
+import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
@@ -102,6 +104,28 @@ class LuckyWheelViewState extends CasinoTableState<LuckyWheelView> {
   void dispose() {
     face.dispose();
     super.dispose();
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) {
+    final landed = face.landed!;
+    final color = Wheel.colorAt(landed);
+    return ResultSummary(
+      picture: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: pc(color.paletteIndex),
+          border: Border.all(color: pc(P.white), width: 2),
+        ),
+        child: PixelText('x${Wheel.multipliers[landed]}', size: 10, color: pc(P.navy)),
+      ),
+      lines: [
+        'Landed on ${color.label} x${Wheel.multipliers[landed]}',
+        'You bet on ${face.pick.color?.label ?? 'x${face.pick.multiplier}'}',
+      ],
+    );
   }
 
   Widget _tile(WheelBet b, double width) =>

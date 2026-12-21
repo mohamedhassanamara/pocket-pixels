@@ -1,12 +1,31 @@
 import 'dart:math' as math;
 
+/// One of several bets settled in the same round.
+class BetLine {
+  const BetLine(this.label, {required this.bet, required this.payout});
+
+  final String label;
+  final int bet;
+  final int payout;
+
+  int get net => payout - bet;
+}
+
 /// One settled round at a table. [tags] name what happened (e.g. `triple`).
 class RoundOutcome {
-  const RoundOutcome({required this.bet, required this.payout, this.tags = const {}});
+  const RoundOutcome({required this.bet, required this.payout, this.tags = const {}, this.lines = const []});
+
+  /// A round made of several bets.
+  RoundOutcome.of(this.lines, {this.tags = const {}})
+    : bet = lines.fold(0, (a, l) => a + l.bet),
+      payout = lines.fold(0, (a, l) => a + l.payout);
 
   final int bet;
   final int payout;
   final Set<String> tags;
+
+  /// Each bet of the round, for games that take several at once.
+  final List<BetLine> lines;
 
   int get net => payout - bet;
 

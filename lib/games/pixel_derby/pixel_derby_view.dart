@@ -13,6 +13,7 @@ import 'package:pocket_pixels/games/pixel_derby/pixel_derby_flame.dart';
 import 'package:pocket_pixels/games/pixel_derby/pixel_derby_logic.dart';
 import 'package:pocket_pixels/games/pixel_derby/pixel_derby_motion.dart';
 import 'package:pocket_pixels/games/pixel_derby/pixel_derby_panel.dart';
+import 'package:pocket_pixels/games/pixel_derby/pixel_derby_sprites.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
 
 class PixelDerbyView extends StatefulWidget {
@@ -96,6 +97,34 @@ class PixelDerbyViewState extends CasinoTableState<PixelDerbyView> {
       onDone: _raceOver,
     );
   }
+
+  @override
+  void onPlayAgain() {
+    // The next race has a new field, so the player picks a horse first.
+    onAction();
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (place, h) in result!.indexed)
+        Container(
+          color: h == pick ? pc(P.forest) : null,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Row(
+            children: [
+              SizedBox(width: 24, child: PixelText('${place + 1}.', color: pc(P.grey))),
+              SpriteView(DerbySprites.horses[h].first, cell: 1),
+              const SizedBox(width: 8),
+              Expanded(child: PixelText(field.names[h], color: pc(h == pick ? P.yellow : P.white))),
+            ],
+          ),
+        ),
+      const SizedBox(height: 6),
+      PixelText('${field.names[pick]} to ${type.rule.toLowerCase()}', align: TextAlign.center, height: 1.6),
+    ],
+  );
 
   void _raceOver() {
     if (!mounted) return;

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
+import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
@@ -14,7 +17,7 @@ import 'package:pocket_pixels/games/shared/game_loop.dart';
 /// settling, mission tracking and the out-of-chips panel.
 ///
 /// A round goes: [playRound] draws the result and saves it at once, the game
-/// animates it, then calls [revealRound].
+/// animates it, then calls [revealRound], which leads to the result pop-up.
 abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<T> {
   CasinoGame get game;
   LevelConfig get config;
@@ -32,6 +35,18 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   /// False while the player still has to choose something.
   bool get canAct => true;
 
+  /// Pictures and names what happened in [round] for the result pop-up.
+  Widget buildSummary(BuildContext context, RoundOutcome round);
+
+  /// Total paid by free spins in the round just played, if it had any.
+  int? get bonusTotal => null;
+
+  /// What PLAY AGAIN does: the same bet once more.
+  void onPlayAgain() => onAction();
+
+  /// Chips needed to play the same bet again.
+  int get nextStake => bet;
+
   static const headerHeight = 44.0;
   static const footerHeight = 44.0;
   static const double tableHeight = 320 - headerHeight - footerHeight;
@@ -47,8 +62,13 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   bool get rolling => _pending != null;
 
   RoundOutcome? _pending;
-  double _endIn = -1;
+  double _dialogIn = -1;
+  bool _dialogOpen = false;
+  RoundOutcome? _last;
   bool _done = false;
+
+  /// True from the start of a round until its pop-up is closed.
+  bool get busy => rolling || _dialogIn > 0 || _dialogOpen || _done;
 
   /// Chips as the player knows them: a hidden payout is not shown yet.
   int get shownChips => (scope.bankroll?.chips ?? 0) - (_pending?.payout ?? 0);
@@ -64,7 +84,7 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   RoundOutcome? playRound(RoundOutcome Function(int bet) draw, {int? stake}) {
     final amount = stake ?? bet;
     final bank = scope.bankroll!;
-    if (rolling || _endIn > 0 || _done || !bank.canBet(amount)) return null;
+    if (busy || !bank.canBet(amount)) return null;
     final outcome = draw(amount);
     if (!bank.settle(bet: outcome.bet, payout: outcome.payout)) return null;
     setState(() => _pending = outcome);
@@ -80,16 +100,47 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
       ..sfx(r.won ? Sfx.select : Sfx.tap)
       ..haptic(r.won ? Haptic.medium : Haptic.light);
     scope.progress.value = mission.progress(stats);
-    setState(() => _pending = null);
-    if (mission.finished(stats)) _endIn = 1.2;
+    setState(() {
+      _pending = null;
+      _last = r;
+      // A moment to see the board come to rest.
+      _dialogIn = scope.reduceMotion ? 0.1 : 0.5;
+    });
+  }
+
+  Future<void> _showResult() async {
+    final round = _last!;
+    final bank = scope.bankroll!;
+    setState(() => _dialogOpen = true);
+    final choice = await showCasinoResult(
+      context,
+      CasinoResultDialog(
+        outcome: round,
+        balance: bank.chips,
+        chipSkin: bank.state.chipSkin,
+        summary: buildSummary(context, round),
+        bonusTotal: bonusTotal,
+        reduceMotion: scope.reduceMotion,
+        tableDone: mission.finished(stats),
+        canRepeat: bank.canBet(nextStake),
+        onOdds: () => showOddsDialog(context, game),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _dialogOpen = false);
+    if (mission.finished(stats)) {
+      _finish();
+    } else if (choice == ResultChoice.again) {
+      onPlayAgain();
+    }
   }
 
   @override
   @mustCallSuper
   void tick(double dt) {
-    if (_endIn > 0) {
-      _endIn -= dt;
-      if (_endIn <= 0) _finish();
+    if (_dialogIn > 0) {
+      _dialogIn -= dt;
+      if (_dialogIn <= 0) unawaited(_showResult());
     }
   }
 
@@ -115,7 +166,7 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   @override
   Widget build(BuildContext context) {
     final bank = scope.bankroll!;
-    final waiting = rolling || _endIn > 0 || _done;
+    final waiting = busy;
     if (!waiting) {
       _bets = BankrollRules.betsFor(bank.chips, lowStakes: game.lowStakes);
       if (!_bets.contains(bet)) bet = _bets.first;

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_table.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
+import 'package:pocket_pixels/casino/result_summary.dart';
+import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
@@ -8,6 +10,7 @@ import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/mega_reels/mega_reels_game.dart';
 import 'package:pocket_pixels/games/mega_reels/mega_reels_logic.dart';
 import 'package:pocket_pixels/games/mega_reels/mega_reels_painter.dart';
+import 'package:pocket_pixels/games/mega_reels/mega_reels_sprites.dart';
 
 class MegaReelsView extends StatefulWidget {
   const MegaReelsView({required this.game, required this.config, required this.onFinish, super.key});
@@ -180,6 +183,34 @@ class _MegaReelsViewState extends CasinoTableState<MegaReelsView> {
       _round = null;
       _preview = 1.5;
     });
+  }
+
+  @override
+  int? get bonusTotal {
+    final free = _round?.free ?? const <MegaSpin>[];
+    return free.isEmpty ? null : free.fold<int>(0, (a, s) => a + s.payout);
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) {
+    final spin = _round!.base;
+    return ResultSummary(
+      picture: ResultSprites(
+        columns: MegaModel.reels,
+        cell: 2,
+        sprites: [
+          for (var row = 0; row < MegaModel.rows; row++)
+            for (var reel = 0; reel < MegaModel.reels; reel++)
+              MegaSprites.symbols[MegaModel.at(reel, spin.stops[reel], row).index],
+        ],
+      ),
+      lines: [
+        for (final w in spin.wins.take(3)) 'Line ${w.line + 1}: ${w.count} ${w.symbol.label}',
+        if (spin.wins.length > 3) '+${spin.wins.length - 3} more lines',
+        if (spin.scatters >= MegaModel.scattersNeeded) '${spin.scatters} GIFTS: ${_round!.free.length} free spins',
+        if (spin.wins.isEmpty && spin.scatters < MegaModel.scattersNeeded) 'No winning line',
+      ],
+    );
   }
 
   @override

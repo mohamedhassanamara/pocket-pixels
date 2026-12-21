@@ -56,6 +56,8 @@ Progress and commit hashes are in `PROGRESS.md` under "Rework".
   kept, and the player confirms after seeing the odds.
 - **Session summary** covers one visit to a game, including several tables in a row, and is
   skipped if no round was played.
+- **Pop-up buttons after a table goal is settled:** "Table result" replaces "Play again" and
+  "Change bet", because that table is over.
 - **A table goal** is judged after the pop-up closes, so the last round is never cut off.
 - **Partial returns** (payout above 0 but below the stake) are headed LOSS with "Returned 50 of 100".
 - **Registry test:** the "exactly 8 per category" check is switched on per category as each

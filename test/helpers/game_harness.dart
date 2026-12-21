@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/adventure/hero/hero_models.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
+import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/game_shell.dart';
@@ -59,6 +60,28 @@ Future<ProviderContainer> pumpGame(
     ),
   );
   return container;
+}
+
+/// Pumps frames until the pop-up of the running casino round is in place.
+Future<CasinoResultDialog> finishRound(WidgetTester tester) async {
+  final dialog = find.byType(CasinoResultDialog);
+  for (var i = 0; i < 1500 && dialog.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 33));
+  }
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pump(const Duration(milliseconds: 800));
+  return tester.widget<CasinoResultDialog>(dialog);
+}
+
+/// Finishes the round and taps [button] in its pop-up.
+Future<CasinoResultDialog> closeRound(WidgetTester tester, {String button = 'CHANGE BET'}) async {
+  final dialog = await finishRound(tester);
+  final target = find.text(dialog.tableDone ? 'TABLE RESULT' : button);
+  await tester.ensureVisible(target);
+  await tester.tap(target);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  return dialog;
 }
 
 /// Dismisses a pre-level note if the game shows one.

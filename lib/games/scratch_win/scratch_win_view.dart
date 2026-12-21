@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_table.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
+import 'package:pocket_pixels/casino/result_summary.dart';
+import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
@@ -121,6 +123,30 @@ class _ScratchWinViewState extends CasinoTableState<ScratchWinView> {
     if (c == null) return '3 ALIKE WIN';
     if (c.prize < 0) return 'NO PRIZE';
     return 'x${c.theme.prizes[c.prize].pays} PAYS ${c.outcome.payout}';
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) {
+    final c = _card!;
+    final art = ScratchPainter.art(c.theme);
+    return ResultSummary(
+      picture: ResultSprites(
+        columns: 3,
+        cell: 2,
+        sprites: [for (final i in c.cells) art[i]],
+        highlight: {
+          if (c.prize >= 0)
+            for (final (i, cell) in c.cells.indexed)
+              if (cell == c.prize) i,
+        },
+      ),
+      lines: [
+        if (c.prize >= 0)
+          '3 ${c.theme.prizes[c.prize].name} pays x${c.theme.prizes[c.prize].pays}'
+        else
+          'No three alike',
+      ],
+    );
   }
 
   @override

@@ -151,7 +151,8 @@ void main() {
         expect(view.result, order);
         expect(container.read(progressProvider).bankroll.chips, chips);
         expect(view.shownChips, chips);
-        await tester.tap(find.text('NEXT'));
+        await closeRound(tester, button: round == 1 ? 'PLAY AGAIN' : 'CHANGE BET');
+        if (round == 2) await tester.tap(find.text('NEXT'));
         await tester.pump(const Duration(milliseconds: 16));
       }
       expect(tester.takeException(), isNull);

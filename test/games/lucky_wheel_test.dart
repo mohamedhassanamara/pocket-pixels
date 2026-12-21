@@ -151,6 +151,7 @@ void main() {
         expect(view.face.position.floor(), stop.segment);
         expect(bank().chips, chips);
         expect(view.shownChips, chips);
+        await closeRound(tester);
         expect(bank().rounds, round);
       }
       expect(find.byType(PixelViewport), findsOneWidget);

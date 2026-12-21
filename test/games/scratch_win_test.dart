@@ -153,9 +153,7 @@ void main() {
     expect(container.read(bankrollServiceProvider).chips, chips);
     expect(find.text('990'), findsOneWidget);
     await tester.tap(find.text('REVEAL'));
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 33));
-    }
+    await closeRound(tester);
     expect(find.text('$chips'), findsOneWidget);
     expect(find.text('1/6'), findsOneWidget);
     expect(find.text('REVEAL'), findsNothing);
@@ -181,9 +179,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await finger.up();
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 33));
-    }
+    await closeRound(tester);
     expect(find.text('1/6'), findsOneWidget);
     expect(container.read(bankrollServiceProvider).chips, chips);
     expect(find.text('$chips'), findsOneWidget);

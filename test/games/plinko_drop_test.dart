@@ -156,6 +156,7 @@ void main() {
         expect(view.board!.landed, drop.slot);
         expect(container.read(progressProvider).bankroll.chips, chips);
         expect(view.shownChips, chips);
+        await closeRound(tester);
       }
       expect(tester.takeException(), isNull);
     });

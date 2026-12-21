@@ -6,6 +6,7 @@ import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_rewards.dart';
+import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
@@ -205,7 +206,10 @@ class NoBetPanel extends StatelessWidget {
           TableButton(
             label: empty ? 'OTHER GAMES' : 'OTHER TABLES',
             color: pc(P.green),
-            onTap: () => context.go(empty ? '/' : '/category/${GameCategory.casino.name}'),
+            onTap: () async {
+              await leaveCasinoGame(context, bank);
+              if (context.mounted) context.go(empty ? '/' : '/category/${GameCategory.casino.name}');
+            },
           ),
         ],
       ),

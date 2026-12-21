@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_table.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
+import 'package:pocket_pixels/casino/result_summary.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
@@ -74,6 +75,30 @@ class PlinkoDropViewState extends CasinoTableState<PlinkoDropView> {
     scope.sfx(Sfx.tick);
     setState(() => risk = r);
     board!.risk = r;
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) {
+    final slot = board!.landed;
+    return ResultSummary(
+      picture: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var s = 0; s < Board.slots; s++)
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: pc(s == slot ? P.forest : P.navy),
+                border: Border.all(color: pc(s == slot ? P.white : P.slate), width: 2),
+              ),
+              child: PixelText(risk.multiplier(s), size: 6),
+            ),
+        ],
+      ),
+      lines: ['Slot ${slot + 1} of ${Board.slots}, ${risk.label} risk', 'Pays x${risk.multiplier(slot)}'],
+    );
   }
 
   @override

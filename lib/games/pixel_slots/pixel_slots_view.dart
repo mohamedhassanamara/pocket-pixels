@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_table.dart';
+import 'package:pocket_pixels/casino/result_summary.dart';
+import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
@@ -126,6 +128,21 @@ class _PixelSlotsViewState extends CasinoTableState<PixelSlotsView> {
     if (rolling) return '';
     final r = _spin!.outcome;
     return r.won ? 'PAYS ${r.payout}' : 'NO WIN';
+  }
+
+  @override
+  Widget buildSummary(BuildContext context, RoundOutcome round) {
+    final line = SlotModel.line(_spin!.stops);
+    return ResultSummary(
+      picture: ResultSprites(sprites: [for (final s in line) SlotSprites.symbols[s.index]], highlight: winners),
+      lines: [
+        switch (SlotModel.winOf(line)) {
+          SlotWin.triple => '3 ${line.first.label} pays x${line.first.triple}',
+          SlotWin.twoCherries => '2 CHERRIES pay x${SlotModel.twoCherryPay}',
+          SlotWin.none => 'No winning line',
+        },
+      ],
+    );
   }
 
   @override

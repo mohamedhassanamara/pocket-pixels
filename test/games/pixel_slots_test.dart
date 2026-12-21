@@ -108,9 +108,7 @@ void main() {
       final bank = container.read(bankrollServiceProvider);
       expect(bank.chips, 1000 - 10 + expected.payout);
       expect(find.text('990'), findsOneWidget); // the payout stays hidden while rolling
-      for (var i = 0; i < 80; i++) {
-        await tester.pump(const Duration(milliseconds: 33));
-      }
+      await closeRound(tester);
       expect(find.text('${1000 - 10 + expected.payout}'), findsOneWidget);
       expect(find.text('1/10'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -122,9 +120,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     for (var round = 0; round < 10; round++) {
       await tester.tap(find.bySemanticsLabel('Pull the lever'));
-      for (var i = 0; i < 25; i++) {
-        await tester.pump(const Duration(milliseconds: 33));
-      }
+      await tester.pump();
+      await closeRound(tester);
     }
     expect(container.read(bankrollServiceProvider).state.rounds, 10);
     for (var i = 0; i < 60; i++) {

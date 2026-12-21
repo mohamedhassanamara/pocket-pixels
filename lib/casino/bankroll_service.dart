@@ -25,12 +25,31 @@ class BankrollService {
 
   bool canBet(int bet) => BankrollRules.canBet(state, bet);
 
+  CasinoVisit? _visit;
+
+  /// Called when a table of [gameId] opens. Further tables of the same game
+  /// belong to the same visit.
+  void enterGame(String gameId) {
+    if (_visit?.gameId != gameId) _visit = CasinoVisit(gameId);
+  }
+
+  void addVisitTime(Duration d) => _visit?.time += d;
+
+  /// Ends the visit and returns it, or null when nothing was played.
+  CasinoVisit? endVisit() {
+    final v = _visit;
+    _visit = null;
+    return v == null || v.rounds == 0 ? null : v;
+  }
+
   /// Takes [bet] and adds [payout] in one saved step.
   bool settle({required int bet, required int payout}) {
     if (!canBet(bet)) return false;
-    return _ref
+    final ok = _ref
         .read(progressProvider.notifier)
         .update((p) => BankrollRules.settle(p.bankroll, bet: bet, payout: payout, now: _now));
+    if (ok) _visit?.add(bet: bet, payout: payout);
+    return ok;
   }
 
   /// Time until an empty balance is refilled, or null while there are chips.
@@ -43,6 +62,25 @@ class BankrollService {
   }
 
   void useChipSkin(String id) => _ref.read(progressProvider.notifier).update((p) => p.bankroll.chipSkin = id);
+}
+
+/// Everything played between opening a casino game and leaving it.
+class CasinoVisit {
+  CasinoVisit(this.gameId);
+
+  final String gameId;
+  int rounds = 0;
+  int bet = 0;
+  int won = 0;
+  Duration time = Duration.zero;
+
+  int get net => won - bet;
+
+  void add({required int bet, required int payout}) {
+    rounds++;
+    this.bet += bet;
+    won += payout;
+  }
 }
 
 /// Counts casino play time in this app session for the gentle reminder.

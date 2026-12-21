@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
+import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/mega_reels/mega_reels_game.dart';
@@ -178,9 +179,7 @@ void main() {
     await tester.pump();
     expect(container.read(bankrollServiceProvider).chips, chips);
     expect(find.text('990'), findsOneWidget);
-    for (var i = 0; i < 80; i++) {
-      await tester.pump(const Duration(milliseconds: 33));
-    }
+    await closeRound(tester);
     expect(find.text('$chips'), findsOneWidget);
     expect(find.text('1/8'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -197,11 +196,14 @@ void main() {
       await tester.pump();
       expect(container.read(bankrollServiceProvider).chips, chips);
       var sawFree = false;
-      for (var i = 0; i < 220; i++) {
+      for (var i = 0; i < 220 && !sawFree; i++) {
         await tester.pump(const Duration(milliseconds: 33));
-        sawFree |= find.text('FREE SPIN 8 OF 8').evaluate().isNotEmpty;
+        sawFree = find.text('FREE SPIN 8 OF 8').evaluate().isNotEmpty;
+        expect(find.byType(CasinoResultDialog), findsNothing, reason: 'one pop-up, after the bonus');
       }
       expect(sawFree, isTrue);
+      final dialog = await closeRound(tester);
+      expect(dialog.bonusTotal, firstRound(seed).free.fold<int>(0, (a, s) => a + s.payout));
       expect(container.read(bankrollServiceProvider).state.rounds, 1);
       expect(find.text('$chips'), findsOneWidget);
       expect(find.text('PAYS ${chips - 990}'), findsOneWidget);

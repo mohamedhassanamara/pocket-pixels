@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/adventure/hero/hero_context.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
+import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
@@ -79,7 +80,10 @@ class _GameShellState extends ConsumerState<GameShell> {
         (widget.levelIndex < 0
             ? LevelConfig.endless()
             : LevelConfig.forLevel(game.id, widget.levelIndex, levelCount: game.levelCount));
-    if (_casino) _casinoTimer = Timer.periodic(const Duration(seconds: 1), (_) => _casinoTick());
+    if (_casino) {
+      ref.read(bankrollServiceProvider).enterGame(game.id);
+      _casinoTimer = Timer.periodic(const Duration(seconds: 1), (_) => _casinoTick());
+    }
     SpriteAtlas.instance.warmUp(game.sprites);
     final profile = ref.read(progressProvider);
     final seen = profile.peekGame(game.id)?.tutorialSeen ?? false;
@@ -90,6 +94,7 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   void _casinoTick() {
     if (_phase != _Phase.playing || _menuOpen) return;
+    ref.read(bankrollServiceProvider).addVisitTime(const Duration(seconds: 1));
     final minutes = ref.read(casinoSessionProvider).add(const Duration(seconds: 1));
     if (minutes != null && ref.read(progressProvider).settings.sessionReminder) {
       setState(() => _reminderMinutes = minutes);
@@ -151,7 +156,9 @@ class _GameShellState extends ConsumerState<GameShell> {
     _beginPlay();
   }
 
-  void _quit() {
+  Future<void> _quit() async {
+    if (_casino) await leaveCasinoGame(context, ref.read(bankrollServiceProvider));
+    if (!mounted) return;
     if (context.canPop()) {
       context.pop();
     } else {
@@ -285,9 +292,14 @@ class _GameShellState extends ConsumerState<GameShell> {
 
     final started = _phase == _Phase.playing || _phase == _Phase.results;
     return PopScope(
-      canPop: _phase != _Phase.playing || _menuOpen,
+      canPop: !_casino && (_phase != _Phase.playing || _menuOpen),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _pause();
+        if (didPop) return;
+        if (_phase != _Phase.playing || _menuOpen) {
+          unawaited(_quit());
+        } else {
+          _pause();
+        }
       },
       child: Scaffold(
         body: SafeArea(

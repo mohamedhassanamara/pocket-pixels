@@ -30,6 +30,8 @@ abstract final class CasinoRewards {
     ChipSkin('chip_wheel', 'Pinwheel', P.orange, P.teal),
     ChipSkin('chip_peg', 'Peg', P.lilac, P.white),
     ChipSkin('chip_mint', 'Mint', P.teal, P.sand),
+    ChipSkin('chip_ivory', 'Ivory', P.white, P.red),
+    ChipSkin('chip_turf', 'Turf', P.forest, P.white),
   ];
 
   static const frames = [
@@ -39,6 +41,8 @@ abstract final class CasinoRewards {
     CasinoFrame('frame_wheel', 'Pinwheel', P.orange),
     CasinoFrame('frame_peg', 'Peg', P.lilac),
     CasinoFrame('frame_mint', 'Sandstone', P.sand),
+    CasinoFrame('frame_ivory', 'Ivory', P.white),
+    CasinoFrame('frame_turf', 'Turf', P.forest),
   ];
 
   static const _byGame = {
@@ -48,6 +52,8 @@ abstract final class CasinoRewards {
     'lucky_wheel': 3,
     'plinko_drop': 4,
     'scratch_win': 5,
+    'dice_duel': 6,
+    'matchday': 7,
   };
 
   static ChipSkin chip(String id) => chips.firstWhere((c) => c.id == id, orElse: () => chips.first);

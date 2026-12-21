@@ -41,8 +41,13 @@ class TableStats {
   int streak = 0;
   int bestStreak = 0;
   final Map<String, int> _tags = {};
+  final Map<String, int> _runs = {};
+  final Map<String, int> _bestRuns = {};
 
   int tag(String t) => _tags[t] ?? 0;
+
+  /// Most rounds in a row that had tag [t].
+  int bestRun(String t) => _bestRuns[t] ?? 0;
 
   void add(RoundOutcome r) {
     rounds++;
@@ -54,8 +59,11 @@ class TableStats {
     } else {
       streak = 0;
     }
+    _runs.removeWhere((t, _) => !r.tags.contains(t));
     for (final t in r.tags) {
       _tags[t] = tag(t) + 1;
+      final run = _runs[t] = (_runs[t] ?? 0) + 1;
+      _bestRuns[t] = math.max(bestRun(t), run);
     }
   }
 }
@@ -91,6 +99,10 @@ class TableMission {
 
   factory TableMission.streak(String goal, {required int need, required int rounds}) =>
       TableMission._(goal, rounds, (s) => s.bestStreak, need, earlyEnd: true);
+
+  /// See [tag] in [need] rounds in a row.
+  factory TableMission.tagRun(String goal, String tag, {required int need, required int rounds}) =>
+      TableMission._(goal, rounds, (s) => s.bestRun(tag), need, earlyEnd: true);
 
   /// Finish all [rounds] at least [need] chips up since sitting down.
   /// [need] may be negative ("lose no more than 100").

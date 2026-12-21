@@ -7,6 +7,7 @@ import 'package:pocket_pixels/games/brick_bounce/brick_bounce_game.dart';
 import 'package:pocket_pixels/games/bubble_pop/bubble_pop_game.dart';
 import 'package:pocket_pixels/games/color_clash/color_clash_game.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_game.dart';
+import 'package:pocket_pixels/games/dice_duel/dice_duel_game.dart';
 import 'package:pocket_pixels/games/dungeon_dash/dungeon_dash_game.dart';
 import 'package:pocket_pixels/games/echo_tones/echo_tones_game.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
@@ -74,6 +75,7 @@ const List<MiniGame> gameRegistry = [
   LuckyWheelGame(),
   PlinkoDropGame(),
   ScratchWinGame(),
+  DiceDuelGame(),
 ];
 
 MiniGame? gameById(String id) {

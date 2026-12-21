@@ -6,6 +6,8 @@ import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
+import 'package:pocket_pixels/games/dice_duel/dice_duel_logic.dart';
+import 'package:pocket_pixels/games/dice_duel/dice_duel_view.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -22,6 +24,14 @@ final starters = <String, Future<void> Function(WidgetTester t)>{
     await t.tap(find.text('BUY CARD'));
     await t.pump(const Duration(milliseconds: 33));
     await t.tap(find.text('REVEAL'));
+  },
+  'dice_duel': (t) async {
+    final v = t.state<DiceDuelViewState>(find.byType(DiceDuelView));
+    if (v.bets.isEmpty) {
+      [DiceSpot.big, DiceSpot.singles[3], DiceSpot.anyDouble].forEach(v.tapSpot);
+      await t.pump(const Duration(milliseconds: 33));
+    }
+    await t.tap(find.text('ROLL'));
   },
   'pixel_derby': (t) async {
     if (find.text('NEXT').evaluate().isNotEmpty) {

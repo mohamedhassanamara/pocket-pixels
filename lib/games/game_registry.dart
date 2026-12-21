@@ -41,6 +41,7 @@ import 'package:pocket_pixels/games/slide_15/slide_15_game.dart';
 import 'package:pocket_pixels/games/steady_path/steady_path_game.dart';
 import 'package:pocket_pixels/games/tactics_camp/tactics_camp_game.dart';
 import 'package:pocket_pixels/games/tidy_up/tidy_up_game.dart';
+import 'package:pocket_pixels/games/trail_recall/trail_recall_game.dart';
 
 /// Every game in the app. Add a game by adding its folder and one line here.
 const List<MiniGame> gameRegistry = [
@@ -66,6 +67,7 @@ const List<MiniGame> gameRegistry = [
   NBackBlocksGame(),
   MarketListGame(),
   RoomShiftGame(),
+  TrailRecallGame(),
   Slide15Game(),
   LightFlipGame(),
   CratePushGame(),

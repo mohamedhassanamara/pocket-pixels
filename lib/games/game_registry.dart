@@ -11,6 +11,7 @@ import 'package:pocket_pixels/games/dice_duel/dice_duel_game.dart';
 import 'package:pocket_pixels/games/dungeon_dash/dungeon_dash_game.dart';
 import 'package:pocket_pixels/games/echo_tones/echo_tones_game.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/gem_swap/gem_swap_game.dart';
 import 'package:pocket_pixels/games/go_no_go/go_no_go_game.dart';
 import 'package:pocket_pixels/games/grid_recall/grid_recall_game.dart';
 import 'package:pocket_pixels/games/koi_pond/koi_pond_game.dart';
@@ -76,6 +77,7 @@ const List<MiniGame> gameRegistry = [
   BrickBounceGame(),
   BlockDropGame(),
   PipeFlowGame(),
+  GemSwapGame(),
   DungeonDashGame(),
   SkyRuinsGame(),
   BossDuelGame(),

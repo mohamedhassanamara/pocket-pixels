@@ -1,0 +1,142 @@
+import 'dart:math' as math;
+
+import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
+
+/// The crowd: animals in pairs that look alike (0-1, 2-3, 4-5, 6-7).
+const int kAnimals = 8;
+
+int lookAlikeOf(int animal) => animal ^ 1;
+
+class CountRound {
+  const CountRound({required this.target, required this.cells, required this.choices});
+
+  /// The animal to count.
+  final int target;
+
+  /// Animal per grid cell, -1 when empty.
+  final List<int> cells;
+
+  /// Four different numbers in rising order, one of them right.
+  final List<int> choices;
+
+  int get answer => cells.where((c) => c == target).length;
+  int get crowd => cells.where((c) => c >= 0).length;
+}
+
+class CountLevel {
+  const CountLevel({required this.rounds, required this.flash});
+
+  final List<CountRound> rounds;
+
+  /// Seconds the crowd is visible.
+  final double flash;
+}
+
+abstract final class QuickCountGenerator {
+  static const cols = 6;
+  static const rows = 6;
+
+  static CountLevel generate(LevelConfig c) {
+    final rng = SeededRng(c.seed);
+    final rounds = 5 + c.levelIndex ~/ 10;
+    return CountLevel(
+      flash: c.lerp(2.4, 1.1),
+      rounds: [for (var i = 0; i < rounds; i++) _round(c, rng, i / (rounds - 1))],
+    );
+  }
+
+  /// [ramp] makes later rounds of a level a little fuller.
+  static CountRound _round(LevelConfig c, SeededRng rng, double ramp) {
+    final crowd = (c.lerp(6, 21) + ramp * 3).round();
+    final most = (crowd * 0.55).round().clamp(3, 11);
+    final answer = rng.range(math.max(2, most ~/ 2 - 1), most);
+    final target = rng.nextInt(kAnimals);
+    // Look-alikes join from level 9 and make up half the others by level 30.
+    final alike = c.levelIndex < 8 ? 0.0 : c.lerp(0, 0.5);
+    final kinds = c.lerpInt(1, 4);
+    final others = [
+      for (var i = 0; i < kAnimals; i++)
+        if (i ~/ 2 != target ~/ 2) i,
+    ];
+    rng.shuffle(others);
+    final cells = List.filled(cols * rows, -1);
+    final places = [for (var i = 0; i < cells.length; i++) i];
+    rng.shuffle(places);
+    for (var i = 0; i < crowd; i++) {
+      cells[places[i]] = i < answer
+          ? target
+          : rng.chance(alike)
+          ? lookAlikeOf(target)
+          : others[rng.nextInt(kinds)];
+    }
+    // The right answer can sit anywhere among the four buttons.
+    final low = math.max(0, answer - rng.nextInt(4));
+    return CountRound(target: target, cells: cells, choices: [for (var i = 0; i < 4; i++) low + i]);
+  }
+}
+
+enum CountPhase { ready, flash, answer, feedback, done }
+
+enum CountEvent { none, flash, hidden, right, wrong, next, finished }
+
+class QuickCount {
+  QuickCount(this.level);
+
+  final CountLevel level;
+  CountPhase phase = CountPhase.ready;
+  int index = 0;
+  double t = 0;
+  int correct = 0;
+  int near = 0;
+  int? picked;
+
+  static const readyTime = 1.3;
+  static const feedbackTime = 1.4;
+
+  CountRound get round => level.rounds[math.min(index, level.rounds.length - 1)];
+
+  CountEvent update(double dt) {
+    t += dt;
+    switch (phase) {
+      case CountPhase.ready when t >= readyTime:
+        phase = CountPhase.flash;
+        t = 0;
+        return CountEvent.flash;
+      case CountPhase.flash when t >= level.flash:
+        phase = CountPhase.answer;
+        t = 0;
+        return CountEvent.hidden;
+      case CountPhase.feedback when t >= feedbackTime:
+        index++;
+        t = 0;
+        picked = null;
+        if (index >= level.rounds.length) {
+          phase = CountPhase.done;
+          return CountEvent.finished;
+        }
+        phase = CountPhase.ready;
+        return CountEvent.next;
+      case CountPhase.ready || CountPhase.flash || CountPhase.answer || CountPhase.feedback || CountPhase.done:
+        return CountEvent.none;
+    }
+  }
+
+  CountEvent answer(int n) {
+    if (phase != CountPhase.answer) return CountEvent.none;
+    picked = n;
+    phase = CountPhase.feedback;
+    t = 0;
+    if (n == round.answer) {
+      correct++;
+      return CountEvent.right;
+    }
+    if ((n - round.answer).abs() == 1) near++;
+    return CountEvent.wrong;
+  }
+
+  /// One off counts for half.
+  double get accuracy => (correct + near * 0.5) / level.rounds.length;
+  int get stars => starsHigherBetter(accuracy, 0.95, 0.75, 0.5);
+  int get score => correct * 100 + near * 40;
+}

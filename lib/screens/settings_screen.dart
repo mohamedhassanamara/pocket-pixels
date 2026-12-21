@@ -22,7 +22,7 @@ class SettingsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionTitle('SOUND'),
-          toggle('MUSIC', 'Soft ambient pad in Calm games', s.music, (x, v) => x.music = v),
+          toggle('MUSIC', 'Calm sounds and Adventure tunes', s.music, (x, v) => x.music = v),
           toggle('SOUND FX', 'Chiptune effects', s.sfx, (x, v) => x.sfx = v),
           toggle('HAPTICS', 'Vibration feedback', s.haptics, (x, v) => x.haptics = v),
           const SectionTitle('ACCESSIBILITY'),
@@ -31,6 +31,20 @@ class SettingsScreen extends ConsumerWidget {
           toggle('HIGH CONTRAST', 'Stronger palette', s.highContrast, (x, v) => x.highContrast = v),
           const SectionTitle('WELLBEING'),
           toggle('MOOD CHECK-IN', 'Optional faces before/after Calm games', s.moodCheckIn, (x, v) => x.moodCheckIn = v),
+          const SectionTitle('ADVENTURE CONTROLS'),
+          _ChoiceRow(
+            label: 'PAD SIZE',
+            hint: 'Direction pad and buttons',
+            value: const ['SMALL', 'MEDIUM', 'LARGE'][s.padSize],
+            onTap: () => ctrl.updateSettings((x) => x.padSize = (x.padSize + 1) % 3),
+          ),
+          _ChoiceRow(
+            label: 'PAD HEIGHT',
+            hint: 'Distance from the lower edge',
+            value: const ['LOW', 'MIDDLE', 'HIGH'][s.padLift],
+            onTap: () => ctrl.updateSettings((x) => x.padLift = (x.padLift + 1) % 3),
+          ),
+          toggle('SWAP SIDES', 'Buttons left, directions right', s.padSwap, (x, v) => x.padSwap = v),
           const SectionTitle('CASINO'),
           toggle(
             'HIDE CASINO CATEGORY',
@@ -94,6 +108,41 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({required this.label, required this.hint, required this.value, required this.onTap});
+
+  final String label;
+  final String hint;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: PixelButton(
+      color: pc(P.ink),
+      semanticLabel: '$label, $value',
+      onPressed: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PixelText(label, size: 8),
+                const SizedBox(height: 4),
+                PixelText(hint, size: 6, color: pc(P.grey)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          PixelText(value, color: pc(P.yellow)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ToggleRow extends StatelessWidget {

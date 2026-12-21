@@ -103,6 +103,15 @@ class _ResultsViewState extends State<ResultsView> {
           const SizedBox(height: 16),
           if (!endless) Center(child: StarRow(earned: _shown, cell: 5)),
           if (!endless) const SizedBox(height: 16),
+          if (r.stats['goals'] case final num goals when r.cleared) ...[
+            _goal('CLEARED', goals.toInt() & 1 != 0),
+            _goal('ALL SECRETS', goals.toInt() & 2 != 0),
+            _goal(
+              'NO HIT OR ${formatDuration(Duration(seconds: (r.stats['swiftSeconds'] ?? 0).toInt()))}',
+              goals.toInt() & 4 != 0,
+            ),
+            const SizedBox(height: 8),
+          ],
           if (casino) ...[
             _row('ROUNDS', '${r.stats['rounds'] ?? 0}'),
             _row('CHIPS', '${(r.stats['net'] ?? 0) > 0 ? '+' : ''}${r.stats['net'] ?? 0}'),
@@ -193,6 +202,18 @@ class _ResultsViewState extends State<ResultsView> {
       ),
     );
   }
+
+  /// A star condition of an Adventure stage, earned in this or an earlier run.
+  Widget _goal(String text, bool done) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        SpriteView(done ? Sprites.star : Sprites.starEmpty, cell: 1.5),
+        const SizedBox(width: 8),
+        Expanded(child: PixelText(text, color: done ? null : pc(P.grey))),
+      ],
+    ),
+  );
 
   Widget _row(String k, String v, {Color? color}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),

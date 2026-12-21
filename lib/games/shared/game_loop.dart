@@ -2,9 +2,13 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
 
-/// Base state for widget games with a frame loop. Calls [tick] with a
-/// clamped delta every frame while not paused, and exposes screen shake.
-abstract class GameLoopState<T extends StatefulWidget> extends State<T> with SingleTickerProviderStateMixin {
+/// Base state for widget games with a frame loop.
+abstract class GameLoopState<T extends StatefulWidget> extends State<T>
+    with SingleTickerProviderStateMixin<T>, GameLoopMixin<T>;
+
+/// Calls [tick] with a clamped delta every frame while not paused, and
+/// exposes screen shake.
+mixin GameLoopMixin<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
   late final Ticker _ticker = createTicker(_onTick);
   Duration _last = Duration.zero;
   bool _started = false;

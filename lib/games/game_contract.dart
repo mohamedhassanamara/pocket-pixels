@@ -96,6 +96,12 @@ abstract class MiniGame {
   /// shared pad, other games play in silence.
   Track? get track => null;
 
+  /// The sound for one level; by default [track] for all of them.
+  Track? trackFor(LevelConfig config) => track;
+
+  /// Short level name for the HUD, or null for the usual "LV 3".
+  String? levelLabel(LevelConfig config) => null;
+
   /// A short explainer shown before a level starts (e.g. N-Back rules).
   String? preLevelNote(LevelConfig config) => null;
 

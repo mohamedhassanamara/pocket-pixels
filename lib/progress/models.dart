@@ -74,6 +74,9 @@ class Settings {
     this.moodCheckIn = true,
     this.hideCasino = false,
     this.sessionReminder = true,
+    this.padSize = 1,
+    this.padLift = 0,
+    this.padSwap = false,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -86,6 +89,9 @@ class Settings {
     moodCheckIn: j['moodCheckIn'] as bool? ?? true,
     hideCasino: j['hideCasino'] as bool? ?? false,
     sessionReminder: j['sessionReminder'] as bool? ?? true,
+    padSize: ((j['padSize'] as num?)?.toInt() ?? 1).clamp(0, 2),
+    padLift: ((j['padLift'] as num?)?.toInt() ?? 0).clamp(0, 2),
+    padSwap: j['padSwap'] as bool? ?? false,
   );
 
   bool music;
@@ -98,6 +104,12 @@ class Settings {
   bool hideCasino;
   bool sessionReminder;
 
+  /// Adventure pad: 0 small, 1 medium, 2 large; 0 low to 2 high; and whether
+  /// the buttons sit on the left.
+  int padSize;
+  int padLift;
+  bool padSwap;
+
   Map<String, dynamic> toJson() => {
     'music': music,
     'sfx': sfx,
@@ -108,6 +120,9 @@ class Settings {
     'moodCheckIn': moodCheckIn,
     'hideCasino': hideCasino,
     'sessionReminder': sessionReminder,
+    'padSize': padSize,
+    'padLift': padLift,
+    'padSwap': padSwap,
   };
 }
 

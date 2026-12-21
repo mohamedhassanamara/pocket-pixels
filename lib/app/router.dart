@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/app/pixel_transition.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_hub_screen.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_map.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_shell.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/achievements_screen.dart';
+import 'package:pocket_pixels/screens/adventure_screen.dart';
 import 'package:pocket_pixels/screens/category_screen.dart';
 import 'package:pocket_pixels/screens/home_screen.dart';
 import 'package:pocket_pixels/screens/level_select_screen.dart';
@@ -57,13 +60,17 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
       redirect: _casinoGuard,
       pageBuilder: (c, s) => _page(c, s, switch (GameCategory.values.byName(s.pathParameters['cat']!)) {
         GameCategory.casino => const CasinoHubScreen(),
+        GameCategory.adventure => const AdventureScreen(),
         final cat => CategoryScreen(category: cat),
       }),
     ),
     GoRoute(
       path: '/game/:id',
       redirect: _casinoGuard,
-      pageBuilder: (c, s) => _page(c, s, LevelSelectScreen(game: gameById(s.pathParameters['id']!)!)),
+      pageBuilder: (c, s) => _page(c, s, switch (gameById(s.pathParameters['id']!)!) {
+        final CampaignGame g => CampaignMapScreen(game: g),
+        final g => LevelSelectScreen(game: g),
+      }),
     ),
     GoRoute(
       path: '/play/:id/:level',

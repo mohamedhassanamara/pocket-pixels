@@ -51,6 +51,7 @@ class _GameShellState extends ConsumerState<GameShell> {
   Reward? _reward;
   Timer? _casinoTimer;
   int? _reminderMinutes;
+  late final Track? _track = game.trackFor(_config);
 
   MiniGame get game => widget.game;
   bool get _casino => game.category == GameCategory.casino;
@@ -72,7 +73,7 @@ class _GameShellState extends ConsumerState<GameShell> {
     final seen = profile.peekGame(game.id)?.tutorialSeen ?? false;
     _phase = !seen ? _Phase.tutorial : _afterTutorial();
     if (_phase == _Phase.playing) _beginPlay();
-    final track = game.track;
+    final track = _track;
     if (track != null) {
       _audio.startTrack(track);
     } else if (_calm) {
@@ -201,7 +202,7 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   @override
   void dispose() {
-    if (game.track != null) {
+    if (_track != null) {
       _audio.stopTrack();
     } else if (_calm) {
       _audio.stopAmbient();
@@ -219,7 +220,7 @@ class _GameShellState extends ConsumerState<GameShell> {
     final settings = profile.settings;
     final label = _config.isEndless
         ? (_calm ? 'ZEN' : 'ENDLESS')
-        : '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}';
+        : game.levelLabel(_config) ?? '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}';
     final next = _phase == _Phase.results ? _next() : null;
 
     Widget overlay() {

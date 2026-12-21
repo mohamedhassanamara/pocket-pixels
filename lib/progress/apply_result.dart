@@ -95,7 +95,17 @@ Reward applyResult(
   ensureMissionsForToday(p, now);
   final g = p.game(gameId)..playTimeMs += result.time.inMilliseconds;
 
-  if (levelIndex < 0) {
+  if (levelIndex >= (context.levelCounts[gameId] ?? 30)) {
+    // Post-game stages keep their own records in the campaign.
+    reward
+      ..previousBest = (result.stats['previousBest'] ?? 0).toInt()
+      ..newBest = result.cleared && (result.stats['newBest'] ?? 0) > 0;
+    if (result.cleared) {
+      reward
+        ..xp = Xp.replayClear
+        ..coins = Xp.coinsReplay;
+    }
+  } else if (levelIndex < 0) {
     reward
       ..previousBest = g.endlessBest
       ..newBest = result.score > g.endlessBest;

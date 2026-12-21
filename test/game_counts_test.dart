@@ -11,7 +11,7 @@ import 'helpers/test_app.dart';
 
 /// Categories that already have their final eight games. All six belong here
 /// once the rework is finished.
-const complete = <GameCategory>{};
+const Set<GameCategory> complete = {GameCategory.casino};
 
 void main() {
   test('finished categories have exactly 8 games', () {

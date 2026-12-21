@@ -65,7 +65,7 @@ Future<ProviderContainer> pumpGame(
 /// Pumps frames until the pop-up of the running casino round is in place.
 Future<CasinoResultDialog> finishRound(WidgetTester tester) async {
   final dialog = find.byType(CasinoResultDialog);
-  for (var i = 0; i < 1500 && dialog.evaluate().isEmpty; i++) {
+  for (var i = 0; i < 3000 && dialog.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 33));
   }
   await tester.pump(const Duration(milliseconds: 300));

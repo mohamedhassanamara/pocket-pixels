@@ -17,6 +17,7 @@ import 'package:pocket_pixels/games/koi_pond/koi_pond_game.dart';
 import 'package:pocket_pixels/games/light_flip/light_flip_game.dart';
 import 'package:pocket_pixels/games/lucky_wheel/lucky_wheel_game.dart';
 import 'package:pocket_pixels/games/market_list/market_list_game.dart';
+import 'package:pocket_pixels/games/matchday/matchday_game.dart';
 import 'package:pocket_pixels/games/mega_reels/mega_reels_game.dart';
 import 'package:pocket_pixels/games/n_back_blocks/n_back_blocks_game.dart';
 import 'package:pocket_pixels/games/number_hunt/number_hunt_game.dart';
@@ -76,6 +77,7 @@ const List<MiniGame> gameRegistry = [
   PlinkoDropGame(),
   ScratchWinGame(),
   DiceDuelGame(),
+  MatchdayGame(),
 ];
 
 MiniGame? gameById(String id) {

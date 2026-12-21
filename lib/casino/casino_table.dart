@@ -41,6 +41,9 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   /// Total paid by free spins in the round just played, if it had any.
   int? get bonusTotal => null;
 
+  /// Called when the pop-up has closed and the table goes on.
+  void onRoundClosed(ResultChoice? choice) {}
+
   /// What PLAY AGAIN does: the same bet once more.
   void onPlayAgain() => onAction();
 
@@ -130,8 +133,9 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
     setState(() => _dialogOpen = false);
     if (mission.finished(stats)) {
       _finish();
-    } else if (choice == ResultChoice.again) {
-      onPlayAgain();
+    } else {
+      onRoundClosed(choice);
+      if (choice == ResultChoice.again) onPlayAgain();
     }
   }
 

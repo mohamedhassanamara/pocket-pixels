@@ -10,6 +10,8 @@ import 'package:pocket_pixels/games/dice_duel/dice_duel_logic.dart';
 import 'package:pocket_pixels/games/dice_duel/dice_duel_view.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
+import 'package:pocket_pixels/games/matchday/matchday_logic.dart';
+import 'package:pocket_pixels/games/matchday/matchday_view.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 
 import '../helpers/game_harness.dart';
@@ -32,6 +34,16 @@ final starters = <String, Future<void> Function(WidgetTester t)>{
       await t.pump(const Duration(milliseconds: 33));
     }
     await t.tap(find.text('ROLL'));
+  },
+  'matchday': (t) async {
+    final v = t.state<MatchdayViewState>(find.byType(MatchdayView));
+    if (v.bets.isEmpty) {
+      [Pick.result.first, Pick.goals.last, Pick.scores[5]].forEach(v.tapPick);
+      await t.pump(const Duration(milliseconds: 33));
+    }
+    await t.tap(find.text('KICK OFF'));
+    await t.pump(const Duration(milliseconds: 33));
+    await t.tap(find.text('SKIP TO RESULT'));
   },
   'pixel_derby': (t) async {
     if (find.text('NEXT').evaluate().isNotEmpty) {

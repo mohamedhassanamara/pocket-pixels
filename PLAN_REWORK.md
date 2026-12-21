@@ -54,6 +54,9 @@ Progress and commit hashes are in `PROGRESS.md` under "Rework".
 - **Play again** repeats the same stake and choice. Derby and Matchday have new odds
   every round, so there it opens the next field or card with the stake and bet type
   kept, and the player confirms after seeing the odds.
+- **Small and Big in Dice Duel** at true even money return 97.2%, above the 97% limit. They pay
+  even money less 1 chip per started 25 bet (92.4-95.3%).
+- **Matchday pays whole chips**, rounded down, and the RTP check covers every stake.
 - **Session summary** covers one visit to a game, including several tables in a row, and is
   skipped if no round was played.
 - **Pop-up buttons after a table goal is settled:** "Table result" replaces "Play again" and

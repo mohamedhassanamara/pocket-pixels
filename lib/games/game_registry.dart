@@ -29,6 +29,7 @@ import 'package:pocket_pixels/games/pixel_paint/pixel_paint_game.dart';
 import 'package:pocket_pixels/games/pixel_pairs/pixel_pairs_game.dart';
 import 'package:pocket_pixels/games/pixel_slots/pixel_slots_game.dart';
 import 'package:pocket_pixels/games/plinko_drop/plinko_drop_game.dart';
+import 'package:pocket_pixels/games/rain_window/rain_window_game.dart';
 import 'package:pocket_pixels/games/room_shift/room_shift_game.dart';
 import 'package:pocket_pixels/games/rune_gate/rune_gate_game.dart';
 import 'package:pocket_pixels/games/sand_garden/sand_garden_game.dart';
@@ -48,6 +49,7 @@ const List<MiniGame> gameRegistry = [
   PixelPaintGame(),
   KoiPondGame(),
   LanternDriftGame(),
+  RainWindowGame(),
   ColorClashGame(),
   NumberHuntGame(),
   GoNoGoGame(),

@@ -21,7 +21,7 @@ class MissionTemplate {
     return out.replaceFirstMapped(_plural, (m) => '${m[1]}${m[2]}');
   }
 
-  static final _plural = RegExp(r'(\b1\b.*?\b)(star|level|round|session|puzzle|floor|battle)s\b');
+  static final _plural = RegExp(r'(\b1\b.*?\b)(star|level|round|session|puzzle|stage)s\b');
 }
 
 /// What happened in one finished level, as missions see it.
@@ -69,14 +69,11 @@ abstract final class Missions {
     MissionTemplate(
       'clear_adventure',
       MissionKind.clears,
-      'Clear {n} Adventure levels',
+      'Clear {n} Adventure stages',
       2,
       3,
       category: GameCategory.adventure,
     ),
-    MissionTemplate('g_dungeon', MissionKind.playGame, 'Clear {n} Dungeon Dash floors', 1, 2, gameId: 'dungeon_dash'),
-    MissionTemplate('g_rune', MissionKind.playGame, 'Solve {n} Rune Gate puzzles', 1, 2, gameId: 'rune_gate'),
-    MissionTemplate('g_boss', MissionKind.playGame, 'Win {n} Boss Duel battles', 1, 2, gameId: 'boss_duel'),
     MissionTemplate('g_koi', MissionKind.playGame, 'Visit Koi Pond for {n} rounds', 1, 2, gameId: 'koi_pond'),
     MissionTemplate('g_pipe', MissionKind.playGame, 'Solve {n} Pipe Flow puzzles', 1, 3, gameId: 'pipe_flow'),
     MissionTemplate('g_breath', MissionKind.playGame, 'Do {n} Breath Orb sessions', 1, 2, gameId: 'breath_orb'),

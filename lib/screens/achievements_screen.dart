@@ -14,6 +14,8 @@ class AchievementsScreen extends ConsumerWidget {
     final visible = [
       for (final a in Achievements.all)
         if (!a.casino || !p.settings.hideCasino) a,
+      for (final a in Achievements.retired)
+        if (p.achievements.contains(a.id)) a,
     ];
     final unlocked = {
       for (final a in visible)

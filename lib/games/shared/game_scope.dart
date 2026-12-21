@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocket_pixels/adventure/hero/hero_context.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
@@ -17,7 +16,6 @@ class GameScope extends InheritedWidget {
     required this.progress,
     required this.reduceMotion,
     required this.shapeMode,
-    this.hero,
     this.bankroll,
     super.key,
   });
@@ -35,9 +33,6 @@ class GameScope extends InheritedWidget {
   final ValueNotifier<double> progress;
   final bool reduceMotion;
   final bool shapeMode;
-
-  /// Set for Adventure games.
-  final HeroContext? hero;
 
   /// Set for Casino games.
   final BankrollService? bankroll;

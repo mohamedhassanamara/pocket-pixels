@@ -5,18 +5,18 @@ Tiny retro pixel-art mini-games for phones, fully offline. Levels take under
 
 | Category | Goal | Games |
 |---|---|---|
-| **Calm** | Relieve stress | Bubble Pop, Breath Orb, Sand Garden, Tidy Up, Pixel Paint, Koi Pond |
-| **Focus** | Train attention | Color Clash, Number Hunt, Go / No-Go, Arrow Flanker, Steady Path, Odd One Out |
-| **Memory** | Train working memory | Pixel Pairs, Echo Tones, Grid Recall, N-Back Blocks, Market List, Room Shift |
-| **Play** | Have fun | Slide 15, Light Flip, Crate Push, Brick Bounce, Block Drop, Pipe Flow |
-| **Adventure** | Quests and heroes | Dungeon Dash, Sky Ruins, Boss Duel, Tactics Camp, Arrow Ranger, Rune Gate, plus **Story Mode** |
-| **Casino** | Play chips only | Pixel Slots, Mega Reels, Pixel Derby, Lucky Wheel, Plinko Drop, Scratch & Win |
+| **Calm** | Relieve stress | Bubble Pop, Breath Orb, Sand Garden, Tidy Up, Pixel Paint, Koi Pond, Lantern Drift, Rain Window |
+| **Focus** | Train attention | Color Clash, Number Hunt, Go / No-Go, Arrow Flanker, Steady Path, Odd One Out, Signal Watch, Quick Count |
+| **Memory** | Train working memory | Pixel Pairs, Echo Tones, Grid Recall, N-Back Blocks, Market List, Room Shift, Trail Recall, Tone Pairs |
+| **Play** | Have fun | Slide 15, Light Flip, Crate Push, Brick Bounce, Block Drop, Pipe Flow, Gem Swap, Laser Mirrors |
+| **Adventure** | Quests and heroes | Eight campaigns, being rebuilt |
+| **Casino** | Play chips only | Pixel Slots, Mega Reels, Pixel Derby, Lucky Wheel, Plinko Drop, Scratch & Win, Dice Duel, Matchday |
 
 There are no ads, accounts, backend, analytics or network calls. Progress lives
 on the device in `shared_preferences`.
 
 Casino uses virtual chips with no value. They cannot be bought, sold or turned
-into coins, gold, XP or anything else, and nothing tops them up except one refill to 1,000,
+into coins, XP or anything else, and nothing tops them up except one refill to 1,000,
 seven days after the balance reached 0. Every game shows its
 real odds. The whole category can be hidden in Settings.
 
@@ -50,8 +50,6 @@ lib/
   core/rng/        SeededRng for deterministic level generation
   progress/        PlayerProfile + models (versioned JSON), migration, repository,
                    XP math, applyResult (rewards), ProgressController (Riverpod)
-  adventure/       hero (classes, stats, gear, look), hub/hero/camp screens, story (data in
-                   story/chapters/, map, dialogue, credits)
   casino/          bankroll rules and service, table goals, CasinoGame + shared table UI, odds
   meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, daily mix
   games/           game_contract.dart, game_registry.dart, shared/ (GameShell, HUD,
@@ -86,20 +84,6 @@ lib/
 
 The full checklist is in [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md). Pixel Pairs
 (`lib/games/pixel_pairs/`) is the reference implementation.
-
-## Adding a story chapter
-
-1. Add the boss (name, sprites, patterns per phase) to `BossData.all` in
-   `lib/games/boss_duel/boss_data.dart`.
-2. Copy a file in `lib/adventure/story/chapters/` and fill in eight nodes plus the
-   boss: dialogue lines, game id, objective, fixed seed, difficulty and `params`.
-   `docs/GAME_GUIDE.md` lists the params each game understands. Chapter `n` uses
-   boss index `9 + n`.
-3. Add it to `StoryData.chapters`, and a map decoration to `Scenery.byChapter`.
-4. Point `gearId` and `skinId` at a gear piece and hero skin that nothing else gives.
-
-`test/adventure/story_test.dart` checks the structure and `story_ui_test.dart` runs
-every mission.
 
 ## Adding a casino game
 

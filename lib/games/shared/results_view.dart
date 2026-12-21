@@ -89,8 +89,6 @@ class _ResultsViewState extends State<ResultsView> {
     final casino = widget.game.category == GameCategory.casino;
     final title = casino
         ? (r.cleared ? 'TABLE COMPLETE!' : 'NOT THIS TIME')
-        : widget.config.mission != null && r.cleared
-        ? 'MISSION CLEAR!'
         : endless
         ? 'RUN OVER'
         : r.cleared
@@ -110,21 +108,14 @@ class _ResultsViewState extends State<ResultsView> {
             _row('CHIPS', '${(r.stats['net'] ?? 0) > 0 ? '+' : ''}${r.stats['net'] ?? 0}'),
           ] else ...[
             _row('SCORE', '${r.score}'),
-            if (widget.config.mission == null)
-              _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
+            _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
           ],
           _row('TIME', formatDuration(r.time)),
           if (rw.xp > 0) _row('XP', '+${rw.xp}', color: pc(P.green)),
           if (rw.coins > 0) _row('COINS', '+${rw.coins}', color: pc(P.yellow)),
-          if (rw.gold > 0) _row('GOLD', '+${rw.gold}', color: pc(P.orange)),
-          if (rw.heroXp > 0) _row('HERO XP', '+${rw.heroXp}', color: pc(P.teal)),
           for (final name in rw.unlocks) ...[
             const SizedBox(height: 8),
             PixelText('FOUND: ${name.toUpperCase()}', color: pc(P.lilac), align: TextAlign.center),
-          ],
-          if (rw.heroLevel != null) ...[
-            const SizedBox(height: 8),
-            PixelText('HERO LEVEL ${rw.heroLevel}!', color: pc(P.teal), align: TextAlign.center),
           ],
           if (rw.leveledUp) ...[
             const SizedBox(height: 8),

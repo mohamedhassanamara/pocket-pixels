@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pocket_pixels/adventure/hero/hero_models.dart';
 import 'package:pocket_pixels/progress/migration.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 
@@ -34,14 +33,12 @@ void main() {
     expect(p.peekGame('block_drop')!.level(0).stars, 3);
   });
 
-  test('a v1 save gains fresh hero, story and bankroll state', () {
+  test('a v1 save gains fresh campaigns and chips, and no gift', () {
     final json = migrateProfileJson(raw());
     expect(json['schemaVersion'], PlayerProfile.schemaVersion);
     final p = PlayerProfile.fromJson(json);
-    expect(p.hero.level, 1);
-    expect(p.hero.chosen, isFalse);
-    expect(p.hero.gear.keys, ['twig', 'tunic', 'acorn']);
-    expect(p.story.nodes, isEmpty);
+    expect(p.campaigns, isEmpty);
+    expect(p.adventureGift, 0);
     expect(p.bankroll.chips, 1000);
     expect(p.settings.hideCasino, isFalse);
     expect(p.settings.sessionReminder, isTrue);
@@ -55,19 +52,21 @@ void main() {
     }
   });
 
-  test('v2 state survives a save and load', () {
+  test('state survives a save and load', () {
     final p = PlayerProfile()
-      ..hero.cls = HeroClass.mage
-      ..hero.gold = 77
-      ..hero.gear['copper_sword'] = 2
-      ..story.nodes['c1-1'] = 3
       ..bankroll.chips = 640
       ..settings.hideCasino = true;
+    p.campaign('pixel_quest')
+      ..goals[4] = 7
+      ..secrets[4] = 5
+      ..endingSeen = true
+      ..records['speedrun'] = 91234
+      ..data['items'] = ['boomerang'];
     final q = PlayerProfile.fromJson(migrateProfileJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>));
-    expect(q.hero.cls, HeroClass.mage);
-    expect(q.hero.gold, 77);
-    expect(q.hero.gear['copper_sword'], 2);
-    expect(q.story.isDone('c1-1'), isTrue);
+    final c = q.peekCampaign('pixel_quest')!;
+    expect((c.goal(4), c.secret(4), c.goal(5), c.endingSeen), (7, 5, 0, true));
+    expect(c.records['speedrun'], 91234);
+    expect(c.data['items'], ['boomerang']);
     expect(q.bankroll.chips, 640);
     expect(q.settings.hideCasino, isTrue);
   });

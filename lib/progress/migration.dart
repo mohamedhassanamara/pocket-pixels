@@ -1,5 +1,5 @@
-import 'package:pocket_pixels/adventure/hero/hero_models.dart';
-import 'package:pocket_pixels/adventure/story/story_state.dart';
+import 'dart:math' as math;
+
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 
@@ -14,12 +14,54 @@ Map<String, dynamic> migrateProfileJson(Map<String, dynamic> json, {DateTime? no
       0 => _v0ToV1(j),
       1 => _v1ToV2(j),
       2 => _v2ToV3(j, now ?? DateTime.now()),
+      3 => _v3ToV4(j),
       _ => j,
     };
     version++;
     j['schemaVersion'] = version;
   }
   return j;
+}
+
+/// The six games of the first Adventure.
+const retiredAdventureGames = [
+  'dungeon_dash', 'sky_ruins', 'boss_duel', 'tactics_camp', 'arrow_ranger', 'rune_gate', //
+];
+const _retiredMissions = {'g_dungeon', 'g_rune', 'g_boss'};
+const _retiredCounters = ['bossesDefeated', 'floorsCleared', 'gemsCollected'];
+
+/// v4 replaced the first Adventure (one hero, gold, gear, a story and six
+/// games) by campaigns. Its data goes; whoever played it gets coins for it
+/// once: half the gold plus 5 per star, between 25 and 1,500.
+Map<String, dynamic> _v3ToV4(Map<String, dynamic> j) {
+  final hero = j.remove('hero') as Map<String, dynamic>? ?? {};
+  final story = j.remove('story') as Map<String, dynamic>? ?? {};
+  final games = Map<String, dynamic>.of(j['games'] as Map<String, dynamic>? ?? {});
+  final nodes = story['nodes'] as Map<String, dynamic>? ?? {};
+  var played = hero['chosen'] == true || nodes.isNotEmpty;
+  var stars = nodes.values.fold<int>(0, (a, v) => a + (v as num).toInt());
+  for (final id in retiredAdventureGames) {
+    final g = games.remove(id) as Map<String, dynamic>?;
+    if (g == null) continue;
+    played = true;
+    for (final l in (g['levels'] as Map<String, dynamic>? ?? {}).values) {
+      stars += (((l as Map<String, dynamic>)['s'] as num?) ?? 0).toInt();
+    }
+  }
+  final gold = math.max(0, ((hero['gold'] as num?) ?? 0).toInt());
+  final gift = played ? (gold ~/ 2 + stars * 5).clamp(25, 1500) : 0;
+  final counters = Map<String, dynamic>.of(j['counters'] as Map<String, dynamic>? ?? {});
+  _retiredCounters.forEach(counters.remove);
+  return j
+    ..['games'] = games
+    ..['counters'] = counters
+    ..['missions'] = [
+      for (final m in j['missions'] as List<dynamic>? ?? <dynamic>[])
+        if (!_retiredMissions.contains((m as Map<String, dynamic>)['id'])) m,
+    ]
+    ..['campaigns'] = <String, dynamic>{}
+    ..['coins'] = ((j['coins'] as num?) ?? 0).toInt() + gift
+    ..['adventureGift'] = gift;
 }
 
 /// v3 replaced all chip refills by one, seven days after the balance hit 0.
@@ -34,11 +76,9 @@ Map<String, dynamic> _v2ToV3(Map<String, dynamic> j, DateTime now) {
   return j..['bankroll'] = bank;
 }
 
-/// v2 added Adventure and Casino. Only adds keys, so nothing can be lost.
-Map<String, dynamic> _v1ToV2(Map<String, dynamic> j) => j
-  ..putIfAbsent('hero', () => HeroState().toJson())
-  ..putIfAbsent('story', () => StoryState().toJson())
-  ..putIfAbsent('bankroll', () => BankrollState().toJson());
+/// v2 added Casino and the first Adventure. The state of that Adventure went
+/// again in v4, so only the chips are added.
+Map<String, dynamic> _v1ToV2(Map<String, dynamic> j) => j..putIfAbsent('bankroll', () => BankrollState().toJson());
 
 /// v0 (pre-release) stored `stars` as a flat map `gameId -> [stars per level]`.
 Map<String, dynamic> _v0ToV1(Map<String, dynamic> j) {

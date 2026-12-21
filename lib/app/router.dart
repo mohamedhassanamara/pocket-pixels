@@ -1,13 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocket_pixels/adventure/screens/adventure_hub_screen.dart';
-import 'package:pocket_pixels/adventure/screens/camp_shop_screen.dart';
-import 'package:pocket_pixels/adventure/screens/hero_screen.dart';
-import 'package:pocket_pixels/adventure/story/credits_screen.dart';
-import 'package:pocket_pixels/adventure/story/story_data.dart';
-import 'package:pocket_pixels/adventure/story/story_map_screen.dart';
-import 'package:pocket_pixels/adventure/story/story_node_screen.dart';
 import 'package:pocket_pixels/app/pixel_transition.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_hub_screen.dart';
@@ -63,7 +56,6 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
       path: '/category/:cat',
       redirect: _casinoGuard,
       pageBuilder: (c, s) => _page(c, s, switch (GameCategory.values.byName(s.pathParameters['cat']!)) {
-        GameCategory.adventure => const AdventureHubScreen(),
         GameCategory.casino => const CasinoHubScreen(),
         final cat => CategoryScreen(category: cat),
       }),
@@ -86,15 +78,6 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
           dailyMix: s.uri.queryParameters['mix'] == '1',
         ),
       ),
-    ),
-    GoRoute(path: '/hero', pageBuilder: (c, s) => _page(c, s, const HeroScreen())),
-    GoRoute(path: '/camp', pageBuilder: (c, s) => _page(c, s, const CampShopScreen())),
-    GoRoute(path: '/story', pageBuilder: (c, s) => _page(c, s, const StoryMapScreen())),
-    GoRoute(path: '/credits', pageBuilder: (c, s) => _page(c, s, const CreditsScreen())),
-    GoRoute(
-      path: '/story/:node',
-      pageBuilder: (c, s) =>
-          _page(c, s, StoryNodeScreen(key: s.pageKey, node: StoryData.node(s.pathParameters['node']!)!)),
     ),
     GoRoute(path: '/stats', pageBuilder: (c, s) => _page(c, s, const StatsScreen())),
     GoRoute(path: '/shop', pageBuilder: (c, s) => _page(c, s, const ShopScreen())),

@@ -55,7 +55,7 @@ class SettingsScreen extends ConsumerWidget {
                 context,
                 title: 'RESET?',
                 body: PixelText(
-                  'This erases all stars, XP, coins, missions, cosmetics, your hero, the story and everything else. '
+                  'This erases all stars, XP, coins, missions, cosmetics, Adventure campaigns and everything else. '
                   'It cannot be undone.${s.hideCasino ? '' : ' Your chip balance stays as it is.'}',
                   height: 2,
                   align: TextAlign.center,

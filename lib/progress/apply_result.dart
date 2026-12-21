@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:pocket_pixels/adventure/hero/gear.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
@@ -23,12 +22,7 @@ class Reward {
   int newLevel = 1;
   bool freezeUsed = false;
 
-  // Adventure only.
-  int gold = 0;
-  int heroXp = 0;
-  int? heroLevel; // set when the hero levelled up
-
-  /// Names of gear, skins and casino cosmetics unlocked by this result.
+  /// Names of cosmetics unlocked by this result.
   final List<String> unlocks = [];
   final List<Achievement> achievements = [];
   final List<MissionProgress> missions = [];
@@ -62,12 +56,6 @@ void aggregateStats(PlayerProfile p, String gameId, Map<String, num> stats) {
         p.addCounter('linesCleared', v);
       case 'bricks':
         p.addCounter('bricksBroken', v);
-      case 'bosses':
-        p.addCounter('bossesDefeated', v);
-      case 'floors':
-        p.addCounter('floorsCleared', v);
-      case 'gems':
-        p.addCounter('gemsCollected', v);
       case 'derbyOutsider':
         p.addCounter('derbyOutsider', v);
       case 'nbackPerfect3':
@@ -136,10 +124,6 @@ Reward applyResult(
   aggregateStats(p, gameId, result.stats);
 
   payMissions(p, reward, MissionEvent(gameId: gameId, category: category, result: result));
-
-  if (category == GameCategory.adventure && result.cleared) {
-    grantHeroReward(p, reward, gearId: reward.firstClear ? Gear.dropFor(gameId, levelIndex) : null);
-  }
 
   p
     ..xp += reward.xp

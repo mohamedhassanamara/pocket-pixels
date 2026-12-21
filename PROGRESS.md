@@ -122,7 +122,7 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] 3. Seven-day chip refill (`37978b5`)
 - [x] 4. Casino result pop-up and session summary (`7170150`)
 - [x] 5. Casino games: Dice Duel (`7332cd6`), Matchday (`9901ad0`)
-- [ ] 6. New games: [x] Lantern Drift [x] Rain Window [x] Signal Watch [x] Quick Count [x] Trail Recall [x] Tone Pairs [x] Gem Swap [x] Laser Mirrors
+- [x] 6. New games: Lantern Drift (`0f74966`), Rain Window (`10ec39e`), Signal Watch (`aeee66a`), Quick Count (`62fce95`), Trail Recall (`3973a6c`), Tone Pairs (`7af62db`), Gem Swap (`c531dde`), Laser Mirrors (`673890c`),
 - [ ] 7. Old Adventure removed, saves migrated
 
 ## Adventure rework

@@ -56,8 +56,8 @@ void main() {
         context: ctx(),
       );
       xps.add(r.xp);
-      expect((r.coins, r.gold, r.heroXp), (0, 0, 0));
-      expect((p.coins, p.hero.gold, p.streak.current), (0, 0, 0));
+      expect(r.coins, 0);
+      expect((p.coins, p.streak.current), (0, 0));
       expect(p.achievements, isEmpty, reason: 'casino never counts toward general awards');
     }
     expect(xps, {casinoTableXp});

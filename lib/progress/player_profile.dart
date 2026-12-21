@@ -1,6 +1,5 @@
-import 'package:pocket_pixels/adventure/hero/hero_models.dart';
-import 'package:pocket_pixels/adventure/story/story_state.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
 import 'package:pocket_pixels/progress/models.dart';
 
 /// The whole saved state of a player. Versioned by [schemaVersion].
@@ -24,8 +23,8 @@ class PlayerProfile {
     this.dailyMixDateKey = 0,
     this.dailyMixStep = 0,
     this.createdAt = 0,
-    HeroState? hero,
-    StoryState? story,
+    Map<String, CampaignState>? campaigns,
+    this.adventureGift = 0,
     BankrollState? bankroll,
   }) : games = games ?? {},
        settings = settings ?? Settings(),
@@ -36,8 +35,7 @@ class PlayerProfile {
        moods = moods ?? [],
        counters = counters ?? {},
        nbackTrend = nbackTrend ?? [],
-       hero = hero ?? HeroState(),
-       story = story ?? StoryState(),
+       campaigns = campaigns ?? {},
        bankroll = bankroll ?? BankrollState();
 
   factory PlayerProfile.fromJson(Map<String, dynamic> j) => PlayerProfile(
@@ -66,12 +64,14 @@ class PlayerProfile {
     dailyMixDateKey: (j['mixDate'] as num?)?.toInt() ?? 0,
     dailyMixStep: (j['mixStep'] as num?)?.toInt() ?? 0,
     createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
-    hero: HeroState.fromJson(j['hero'] as Map<String, dynamic>? ?? {}),
-    story: StoryState.fromJson(j['story'] as Map<String, dynamic>? ?? {}),
+    campaigns: (j['campaigns'] as Map<String, dynamic>? ?? {}).map(
+      (k, v) => MapEntry(k, CampaignState.fromJson(v as Map<String, dynamic>)),
+    ),
+    adventureGift: (j['adventureGift'] as num?)?.toInt() ?? 0,
     bankroll: BankrollState.fromJson(j['bankroll'] as Map<String, dynamic>? ?? {}),
   );
 
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   int xp;
   int coins;
@@ -91,12 +91,19 @@ class PlayerProfile {
   int dailyMixDateKey;
   int dailyMixStep; // 0..3
   int createdAt;
-  final HeroState hero;
-  final StoryState story;
+
+  /// Saves of the Adventure campaigns, by game id.
+  final Map<String, CampaignState> campaigns;
+
+  /// Coins paid when the old Adventure was replaced. Above 0 until the player
+  /// has closed the notice about it.
+  int adventureGift;
   final BankrollState bankroll;
 
   GameProgress game(String id) => games.putIfAbsent(id, GameProgress.new);
   GameProgress? peekGame(String id) => games[id];
+  CampaignState campaign(String id) => campaigns.putIfAbsent(id, CampaignState.new);
+  CampaignState? peekCampaign(String id) => campaigns[id];
 
   num counter(String key) => counters[key] ?? 0;
   void addCounter(String key, num by) => counters[key] = counter(key) + by;
@@ -131,8 +138,8 @@ class PlayerProfile {
     'mixDate': dailyMixDateKey,
     'mixStep': dailyMixStep,
     'createdAt': createdAt,
-    'hero': hero.toJson(),
-    'story': story.toJson(),
+    'campaigns': campaigns.map((k, v) => MapEntry(k, v.toJson())),
+    'adventureGift': adventureGift,
     'bankroll': bankroll.toJson(),
   };
 

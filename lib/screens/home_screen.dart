@@ -41,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (p.adventureGift > 0) ...[_RebuiltNotice(coins: p.adventureGift), const SizedBox(height: 12)],
                 _PlayerCard(profile: p),
                 const SizedBox(height: 12),
                 _DailyMixButton(profile: p),
@@ -90,6 +91,40 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Shown once to players of the first Adventure.
+class _RebuiltNotice extends ConsumerWidget {
+  const _RebuiltNotice({required this.coins});
+
+  final int coins;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PixelPanel(
+    border: GameCategory.adventure.accent,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PixelText('ADVENTURE HAS BEEN REBUILT!', size: 10, color: pc(P.yellow)),
+        const SizedBox(height: 8),
+        const PixelText('Eight new campaigns take the place of the old games and story.', size: 7),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const SpriteView(Sprites.coin, cell: 2),
+            const SizedBox(width: 6),
+            Expanded(child: PixelText('$coins coins for your old gold and stars', size: 7, color: pc(P.sand))),
+          ],
+        ),
+        const SizedBox(height: 10),
+        PixelButton(
+          label: 'THANKS!',
+          color: GameCategory.adventure.accent,
+          onPressed: () => ref.read(progressProvider.notifier).update((p) => p.adventureGift = 0),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PlayerCard extends StatelessWidget {
@@ -221,13 +256,6 @@ class _CategoryTile extends StatelessWidget {
 
   Widget _footer(BuildContext context) {
     switch (category) {
-      case GameCategory.adventure:
-        return PixelButton(
-          label: 'STORY MODE',
-          textSize: 7,
-          color: pc(P.forest),
-          onPressed: () => context.push('/story'),
-        );
       case GameCategory.casino:
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -237,7 +265,11 @@ class _CategoryTile extends StatelessWidget {
             PixelText('${profile.bankroll.chips}', size: 7, color: pc(P.sand)),
           ],
         );
-      case GameCategory.calm || GameCategory.focus || GameCategory.memory || GameCategory.play:
+      case GameCategory.calm ||
+          GameCategory.focus ||
+          GameCategory.memory ||
+          GameCategory.play ||
+          GameCategory.adventure:
         final games = gamesIn(category);
         final stars = games.fold(0, (a, g) => a + (profile.peekGame(g.id)?.totalStars ?? 0));
         final max = games.fold(0, (a, g) => a + g.levelCount * 3);
@@ -254,7 +286,6 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final story = category == GameCategory.adventure;
     return PixelButton(
       color: pc(P.ink),
       onPressed: () => context.push('/category/${category.name}'),
@@ -263,15 +294,13 @@ class _CategoryTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SpriteView(icons[category]!, cell: 4),
-          SizedBox(height: story ? 6 : 8),
+          const SizedBox(height: 8),
           PixelText(category.label.toUpperCase(), size: 10, color: category.accent),
           const SizedBox(height: 4),
           PixelText(gameCountLabel(category), size: 6, color: pc(P.sand)),
-          SizedBox(height: story ? 6 : 4),
-          if (!story) ...[
-            PixelText(category.goal, size: 6, color: pc(P.grey), align: TextAlign.center),
-            const SizedBox(height: 6),
-          ],
+          const SizedBox(height: 4),
+          PixelText(category.goal, size: 6, color: pc(P.grey), align: TextAlign.center),
+          const SizedBox(height: 6),
           _footer(context),
         ],
       ),

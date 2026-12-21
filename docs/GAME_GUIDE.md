@@ -98,38 +98,8 @@ Phones usually render at about 2 dp per art pixel, so the 44 dp minimum is
 
 # Adventure games
 
-Category `GameCategory.adventure`. Everything above applies, plus:
-
-- `scope.hero` (`HeroContext`, never null here): `name`, `cls`, `level`, `stats`
-  (`hp atk def spd`), `potions`, `usePotion()` (returns false when empty; persists),
-  and `look`: 16×16 frames `idle`, `walk`, `idleLeft`, `walkLeft` that already show the
-  player's class, skin and gear. Draw these for the hero.
-- Read the hero in `didChangeDependencies` (or lazily), never in `initState`.
-- Starter stats: Knight 14/5/4/3 (hp/atk/def/spd), Ranger 12/5/3/5, Mage 11/6/3/4
-  including starter gear. A maxed hero is around 40/18/14/11.
-- **Balance:** every level must be beatable by a level 1 hero with starter gear. Put a
-  simple bot or bound check in the tests using `HeroContext.starter(cls)`. Gear only
-  makes levels easier; soften big stats so late levels are not trivial.
-- Defeated foes go "poof" (a small puff). No blood, no death wording: a lost hero
-  "needs a nap".
-- Report stats: `bosses` (bosses defeated), `floors` (dungeon floors cleared),
-  `gems` (gems collected), when they apply.
-
-## Story missions
-
-`config.mission` is non-null when the level is part of Story Mode. Use `config.seed` and
-`config.difficulty` as usual and honour these keys (`config.mission!['key']`):
-
-| Game | Keys |
-|---|---|
-| dungeon_dash | `key` 1 = stairs locked until the key is found; `foes` 1 = all foes must be gone first |
-| sky_ruins | `gemsPct` = percent of gems needed before the exit opens |
-| boss_duel | `boss` = index in `BossData.all` (0–9 normal, 10–15 chapter bosses), `tier` 0–2 |
-| tactics_camp | `turns` = win within N turns; `safe` 1 = no team member may be knocked out |
-| arrow_ranger | `waves` = number of waves; `gate` = gate hit points |
-| rune_gate | `level` = hand-made level index 0–29; `moves` = move limit |
-
-A mission that is not met must end in a normal failed `LevelResult`, never a dead end.
+Category `GameCategory.adventure`: eight campaigns of 30 stages each under
+`lib/games/adventure/<game_id>/`. See `PLAN_REWORK.md` for the architecture.
 
 # Casino games
 

@@ -10,8 +10,7 @@ void main() {
   const sizes = {'small phone': Size(320, 568), 'tablet': Size(1024, 1366)};
   final routes = [
     '/', '/category/calm', '/category/focus', '/category/memory', '/category/play', //
-    '/category/adventure', '/category/casino', '/hero', '/camp', '/story', '/credits', //
-    '/story/c1-1', '/story/c2-2', '/story/c6-boss', '/game/pixel_slots', //
+    '/category/adventure', '/category/casino', '/game/pixel_slots', //
     '/game/bubble_pop', '/stats', '/shop', '/achievements', '/settings',
     for (final g in gameRegistry) '/play/${g.id}/0',
   ];

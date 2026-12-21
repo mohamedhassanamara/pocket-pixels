@@ -21,19 +21,8 @@ enum GameCategory {
   Color get accent => pc(accentIndex);
 }
 
-/// A story objective laid over a normal level. Games read [params] they know;
-/// see `docs/GAME_GUIDE.md` for the keys each game supports.
-class StoryMission {
-  const StoryMission({required this.objective, this.params = const {}});
-
-  final String objective;
-  final Map<String, int> params;
-
-  int? operator [](String key) => params[key];
-}
-
 class LevelConfig {
-  const LevelConfig({required this.levelIndex, required this.seed, required this.difficulty, this.mission});
+  const LevelConfig({required this.levelIndex, required this.seed, required this.difficulty});
 
   /// Builds the config for [levelIndex] of [gameId] out of [levelCount].
   factory LevelConfig.forLevel(String gameId, int levelIndex, {int levelCount = 30}) => LevelConfig(
@@ -54,9 +43,6 @@ class LevelConfig {
   final int levelIndex; // 0-based, or -1 for endless
   final int seed;
   final double difficulty; // 0.0..1.0
-
-  /// Set only when played as part of Story Mode.
-  final StoryMission? mission;
 
   bool get isEndless => levelIndex == endlessIndex;
 

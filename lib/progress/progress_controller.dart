@@ -8,7 +8,6 @@ import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/apply_result.dart';
-import 'package:pocket_pixels/progress/apply_special.dart';
 import 'package:pocket_pixels/progress/models.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_repository.dart';
@@ -61,10 +60,6 @@ class ProgressController extends Notifier<PlayerProfile> {
     change(p);
     Achievements.check(p, _context);
   });
-
-  /// Records one finished story node.
-  Reward recordStory(StoryReward node, LevelResult result) =>
-      _mutate((p) => applyStoryResult(p, node: node, result: result, now: _now, context: _context));
 
   Reward recordResult(MiniGame game, LevelConfig config, LevelResult result) => _mutate(
     (p) => applyResult(

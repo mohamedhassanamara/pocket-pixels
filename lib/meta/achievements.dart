@@ -1,4 +1,3 @@
-import 'package:pocket_pixels/adventure/hero/gear.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -43,7 +42,6 @@ bool _anyGameComplete(PlayerProfile p, AchievementContext c, {GameCategory? only
   c,
 ).any((e) => (only == null || c.categories[e.key] == only) && e.value.clearedCount >= (c.levelCounts[e.key] ?? 30));
 
-bool _chapter(PlayerProfile p, int n) => p.story.isDone('c$n-boss');
 int _tables(PlayerProfile p, AchievementContext c) => _clearsIn(p, c, GameCategory.casino);
 int _cleared(PlayerProfile p, String gameId) => p.peekGame(gameId)?.clearedCount ?? 0;
 
@@ -113,27 +111,6 @@ abstract final class Achievements {
       (p, c) => p.counter('linesCleared') >= 100,
     ),
     Achievement('bricks_500', 'Wrecking Ball', 'Break 500 bricks', (p, c) => p.counter('bricksBroken') >= 500),
-    Achievement('chapter_1', 'Once Upon a Pixel', 'Finish Chapter 1', (p, c) => _chapter(p, 1)),
-    Achievement('chapter_3', 'Halfway Hero', 'Finish Chapter 3', (p, c) => _chapter(p, 3)),
-    Achievement('chapter_6', 'The End?', 'Finish the story', (p, c) => _chapter(p, 6)),
-    Achievement('bosses_10', 'Poof!', 'Defeat 10 bosses', (p, c) => p.counter('bossesDefeated') >= 10),
-    Achievement('bosses_30', 'Boss of Bosses', 'Defeat 30 bosses', (p, c) => p.counter('bossesDefeated') >= 30),
-    Achievement('hero_5', 'Promising Hero', 'Reach hero level 5', (p, c) => p.hero.level >= 5),
-    Achievement('hero_12', 'Local Legend', 'Reach hero level 12', (p, c) => p.hero.level >= 12),
-    Achievement('gear_12', 'Full Backpack', 'Own 12 pieces of gear', (p, c) => p.hero.gear.length >= 12),
-    Achievement(
-      'gear_max',
-      'Shiny',
-      'Fully upgrade a piece of gear',
-      (p, c) => p.hero.gear.values.any((u) => u >= Gear.maxUpgrade),
-    ),
-    Achievement('floors_20', 'Spelunker', 'Clear 20 dungeon floors', (p, c) => p.counter('floorsCleared') >= 20),
-    Achievement(
-      'gems_300',
-      'Gem Hoarder',
-      'Collect 300 gems in Sky Ruins',
-      (p, c) => p.counter('gemsCollected') >= 300,
-    ),
     Achievement('pipes_30', 'Master Plumber', 'Clear every Pipe Flow level', (p, c) => _cleared(p, 'pipe_flow') >= 30),
     Achievement(
       'derby_outsider',
@@ -150,6 +127,25 @@ abstract final class Achievements {
       casino: true,
     ),
     Achievement('tables_12', 'Table Hopper', 'Complete 12 casino tables', (p, c) => _tables(p, c) >= 12, casino: true),
+  ];
+
+  /// Awards of the first Adventure. They can no longer be earned; whoever has
+  /// one keeps it.
+  static final retired = <Achievement>[
+    for (final (id, title, text) in const [
+      ('chapter_1', 'Once Upon a Pixel', 'Finished Chapter 1 of the old story'),
+      ('chapter_3', 'Halfway Hero', 'Finished Chapter 3 of the old story'),
+      ('chapter_6', 'The End?', 'Finished the old story'),
+      ('bosses_10', 'Poof!', 'Defeated 10 bosses in the old Adventure'),
+      ('bosses_30', 'Boss of Bosses', 'Defeated 30 bosses in the old Adventure'),
+      ('hero_5', 'Promising Hero', 'Reached hero level 5'),
+      ('hero_12', 'Local Legend', 'Reached hero level 12'),
+      ('gear_12', 'Full Backpack', 'Owned 12 pieces of gear'),
+      ('gear_max', 'Shiny', 'Fully upgraded a piece of gear'),
+      ('floors_20', 'Spelunker', 'Cleared 20 dungeon floors'),
+      ('gems_300', 'Gem Hoarder', 'Collected 300 gems in Sky Ruins'),
+    ])
+      Achievement(id, title, '$text (retired)', (_, _) => false),
   ];
 
   /// Unlocks newly earned achievements on [p]; returns them.

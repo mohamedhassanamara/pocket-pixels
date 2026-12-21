@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocket_pixels/adventure/hero/hero_context.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
@@ -24,26 +23,13 @@ import 'package:pocket_pixels/progress/progress_controller.dart';
 
 enum _Phase { tutorial, note, mood, playing, results }
 
-/// Runs a level as part of Story Mode instead of the game's own track.
-class StoryRun {
-  const StoryRun({required this.config, required this.label, required this.record, required this.onContinue});
-
-  final LevelConfig config;
-  final String label;
-  final Reward Function(LevelResult result) record;
-
-  /// Called from the results screen after a clear.
-  final VoidCallback onContinue;
-}
-
 /// Wraps any [MiniGame] level with HUD, pause, tutorial and results.
 class GameShell extends ConsumerStatefulWidget {
-  const GameShell({required this.game, required this.levelIndex, super.key, this.dailyMix = false, this.story});
+  const GameShell({required this.game, required this.levelIndex, super.key, this.dailyMix = false});
 
   final MiniGame game;
   final int levelIndex; // -1 = endless
   final bool dailyMix;
-  final StoryRun? story;
 
   @override
   ConsumerState<GameShell> createState() => _GameShellState();
@@ -63,7 +49,6 @@ class _GameShellState extends ConsumerState<GameShell> {
   late final AppLifecycleListener _lifecycle;
   late final AudioService _audio = ref.read(audioServiceProvider);
   Reward? _reward;
-  HeroContext? _hero;
   Timer? _casinoTimer;
   int? _reminderMinutes;
 
@@ -75,11 +60,9 @@ class _GameShellState extends ConsumerState<GameShell> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onInactive: _pause);
-    _config =
-        widget.story?.config ??
-        (widget.levelIndex < 0
-            ? LevelConfig.endless()
-            : LevelConfig.forLevel(game.id, widget.levelIndex, levelCount: game.levelCount));
+    _config = widget.levelIndex < 0
+        ? LevelConfig.endless()
+        : LevelConfig.forLevel(game.id, widget.levelIndex, levelCount: game.levelCount);
     if (_casino) {
       ref.read(bankrollServiceProvider).enterGame(game.id);
       _casinoTimer = Timer.periodic(const Duration(seconds: 1), (_) => _casinoTick());
@@ -106,7 +89,7 @@ class _GameShellState extends ConsumerState<GameShell> {
     }
   }
 
-  String? get _note => _config.mission?.objective ?? game.preLevelNote(_config);
+  String? get _note => game.preLevelNote(_config);
 
   _Phase _afterTutorial() {
     if (_note != null) return _Phase.note;
@@ -125,7 +108,6 @@ class _GameShellState extends ConsumerState<GameShell> {
   }
 
   void _beginPlay() {
-    if (game.category == GameCategory.adventure) _hero = ref.read(heroServiceProvider).context();
     _clock
       ..reset()
       ..start();
@@ -175,8 +157,7 @@ class _GameShellState extends ConsumerState<GameShell> {
     if (_result != null || !mounted) return;
     _clock.stop();
     _paused.value = true;
-    final reward =
-        widget.story?.record(result) ?? ref.read(progressProvider.notifier).recordResult(game, _config, result);
+    final reward = ref.read(progressProvider.notifier).recordResult(game, _config, result);
     final audio = ref.read(audioServiceProvider);
     if (result.cleared || _config.isEndless) {
       audio.play(Sfx.success);
@@ -200,8 +181,6 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   ({String label, VoidCallback action})? _next() {
     final r = _result!;
-    final story = widget.story;
-    if (story != null) return r.cleared ? (label: 'CONTINUE', action: story.onContinue) : null;
     if (widget.dailyMix) {
       if (!r.cleared) return null;
       final mix = dailyMixFor(dateKey(DateTime.now()), gameRegistry);
@@ -238,9 +217,9 @@ class _GameShellState extends ConsumerState<GameShell> {
   Widget build(BuildContext context) {
     final profile = ref.watch(progressProvider);
     final settings = profile.settings;
-    final label =
-        widget.story?.label ??
-        (_config.isEndless ? (_calm ? 'ZEN' : 'ENDLESS') : '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}');
+    final label = _config.isEndless
+        ? (_calm ? 'ZEN' : 'ENDLESS')
+        : '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}';
     final next = _phase == _Phase.results ? _next() : null;
 
     Widget overlay() {
@@ -265,11 +244,7 @@ class _GameShellState extends ConsumerState<GameShell> {
             },
           );
         case _Phase.note:
-          return NoteOverlay(
-            title: _config.mission != null ? 'MISSION' : 'GET READY',
-            text: _note!,
-            onDone: () => _go(_afterNote()),
-          );
+          return NoteOverlay(title: 'GET READY', text: _note!, onDone: () => _go(_afterNote()));
         case _Phase.mood:
           return MoodOverlay(
             onPick: (m) {
@@ -338,7 +313,6 @@ class _GameShellState extends ConsumerState<GameShell> {
                         progress: _progress,
                         reduceMotion: settings.reduceMotion,
                         shapeMode: settings.shapeMode,
-                        hero: _hero,
                         bankroll: _casino ? ref.read(bankrollServiceProvider) : null,
                         child: PixelViewport(
                           child: started

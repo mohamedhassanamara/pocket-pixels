@@ -1,14 +1,11 @@
 import 'package:pocket_pixels/games/arrow_flanker/arrow_flanker_game.dart';
-import 'package:pocket_pixels/games/arrow_ranger/arrow_ranger_game.dart';
 import 'package:pocket_pixels/games/block_drop/block_drop_game.dart';
-import 'package:pocket_pixels/games/boss_duel/boss_duel_game.dart';
 import 'package:pocket_pixels/games/breath_orb/breath_orb_game.dart';
 import 'package:pocket_pixels/games/brick_bounce/brick_bounce_game.dart';
 import 'package:pocket_pixels/games/bubble_pop/bubble_pop_game.dart';
 import 'package:pocket_pixels/games/color_clash/color_clash_game.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_game.dart';
 import 'package:pocket_pixels/games/dice_duel/dice_duel_game.dart';
-import 'package:pocket_pixels/games/dungeon_dash/dungeon_dash_game.dart';
 import 'package:pocket_pixels/games/echo_tones/echo_tones_game.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/gem_swap/gem_swap_game.dart';
@@ -34,14 +31,11 @@ import 'package:pocket_pixels/games/plinko_drop/plinko_drop_game.dart';
 import 'package:pocket_pixels/games/quick_count/quick_count_game.dart';
 import 'package:pocket_pixels/games/rain_window/rain_window_game.dart';
 import 'package:pocket_pixels/games/room_shift/room_shift_game.dart';
-import 'package:pocket_pixels/games/rune_gate/rune_gate_game.dart';
 import 'package:pocket_pixels/games/sand_garden/sand_garden_game.dart';
 import 'package:pocket_pixels/games/scratch_win/scratch_win_game.dart';
 import 'package:pocket_pixels/games/signal_watch/signal_watch_game.dart';
-import 'package:pocket_pixels/games/sky_ruins/sky_ruins_game.dart';
 import 'package:pocket_pixels/games/slide_15/slide_15_game.dart';
 import 'package:pocket_pixels/games/steady_path/steady_path_game.dart';
-import 'package:pocket_pixels/games/tactics_camp/tactics_camp_game.dart';
 import 'package:pocket_pixels/games/tidy_up/tidy_up_game.dart';
 import 'package:pocket_pixels/games/tone_pairs/tone_pairs_game.dart';
 import 'package:pocket_pixels/games/trail_recall/trail_recall_game.dart';
@@ -80,12 +74,6 @@ const List<MiniGame> gameRegistry = [
   PipeFlowGame(),
   GemSwapGame(),
   LaserMirrorsGame(),
-  DungeonDashGame(),
-  SkyRuinsGame(),
-  BossDuelGame(),
-  TacticsCampGame(),
-  ArrowRangerGame(),
-  RuneGateGame(),
   PixelSlotsGame(),
   MegaReelsGame(),
   PixelDerbyGame(),

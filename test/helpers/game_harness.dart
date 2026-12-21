@@ -1,36 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocket_pixels/adventure/hero/hero_models.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/game_shell.dart';
-import 'package:pocket_pixels/progress/apply_result.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/progress/progress_repository.dart';
 
 /// Pumps [game] level [level] inside the real [GameShell], tutorial and mood
-/// check-in skipped, with silent audio. [storyConfig] plays it as a story
-/// mission.
+/// check-in skipped, with silent audio.
 Future<ProviderContainer> pumpGame(
   WidgetTester tester,
   MiniGame game, {
   int level = 0,
   bool shapeMode = false,
   bool reduceMotion = false,
-  HeroState? hero,
   BankrollState? bankroll,
-  LevelConfig? storyConfig,
   int casinoSeed = 1234,
 }) async {
   tester.view.physicalSize = const Size(1080, 2160);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final profile = PlayerProfile(hero: hero, bankroll: bankroll);
+  final profile = PlayerProfile(bankroll: bankroll);
   profile.settings
     ..moodCheckIn = false
     ..shapeMode = shapeMode
@@ -49,13 +44,7 @@ Future<ProviderContainer> pumpGame(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        home: GameShell(
-          game: game,
-          levelIndex: level,
-          story: storyConfig == null
-              ? null
-              : StoryRun(config: storyConfig, label: 'STORY', record: (_) => Reward(), onContinue: () {}),
-        ),
+        home: GameShell(game: game, levelIndex: level),
       ),
     ),
   );

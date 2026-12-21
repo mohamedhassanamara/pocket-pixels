@@ -13,18 +13,7 @@ void main() {
     expect(find.textContaining('MISSIONS'), findsOneWidget);
   });
 
-  for (final route in [
-    '/',
-    '/stats',
-    '/shop',
-    '/achievements',
-    '/settings',
-    '/gallery',
-    '/hero',
-    '/camp',
-    '/story',
-    '/credits',
-  ]) {
+  for (final route in ['/', '/stats', '/shop', '/achievements', '/settings', '/gallery']) {
     testWidgets('screen $route renders', (tester) async {
       await pumpApp(tester, location: route);
       await tester.pump(const Duration(milliseconds: 400));

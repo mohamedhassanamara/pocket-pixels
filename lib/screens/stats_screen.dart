@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pocket_pixels/adventure/story/story_data.dart';
-import 'package:pocket_pixels/adventure/story/story_progress.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
@@ -34,7 +32,6 @@ class StatsScreen extends ConsumerWidget {
     final maxCat = byCat.values.fold<int>(1, (a, b) => b > a ? b : a);
     final cleared = levelGames.fold(0, (a, g) => a + (p.peekGame(g.id)?.clearedCount ?? 0));
     final stars = levelGames.fold(0, (a, g) => a + (p.peekGame(g.id)?.totalStars ?? 0));
-    final chapters = StoryProgress.chaptersDone(p.story);
     final reaction = p.counters['bestReactionMs'];
     final moods = p.moods.where((m) => m.after != null).toList();
     final recentMoods = moods.length > 10 ? moods.sublist(moods.length - 10) : moods;
@@ -70,16 +67,6 @@ class StatsScreen extends ConsumerWidget {
                 stat('BEST REACTION', reaction == null ? '-' : '${reaction.round()} ms'),
                 stat('LONGEST ECHO', '${p.counter('longestEcho').round()}'),
                 stat('BUBBLES POPPED', '${p.counter('bubblesPopped').round()}'),
-              ],
-            ),
-          ),
-          const SectionTitle('ADVENTURE'),
-          PixelPanel(
-            child: Column(
-              children: [
-                stat('HERO LEVEL', '${p.hero.level}'),
-                stat('BOSSES DEFEATED', '${p.counter('bossesDefeated').round()}'),
-                stat('CHAPTERS DONE', '$chapters/${StoryData.chapters.length}'),
               ],
             ),
           ),

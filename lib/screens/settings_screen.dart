@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/progress/models.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
@@ -67,9 +68,9 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           const SectionTitle('ABOUT'),
-          const PixelPanel(
+          PixelPanel(
             child: PixelText(
-              'Pocket Pixels v1.0\nOffline. No ads, no accounts, no tracking.\n\n'
+              'Pocket Pixels v1.0\n${gameCountLabel()}. Offline. No ads, no accounts, no tracking.\n\n'
               'Font: Press Start 2P by CodeMan38, SIL Open Font License 1.1.',
               height: 2,
             ),

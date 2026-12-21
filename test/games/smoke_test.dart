@@ -6,13 +6,6 @@ import 'package:pocket_pixels/games/game_registry.dart';
 import '../helpers/game_harness.dart';
 
 void main() {
-  test('36 games, six per category', () {
-    expect(gameRegistry, hasLength(36));
-    for (final c in GameCategory.values) {
-      expect(gamesIn(c), hasLength(6), reason: c.name);
-    }
-  });
-
   test('registry ids are unique and metadata is filled in', () {
     final ids = gameRegistry.map((g) => g.id).toSet();
     expect(ids.length, gameRegistry.length);

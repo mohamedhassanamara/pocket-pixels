@@ -112,3 +112,33 @@ Plan and decisions: `PLAN_EXPANSION.md`. Rules for new games: `docs/GAME_GUIDE.m
 - No people have playtested it. Star thresholds, difficulty and "under 5 minutes"
   come from bots and estimates.
 - Early Sky Ruins levels take a bot 41-59 s, a little under the 60 s target.
+
+# Rework
+
+Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the item.
+
+- [x] 1. Git baseline (`f57a4a7`) and `PLAN_REWORK.md`
+- [ ] 2. Game counts from the registry
+- [ ] 3. Seven-day chip refill
+- [ ] 4. Casino result pop-up and session summary
+- [ ] 5. Casino games: [ ] Dice Duel [ ] Matchday
+- [ ] 6. New games: [ ] Lantern Drift [ ] Rain Window [ ] Signal Watch [ ] Quick Count [ ] Trail Recall [ ] Tone Pairs [ ] Gem Swap [ ] Laser Mirrors
+- [ ] 7. Old Adventure removed, saves migrated
+
+## Adventure rework
+
+- [ ] Shared layer
+- [ ] Pixel Quest
+- [ ] Hollow Blade
+- [ ] Star Courier
+- [ ] Knight Brawl
+- [ ] Mine Runner
+- [ ] Pixel Rally
+- [ ] Shadow Step
+- [ ] Tiny Saga
+- [ ] Trophy Hall and epilogue
+
+## Finish
+
+- [ ] 9. Achievements, Daily Mix, missions
+- [ ] 10. Polish, final tests, docs

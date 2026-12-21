@@ -50,8 +50,8 @@ class HomeScreen extends ConsumerWidget {
                 const SectionTitle('GAMES'),
                 CardGrid(
                   columns: MediaQuery.sizeOf(context).width > 560 ? 3 : 2,
-                  fixed: 106,
-                  text: 58,
+                  fixed: 110,
+                  text: 68,
                   children: [
                     for (final c in GameCategory.values)
                       if (c != GameCategory.casino || !p.settings.hideCasino) _CategoryTile(category: c, profile: p),
@@ -265,6 +265,8 @@ class _CategoryTile extends StatelessWidget {
           SpriteView(icons[category]!, cell: 4),
           SizedBox(height: story ? 6 : 8),
           PixelText(category.label.toUpperCase(), size: 10, color: category.accent),
+          const SizedBox(height: 4),
+          PixelText(gameCountLabel(category), size: 6, color: pc(P.sand)),
           SizedBox(height: story ? 6 : 4),
           if (!story) ...[
             PixelText(category.goal, size: 6, color: pc(P.grey), align: TextAlign.center),

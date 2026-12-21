@@ -1,7 +1,7 @@
 # Pocket Pixels
 
-36 tiny retro pixel-art mini-games for phones, fully offline. Levels take under
-5 minutes (most take 1–3). The games fall into six groups:
+Tiny retro pixel-art mini-games for phones, fully offline. Levels take under
+5 minutes (most take 1–3). The games fall into these groups:
 
 | Category | Goal | Games |
 |---|---|---|

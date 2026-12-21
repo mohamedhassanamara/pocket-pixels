@@ -83,6 +83,12 @@ MiniGame? gameById(String id) {
   return null;
 }
 
+/// `48 games`, `1 game`: the only place game counts are put into words.
+String gameCountLabel([GameCategory? category]) {
+  final n = category == null ? gameRegistry.length : gamesIn(category).length;
+  return n == 1 ? '1 game' : '$n games';
+}
+
 List<MiniGame> gamesIn(GameCategory category) => [
   for (final g in gameRegistry)
     if (g.category == category) g,

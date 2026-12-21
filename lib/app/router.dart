@@ -9,6 +9,7 @@ import 'package:pocket_pixels/adventure/story/story_data.dart';
 import 'package:pocket_pixels/adventure/story/story_map_screen.dart';
 import 'package:pocket_pixels/adventure/story/story_node_screen.dart';
 import 'package:pocket_pixels/app/pixel_transition.dart';
+import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_hub_screen.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
@@ -36,14 +37,18 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   );
 }
 
-/// Casino pages do not exist while the category is hidden.
+/// Casino pages do not exist while the category is hidden, and its games are
+/// locked while the balance is 0.
 String? _casinoGuard(BuildContext context, GoRouterState state) {
   final params = state.pathParameters;
   final isCasino =
       params['cat'] == GameCategory.casino.name || gameById(params['id'] ?? '')?.category == GameCategory.casino;
   if (!isCasino) return null;
-  final hidden = ProviderScope.containerOf(context, listen: false).read(progressProvider).settings.hideCasino;
-  return hidden ? '/' : null;
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(bankrollServiceProvider).checkRefill();
+  final p = container.read(progressProvider);
+  if (p.settings.hideCasino) return '/';
+  return params['id'] != null && p.bankroll.empty ? '/category/${GameCategory.casino.name}' : null;
 }
 
 /// Debug aid: `flutter run --dart-define=START=/play/pixel_pairs/0`.

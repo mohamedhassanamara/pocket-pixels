@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
@@ -7,7 +8,8 @@ import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_rewards.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
-import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/game_registry.dart';
 
 const Sprite _chipFace = [
   '...xx44x....',
@@ -136,24 +138,29 @@ class BetChip extends StatelessWidget {
   );
 }
 
-/// Shown in place of the table when no bet is affordable. Everything is free.
-class RefillPanel extends StatefulWidget {
-  const RefillPanel({required this.bank, required this.onChanged, super.key});
+/// Rebuilds every second while the balance is 0 and refills it once the
+/// wait is over.
+class RefillCountdown extends StatefulWidget {
+  const RefillCountdown({required this.bank, required this.builder, super.key, this.onRefill});
 
   final BankrollService bank;
-  final VoidCallback onChanged;
+  final Widget Function(BuildContext context, Duration wait) builder;
+  final VoidCallback? onRefill;
 
   @override
-  State<RefillPanel> createState() => _RefillPanelState();
+  State<RefillCountdown> createState() => _RefillCountdownState();
 }
 
-class _RefillPanelState extends State<RefillPanel> {
+class _RefillCountdownState extends State<RefillCountdown> {
   late final Timer _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (widget.bank.checkRefill()) widget.onRefill?.call();
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -163,43 +170,50 @@ class _RefillPanelState extends State<RefillPanel> {
   }
 
   @override
+  Widget build(BuildContext context) => widget.builder(context, widget.bank.refillWait ?? Duration.zero);
+}
+
+/// Shown in place of the table when no bet can be placed: the balance is 0,
+/// or below the table's lowest bet.
+class NoBetPanel extends StatelessWidget {
+  const NoBetPanel({required this.bank, required this.onRefill, super.key});
+
+  final BankrollService bank;
+  final VoidCallback onRefill;
+
+  @override
   Widget build(BuildContext context) {
-    final bank = widget.bank;
-    final wait = bank.luckyWait;
+    final empty = bank.state.empty;
+    Widget text(String s, int color) => PixelText(s, color: pc(color), align: TextAlign.center);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PixelText('OUT OF CHIPS', color: pc(P.yellow), align: TextAlign.center),
-          const SizedBox(height: 8),
-          PixelText('Refills are always free. Chips are just for play.', color: pc(P.grey), align: TextAlign.center),
-          const SizedBox(height: 14),
-          if (bank.canDailyRefill)
-            TableButton(
-              label: 'DAILY REFILL',
-              color: pc(P.green),
-              onTap: () {
-                bank.dailyRefill();
-                widget.onChanged();
-              },
+          text(empty ? 'OUT OF CHIPS' : 'NOT ENOUGH CHIPS FOR THIS TABLE', P.yellow),
+          const SizedBox(height: 10),
+          if (empty)
+            RefillCountdown(
+              bank: bank,
+              onRefill: onRefill,
+              builder: (context, wait) => text('Refill in ${formatRefillWait(wait)}', P.white),
             )
-          else if (wait != null)
-            TableButton(
-              label: wait == Duration.zero ? '+${BankrollRules.luckyAmount} CHIPS' : formatDuration(wait),
-              color: pc(P.green),
-              onTap: wait > Duration.zero
-                  ? null
-                  : () {
-                      bank.luckyRefill();
-                      widget.onChanged();
-                    },
-            ),
+          else
+            text('The lowest bet here is ${BankrollRules.minBet}. ${lowStakesGames()} take 1-chip bets.', P.grey),
+          const SizedBox(height: 14),
+          TableButton(
+            label: empty ? 'OTHER GAMES' : 'OTHER TABLES',
+            color: pc(P.green),
+            onTap: () => context.go(empty ? '/' : '/category/${GameCategory.casino.name}'),
+          ),
         ],
       ),
     );
   }
+
+  static String lowStakesGames() =>
+      gamesIn(GameCategory.casino).cast<CasinoGame>().where((g) => g.lowStakes).map((g) => g.title).join(' and ');
 }
 
 /// The payout tables of [game], with the real odds.

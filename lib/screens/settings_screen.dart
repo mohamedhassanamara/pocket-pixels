@@ -54,8 +54,9 @@ class SettingsScreen extends ConsumerWidget {
               final ok = await showPixelDialog<bool>(
                 context,
                 title: 'RESET?',
-                body: const PixelText(
-                  'This erases all stars, XP, coins, missions, cosmetics, your hero, the story and everything else. It cannot be undone.',
+                body: PixelText(
+                  'This erases all stars, XP, coins, missions, cosmetics, your hero, the story and everything else. '
+                  'It cannot be undone.${s.hideCasino ? '' : ' Your chip balance stays as it is.'}',
                   height: 2,
                   align: TextAlign.center,
                 ),

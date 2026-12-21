@@ -26,6 +26,9 @@ class ScratchWinGame extends CasinoGame {
   List<Sprite> get sprites => [...ScratchSprites.garden, ...ScratchSprites.ocean, ...ScratchSprites.space];
 
   @override
+  bool get lowStakes => true;
+
+  @override
   List<TableMission> get tables => _tables;
 
   static final List<TableMission> _tables = [

@@ -41,6 +41,7 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   final TableStats stats = TableStats();
 
   int bet = BankrollRules.minBet;
+  List<int> _bets = BankrollRules.bets;
 
   /// True from [playRound] until [revealRound].
   bool get rolling => _pending != null;
@@ -115,12 +116,14 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
   Widget build(BuildContext context) {
     final bank = scope.bankroll!;
     final waiting = rolling || _endIn > 0 || _done;
-    final broke = !waiting && bank.state.broke;
-    if (!waiting && !broke) {
-      while (bet > BankrollRules.minBet && !bank.canBet(bet)) {
-        bet = BankrollRules.bets[BankrollRules.bets.indexOf(bet) - 1];
+    if (!waiting) {
+      _bets = BankrollRules.betsFor(bank.chips, lowStakes: game.lowStakes);
+      if (!_bets.contains(bet)) bet = _bets.first;
+      while (bet > _bets.first && !bank.canBet(bet)) {
+        bet = _bets[_bets.indexOf(bet) - 1];
       }
     }
+    final broke = !waiting && !bank.canBet(_bets.first);
     return Column(
       children: [
         SizedBox(
@@ -130,14 +133,14 @@ abstract class CasinoTableState<T extends StatefulWidget> extends GameLoopState<
         SizedBox(
           height: tableHeight,
           width: 180,
-          child: broke ? RefillPanel(bank: bank, onChanged: () => setState(() {})) : buildTable(context),
+          child: broke ? NoBetPanel(bank: bank, onRefill: () => setState(() {})) : buildTable(context),
         ),
         SizedBox(
           height: footerHeight,
           child: Row(
             children: [
               const SizedBox(width: 4),
-              for (final b in BankrollRules.bets)
+              for (final b in _bets)
                 BetChip(
                   value: b,
                   skin: bank.state.chipSkin,

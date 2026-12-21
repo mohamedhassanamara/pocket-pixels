@@ -44,6 +44,10 @@ abstract class CasinoGame extends MiniGame {
   @override
   int get levelCount => tables.length;
 
+  /// Takes 1-chip bets from players with fewer than 10 chips. Only for games
+  /// that pay whole multiples of any bet.
+  bool get lowStakes => false;
+
   /// Exactly six, in unlock order.
   List<TableMission> get tables;
 

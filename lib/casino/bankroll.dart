@@ -1,14 +1,9 @@
-import 'dart:math' as math;
-
-import 'package:pocket_pixels/core/utils/date_utils.dart';
-
 /// Saved play chips. They have no value, cannot be bought and never convert
 /// into anything else in the app.
 class BankrollState {
   BankrollState({
     this.chips = BankrollRules.start,
-    this.dailyRefillKey = 0,
-    this.luckyReadyAtMs = 0,
+    this.bankruptAtMs = 0,
     this.rounds = 0,
     this.net = 0,
     this.chipSkin = 'chip_classic',
@@ -16,45 +11,49 @@ class BankrollState {
 
   factory BankrollState.fromJson(Map<String, dynamic> j) => BankrollState(
     chips: (j['chips'] as num?)?.toInt() ?? BankrollRules.start,
-    dailyRefillKey: (j['daily'] as num?)?.toInt() ?? 0,
-    luckyReadyAtMs: (j['lucky'] as num?)?.toInt() ?? 0,
+    bankruptAtMs: (j['bankruptAt'] as num?)?.toInt() ?? 0,
     rounds: (j['rounds'] as num?)?.toInt() ?? 0,
     net: (j['net'] as num?)?.toInt() ?? 0,
     chipSkin: j['chipSkin'] as String? ?? 'chip_classic',
   );
 
   int chips;
-  int dailyRefillKey;
 
-  /// When the Lucky Refill opens, or 0 while no cooldown is running.
-  int luckyReadyAtMs;
+  /// When the balance reached exactly 0, or 0 while there are chips.
+  int bankruptAtMs;
   int rounds;
 
-  /// Total won minus total bet. Refills are not counted.
+  /// Total won minus total bet. The refill is not counted.
   int net;
   String chipSkin;
 
-  bool get broke => chips < BankrollRules.minBet;
+  bool get empty => chips == 0;
 
   Map<String, dynamic> toJson() => {
     'chips': chips,
-    'daily': dailyRefillKey,
-    'lucky': luckyReadyAtMs,
+    'bankruptAt': bankruptAtMs,
     'rounds': rounds,
     'net': net,
     'chipSkin': chipSkin,
   };
 }
 
-/// Pure bankroll rules.
+/// Pure bankroll rules. Only bets and payouts change the balance, with one
+/// exception: [refillAfter] after reaching exactly 0 it becomes [start].
 abstract final class BankrollRules {
   static const start = 1000;
-  static const luckyAmount = 500;
-  static const luckyCooldown = Duration(minutes: 3);
+  static const refillAfter = Duration(days: 7);
   static const bets = [10, 25, 50];
   static const minBet = 10;
 
-  static bool canBet(BankrollState b, int bet) => bet >= minBet && b.chips >= bet;
+  /// The bet low-stakes games take from players with fewer than [minBet]
+  /// chips, so that every balance above 0 can still be played.
+  static const lowBet = 1;
+
+  static bool canBet(BankrollState b, int bet) => bet >= lowBet && b.chips >= bet;
+
+  /// The bets on offer with [chips] at a game that is [lowStakes] or not.
+  static List<int> betsFor(int chips, {required bool lowStakes}) => lowStakes && chips < minBet ? const [lowBet] : bets;
 
   /// Applies one finished round. Returns false, changing nothing, when the
   /// bet is not affordable.
@@ -64,35 +63,31 @@ abstract final class BankrollRules {
       ..chips += payout - bet
       ..net += payout - bet
       ..rounds += 1;
-    if (b.broke) b.luckyReadyAtMs = now.add(luckyCooldown).millisecondsSinceEpoch;
+    if (b.empty) b.bankruptAtMs = now.millisecondsSinceEpoch;
     return true;
   }
 
-  static bool canDailyRefill(BankrollState b, DateTime now) => b.chips < start && b.dailyRefillKey != dateKey(now);
+  /// Time left until the refill, or null while there are chips. A clock set
+  /// back before the balance hit 0 shows the full wait.
+  static Duration? refillWait(BankrollState b, DateTime now) {
+    if (!b.empty) return null;
+    final left = b.bankruptAtMs + refillAfter.inMilliseconds - now.millisecondsSinceEpoch;
+    return Duration(milliseconds: left.clamp(0, refillAfter.inMilliseconds));
+  }
 
-  /// Tops up to [start], once per local day.
-  static bool dailyRefill(BankrollState b, DateTime now) {
-    if (!canDailyRefill(b, now)) return false;
+  /// Refills an empty balance once the wait is over. Returns true if it did.
+  static bool refill(BankrollState b, DateTime now) {
+    if (refillWait(b, now) != Duration.zero) return false;
     b
       ..chips = start
-      ..dailyRefillKey = dateKey(now)
-      ..luckyReadyAtMs = 0;
+      ..bankruptAtMs = 0;
     return true;
   }
+}
 
-  /// Time until the Lucky Refill opens, or null when it is not on offer.
-  static Duration? luckyWait(BankrollState b, DateTime now) {
-    if (!b.broke) return null;
-    // A clock set backwards never makes the wait longer than the cooldown.
-    final ms = math.min(b.luckyReadyAtMs - now.millisecondsSinceEpoch, luckyCooldown.inMilliseconds);
-    return Duration(milliseconds: math.max(0, ms));
-  }
-
-  static bool luckyRefill(BankrollState b, DateTime now) {
-    if (luckyWait(b, now) != Duration.zero) return false;
-    b
-      ..chips += luckyAmount
-      ..luckyReadyAtMs = 0;
-    return true;
-  }
+/// `6d 14h`, `14h 20m`, `20m 05s`.
+String formatRefillWait(Duration d) {
+  if (d.inDays > 0) return '${d.inDays}d ${d.inHours % 24}h';
+  if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
+  return '${d.inMinutes}m ${(d.inSeconds % 60).toString().padLeft(2, '0')}s';
 }

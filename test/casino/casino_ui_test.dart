@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/casino_rewards.dart';
+import 'package:pocket_pixels/casino/casino_widgets.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
@@ -9,7 +11,9 @@ import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
 import 'package:pocket_pixels/progress/apply_special.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
+import 'package:pocket_pixels/progress/progress_controller.dart';
 
+import '../helpers/game_harness.dart';
 import '../helpers/test_app.dart';
 
 void main() {
@@ -83,17 +87,48 @@ void main() {
     }
   });
 
-  testWidgets('the casino hub shows chips, and refills only when low', (tester) async {
-    final p = PlayerProfile();
-    await pumpApp(tester, location: '/category/casino', profile: p);
+  testWidgets('the hub offers no refill while there are chips', (tester) async {
+    for (final chips in [1000, 420, 3]) {
+      await pumpApp(
+        tester,
+        location: '/category/casino',
+        profile: PlayerProfile(bankroll: BankrollState(chips: chips)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('$chips CHIPS'), findsOneWidget);
+      expect(find.textContaining(RegExp('refill', caseSensitive: false)), findsNothing);
+    }
+  });
+
+  testWidgets('an empty balance locks every casino game with a countdown', (tester) async {
+    final hitZero = DateTime.now().subtract(const Duration(hours: 10));
+    for (final route in [
+      '/category/casino',
+      for (final g in games) ...['/game/${g.id}', '/play/${g.id}/0'],
+    ]) {
+      final p = PlayerProfile(bankroll: BankrollState(chips: 0, bankruptAtMs: hitZero.millisecondsSinceEpoch));
+      await pumpApp(tester, location: route, profile: p);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('Out of chips — refill in 6d 1'), findsOneWidget, reason: route);
+      expect(find.text(games.first.title.toUpperCase()), findsNothing);
+    }
+    await tester.tap(find.text('OTHER GAMES'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('1000 CHIPS'), findsOneWidget);
-    expect(find.textContaining('DAILY REFILL'), findsNothing);
-    p.bankroll.chips = 420;
-    await pumpApp(tester, location: '/category/casino', profile: p);
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.textContaining('DAILY REFILL'));
-    await tester.pump();
-    expect(find.text('1000 CHIPS'), findsOneWidget);
+    expect(find.text('CALM'), findsOneWidget);
+  });
+
+  testWidgets('too few chips: normal tables say so, low-stakes ones still play', (tester) async {
+    for (final g in games) {
+      final c = await pumpGame(tester, g, bankroll: BankrollState(chips: 7));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('NOT ENOUGH CHIPS FOR THIS TABLE'), g.lowStakes ? findsNothing : findsOneWidget, reason: g.id);
+      expect(
+        find.byWidgetPredicate((w) => w is BetChip && w.value == 1),
+        g.lowStakes ? findsOneWidget : findsNothing,
+        reason: g.id,
+      );
+      expect(c.read(progressProvider).bankroll.chips, 7);
+    }
   });
 }

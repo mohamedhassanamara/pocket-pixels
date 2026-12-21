@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
@@ -27,7 +28,10 @@ class ProgressController extends Notifier<PlayerProfile> {
   @override
   PlayerProfile build() {
     final p = ref.read(initialProfileProvider).copy();
-    ensureMissionsForToday(p, ref.read(clockProvider)());
+    final now = ref.read(clockProvider)();
+    ensureMissionsForToday(p, now);
+    // Covers a week that passed while the app was closed.
+    if (BankrollRules.refill(p.bankroll, now)) unawaited(ref.read(progressRepositoryProvider).save(p));
     return p;
   }
 
@@ -77,6 +81,9 @@ class ProgressController extends Notifier<PlayerProfile> {
   /// Called when the date may have rolled over (e.g. app resumed).
   void refreshDay() {
     if (state.missionDateKey != dateKey(_now)) _mutate((p) => ensureMissionsForToday(p, _now));
+    if (BankrollRules.refillWait(state.bankroll, _now) == Duration.zero) {
+      _mutate((p) => BankrollRules.refill(p.bankroll, _now));
+    }
   }
 
   void updateSettings(void Function(Settings s) change) => _mutate((p) => change(p.settings));
@@ -142,8 +149,14 @@ class ProgressController extends Notifier<PlayerProfile> {
 
   Future<void> resetAll() async {
     final settings = state.settings;
+    // Chips and their timer stay, or a reset would be a free refill.
+    final bank = state.bankroll;
     await ref.read(progressRepositoryProvider).reset();
-    final fresh = PlayerProfile(settings: settings, createdAt: _now.millisecondsSinceEpoch);
+    final fresh = PlayerProfile(
+      settings: settings,
+      createdAt: _now.millisecondsSinceEpoch,
+      bankroll: BankrollState(chips: bank.chips, bankruptAtMs: bank.bankruptAtMs),
+    );
     ensureMissionsForToday(fresh, _now);
     state = fresh;
     unawaited(ref.read(progressRepositoryProvider).save(fresh));

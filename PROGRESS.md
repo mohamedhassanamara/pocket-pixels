@@ -118,7 +118,7 @@ Plan and decisions: `PLAN_EXPANSION.md`. Rules for new games: `docs/GAME_GUIDE.m
 Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the item.
 
 - [x] 1. Git baseline (`f57a4a7`) and `PLAN_REWORK.md`
-- [ ] 2. Game counts from the registry
+- [x] 2. Game counts from the registry (`f479ae2`)
 - [ ] 3. Seven-day chip refill
 - [ ] 4. Casino result pop-up and session summary
 - [ ] 5. Casino games: [ ] Dice Duel [ ] Matchday

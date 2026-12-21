@@ -36,7 +36,7 @@ void main() {
 
   test('a v1 save gains fresh hero, story and bankroll state', () {
     final json = migrateProfileJson(raw());
-    expect(json['schemaVersion'], 2);
+    expect(json['schemaVersion'], PlayerProfile.schemaVersion);
     final p = PlayerProfile.fromJson(json);
     expect(p.hero.level, 1);
     expect(p.hero.chosen, isFalse);

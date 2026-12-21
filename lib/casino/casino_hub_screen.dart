@@ -1,13 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_rewards.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
-import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/widgets/game_cards.dart';
@@ -26,9 +24,9 @@ class CasinoHubScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _BankPanel(),
+          _BankPanel(bankroll: p.bankroll),
           const SectionTitle('GAMES'),
-          const GameCardGrid(category: GameCategory.casino),
+          if (p.bankroll.empty) const _LockedPanel() else const GameCardGrid(category: GameCategory.casino),
           const SectionTitle('CHIP STYLE'),
           Wrap(
             spacing: 8,
@@ -52,75 +50,67 @@ class CasinoHubScreen extends ConsumerWidget {
   }
 }
 
-class _BankPanel extends ConsumerStatefulWidget {
-  const _BankPanel();
+class _BankPanel extends StatelessWidget {
+  const _BankPanel({required this.bankroll});
+
+  final BankrollState bankroll;
 
   @override
-  ConsumerState<_BankPanel> createState() => _BankPanelState();
+  Widget build(BuildContext context) => PixelPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            SpriteView(chipSprite(bankroll.chipSkin), cell: 3),
+            const SizedBox(width: 12),
+            Expanded(child: PixelText('${bankroll.chips} CHIPS', size: 12, color: pc(P.sand))),
+          ],
+        ),
+        const SizedBox(height: 10),
+        PixelText(
+          'Chips are play money. They cannot be bought, sold or swapped for anything.',
+          size: 7,
+          color: pc(P.grey),
+          height: 1.7,
+        ),
+      ],
+    ),
+  );
 }
 
-class _BankPanelState extends ConsumerState<_BankPanel> {
-  Timer? _timer;
+/// Takes the place of the games while the balance is 0.
+class _LockedPanel extends ConsumerWidget {
+  const _LockedPanel();
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      // Only the Lucky Refill countdown needs a refresh.
-      if (ref.read(bankrollServiceProvider).state.broke) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final b = ref.watch(progressProvider.select((p) => p.bankroll));
-    final bank = ref.read(bankrollServiceProvider);
-    final wait = bank.luckyWait;
-    return PixelPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              SpriteView(chipSprite(b.chipSkin), cell: 3),
-              const SizedBox(width: 12),
-              Expanded(child: PixelText('${b.chips} CHIPS', size: 12, color: pc(P.sand))),
-            ],
+  Widget build(BuildContext context, WidgetRef ref) => PixelPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(child: SpriteView(Sprites.lock, cell: 4)),
+        const SizedBox(height: 12),
+        RefillCountdown(
+          bank: ref.read(bankrollServiceProvider),
+          builder: (context, wait) => PixelText(
+            'Out of chips — refill in ${formatRefillWait(wait)}',
+            size: 10,
+            color: pc(P.yellow),
+            align: TextAlign.center,
+            height: 1.8,
           ),
-          const SizedBox(height: 10),
-          PixelText(
-            'Chips are play money. They cannot be bought, sold or swapped for anything.',
-            size: 7,
-            color: pc(P.grey),
-            height: 1.7,
-          ),
-          if (bank.canDailyRefill) ...[
-            const SizedBox(height: 10),
-            PixelButton(
-              label: 'FREE DAILY REFILL TO ${BankrollRules.start}',
-              color: pc(P.green),
-              expand: true,
-              onPressed: bank.dailyRefill,
-            ),
-          ] else if (wait != null) ...[
-            const SizedBox(height: 10),
-            PixelButton(
-              label: wait == Duration.zero
-                  ? 'FREE LUCKY REFILL +${BankrollRules.luckyAmount}'
-                  : 'LUCKY REFILL IN ${formatDuration(wait)}',
-              color: pc(P.green),
-              expand: true,
-              onPressed: wait == Duration.zero ? bank.luckyRefill : null,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+        ),
+        const SizedBox(height: 12),
+        PixelText(
+          'The balance goes back to ${BankrollRules.start} seven days after it reached 0. Plenty else to play until then!',
+          size: 7,
+          color: pc(P.grey),
+          align: TextAlign.center,
+          height: 1.7,
+        ),
+        const SizedBox(height: 12),
+        PixelButton(label: 'OTHER GAMES', color: pc(P.green), expand: true, onPressed: () => context.go('/')),
+      ],
+    ),
+  );
 }

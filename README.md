@@ -16,7 +16,8 @@ There are no ads, accounts, backend, analytics or network calls. Progress lives
 on the device in `shared_preferences`.
 
 Casino uses virtual chips with no value. They cannot be bought, sold or turned
-into coins, gold, XP or anything else, and refills are free. Every game shows its
+into coins, gold, XP or anything else, and nothing tops them up except one refill to 1,000,
+seven days after the balance reached 0. Every game shows its
 real odds. The whole category can be hidden in Settings.
 
 ## Running
@@ -103,7 +104,7 @@ every mission.
 ## Adding a casino game
 
 1. Extend `CasinoGame` (six `tables` and `odds`) and `CasinoTableState` (the shared
-   chip header, bet picker, odds button and refill panel).
+   chip header, bet picker, odds button and out-of-chips panel).
 2. Draw the outcome from `rng` first and animate it afterwards. Calculate `odds` from
    the same numbers the game draws from.
 3. Keep the return to player between 90% and 97% for every option and bet, and prove

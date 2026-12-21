@@ -26,6 +26,9 @@ class PixelSlotsGame extends CasinoGame {
   List<Sprite> get sprites => SlotSprites.symbols;
 
   @override
+  bool get lowStakes => true;
+
+  @override
   List<TableMission> get tables => _tables;
 
   static final List<TableMission> _tables = [

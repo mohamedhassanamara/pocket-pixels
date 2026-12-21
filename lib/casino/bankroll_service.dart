@@ -33,15 +33,14 @@ class BankrollService {
         .update((p) => BankrollRules.settle(p.bankroll, bet: bet, payout: payout, now: _now));
   }
 
-  bool get canDailyRefill => BankrollRules.canDailyRefill(state, _now);
-  Duration? get luckyWait => BankrollRules.luckyWait(state, _now);
+  /// Time until an empty balance is refilled, or null while there are chips.
+  Duration? get refillWait => BankrollRules.refillWait(state, _now);
 
-  bool dailyRefill() =>
-      canDailyRefill && _ref.read(progressProvider.notifier).update((p) => BankrollRules.dailyRefill(p.bankroll, _now));
-
-  bool luckyRefill() =>
-      luckyWait == Duration.zero &&
-      _ref.read(progressProvider.notifier).update((p) => BankrollRules.luckyRefill(p.bankroll, _now));
+  /// Refills the balance if its seven days are over.
+  bool checkRefill() {
+    if (refillWait != Duration.zero) return false;
+    return _ref.read(progressProvider.notifier).update((p) => BankrollRules.refill(p.bankroll, _now));
+  }
 
   void useChipSkin(String id) => _ref.read(progressProvider.notifier).update((p) => p.bankroll.chipSkin = id);
 }

@@ -1,7 +1,16 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
+import 'package:pocket_pixels/casino/casino_game.dart';
 import 'package:pocket_pixels/casino/table_session.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/game_registry.dart';
+import 'package:pocket_pixels/progress/player_profile.dart';
+import 'package:pocket_pixels/progress/progress_controller.dart';
+import 'package:pocket_pixels/progress/progress_repository.dart';
 
 void main() {
   final noon = DateTime(2026, 3, 1, 12);
@@ -11,46 +20,124 @@ void main() {
     expect(BankrollRules.settle(b, bet: 50, payout: 120, now: noon), isTrue);
     expect((b.chips, b.net, b.rounds), (1070, 70, 1));
     expect(BankrollRules.settle(b, bet: 2000, payout: 0, now: noon), isFalse);
-    expect(BankrollRules.settle(b, bet: 5, payout: 0, now: noon), isFalse);
+    expect(BankrollRules.settle(b, bet: 0, payout: 0, now: noon), isFalse);
     expect((b.chips, b.net, b.rounds), (1070, 70, 1));
   });
 
-  test('daily refill tops up to 1000 once per day and never lowers', () {
-    final b = BankrollState(chips: 300);
-    expect(BankrollRules.dailyRefill(b, noon), isTrue);
-    expect(b.chips, 1000);
-    b.chips = 200;
-    expect(BankrollRules.dailyRefill(b, noon.add(const Duration(hours: 11))), isFalse);
-    expect(BankrollRules.dailyRefill(b, noon.add(const Duration(hours: 13))), isTrue);
-    final rich = BankrollState(chips: 1500);
-    expect(BankrollRules.dailyRefill(rich, noon), isFalse);
-    expect(rich.chips, 1500);
-  });
+  const week = Duration(days: 7);
 
-  test('lucky refill gives 500 after three minutes at zero', () {
-    final b = BankrollState(chips: 10);
-    expect(BankrollRules.luckyWait(b, noon), isNull, reason: 'not broke');
-    BankrollRules.settle(b, bet: 10, payout: 0, now: noon);
-    expect(BankrollRules.luckyWait(b, noon), const Duration(minutes: 3));
-    expect(BankrollRules.luckyRefill(b, noon.add(const Duration(seconds: 179))), isFalse);
-    expect(b.chips, 0);
-    expect(BankrollRules.luckyRefill(b, noon.add(const Duration(minutes: 3))), isTrue);
-    expect(b.chips, 500);
-    expect(BankrollRules.luckyRefill(b, noon.add(const Duration(minutes: 9))), isFalse);
-  });
-
-  test('a clock set back cannot lock the refill away', () {
+  BankrollState emptied() {
     final b = BankrollState(chips: 10);
     BankrollRules.settle(b, bet: 10, payout: 0, now: noon);
-    final yesterday = noon.subtract(const Duration(days: 1));
-    expect(BankrollRules.luckyWait(b, yesterday), const Duration(minutes: 3));
+    return b;
+  }
+
+  test('time never changes a balance above 0', () {
+    for (final chips in [1, 9, 10, 999, 1000, 5000]) {
+      final b = BankrollState(chips: chips);
+      for (final days in [0, 1, 7, 8, 400]) {
+        expect(BankrollRules.refill(b, noon.add(Duration(days: days))), isFalse);
+        expect(BankrollRules.refillWait(b, noon.add(Duration(days: days))), isNull);
+      }
+      expect(b.chips, chips);
+      expect(b.bankruptAtMs, 0);
+    }
   });
 
-  test('refills do not count as winnings', () {
-    final b = BankrollState(chips: 10);
-    BankrollRules.settle(b, bet: 10, payout: 0, now: noon);
-    BankrollRules.dailyRefill(b, noon);
-    expect(b.net, -10);
+  test('reaching 0 refills to exactly 1000 after 7 days and not before', () {
+    final b = emptied();
+    expect(b.bankruptAtMs, noon.millisecondsSinceEpoch);
+    expect(BankrollRules.refillWait(b, noon), week);
+    for (final d in [Duration.zero, const Duration(days: 1), week - const Duration(milliseconds: 1)]) {
+      expect(BankrollRules.refill(b, noon.add(d)), isFalse, reason: '$d');
+      expect(b.chips, 0);
+    }
+    expect(BankrollRules.refill(b, noon.add(week)), isTrue);
+    expect((b.chips, b.bankruptAtMs, b.net), (1000, 0, -10));
+    expect(BankrollRules.refill(b, noon.add(week * 3)), isFalse, reason: 'one refill per time at 0');
+  });
+
+  test('a clock set back keeps waiting for 7 full days after the balance hit 0', () {
+    final b = emptied();
+    final before = noon.subtract(const Duration(days: 30));
+    expect(BankrollRules.refill(b, before), isFalse);
+    expect(BankrollRules.refillWait(b, before), week);
+    expect(BankrollRules.refill(b, before.add(week)), isFalse);
+    expect(BankrollRules.refill(b, noon.add(week)), isTrue);
+  });
+
+  test('every balance above 0 can be played at a low-stakes game', () {
+    for (var chips = 1; chips < 10; chips++) {
+      final low = BankrollRules.betsFor(chips, lowStakes: true);
+      expect(BankrollRules.canBet(BankrollState(chips: chips), low.first), isTrue);
+      expect(BankrollRules.betsFor(chips, lowStakes: false), BankrollRules.bets);
+    }
+    expect(BankrollRules.betsFor(10, lowStakes: true), BankrollRules.bets);
+    expect(gamesIn(GameCategory.casino).cast<CasinoGame>().any((g) => g.lowStakes), isTrue);
+  });
+
+  test('the wait is written in days, hours or minutes', () {
+    expect(formatRefillWait(const Duration(days: 6, hours: 14, minutes: 9)), '6d 14h');
+    expect(formatRefillWait(const Duration(hours: 14, minutes: 20)), '14h 20m');
+    expect(formatRefillWait(const Duration(minutes: 3, seconds: 5)), '3m 05s');
+  });
+
+  group('in the app', () {
+    (ProviderContainer, InMemoryProgressRepository) open(PlayerProfile p, DateTime Function() clock) {
+      final repo = InMemoryProgressRepository();
+      final c = ProviderContainer(
+        overrides: [
+          progressRepositoryProvider.overrideWithValue(repo),
+          initialProfileProvider.overrideWithValue(p),
+          clockProvider.overrideWithValue(clock),
+        ],
+      );
+      addTearDown(c.dispose);
+      return (c, repo);
+    }
+
+    test('the refill survives an app restart and is saved', () async {
+      var now = noon;
+      final (first, repo) = open(PlayerProfile(bankroll: BankrollState(chips: 10)), () => now);
+      expect(first.read(bankrollServiceProvider).settle(bet: 10, payout: 0), isTrue);
+      expect((await repo.load()).bankroll.bankruptAtMs, noon.millisecondsSinceEpoch);
+
+      now = noon.add(const Duration(days: 6, hours: 23));
+      final (second, _) = open(await repo.load(), () => now);
+      expect(second.read(progressProvider).bankroll.chips, 0);
+
+      now = noon.add(week);
+      final (third, repo3) = open(await repo.load(), () => now);
+      expect(third.read(progressProvider).bankroll.chips, 1000);
+      expect((await repo3.load()).bankroll.chips, 1000);
+    });
+
+    test('resuming the app after the wait refills', () {
+      var now = noon;
+      final (c, _) = open(PlayerProfile(bankroll: BankrollState(chips: 10)), () => now);
+      c.read(bankrollServiceProvider).settle(bet: 10, payout: 0);
+      c.read(progressProvider.notifier).refreshDay();
+      expect(c.read(progressProvider).bankroll.chips, 0);
+      now = noon.add(week);
+      c.read(progressProvider.notifier).refreshDay();
+      expect(c.read(progressProvider).bankroll.chips, 1000);
+    });
+
+    test('resetting progress is not a refill', () async {
+      final (c, _) = open(PlayerProfile(xp: 50, bankroll: emptied()), () => noon);
+      await c.read(progressProvider.notifier).resetAll();
+      final p = c.read(progressProvider);
+      expect((p.xp, p.bankroll.chips, p.bankroll.bankruptAtMs), (0, 0, noon.millisecondsSinceEpoch));
+    });
+  });
+
+  test('the old refill code is gone', () {
+    final old = RegExp('luckyRefill|dailyRefill|luckyReady|Lucky Refill|daily refill', caseSensitive: false);
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      expect(old.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
   });
 
   test('the reminder speaks up every 15 minutes of play', () {

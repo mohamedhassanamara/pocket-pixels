@@ -135,7 +135,7 @@ A mission that is not met must end in a normal failed `LevelResult`, never a dea
 
 Extend `CasinoGame` (`lib/casino/casino_game.dart`) and write the view's state as a
 `CasinoTableState` (`lib/casino/casino_table.dart`), which already draws the header, bet
-chips, odds button, action button and refill panel, settles chips, tracks the table goal
+chips, odds button, action button and out-of-chips panel, settles chips, tracks the table goal
 and calls `onFinish`.
 
 - You draw only the play area: **180 × 232** (`CasinoTableState.tableHeight`) in

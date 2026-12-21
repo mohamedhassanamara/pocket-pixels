@@ -24,7 +24,10 @@ class SharedPrefsProgressRepository implements ProgressRepository {
     if (raw == null) return PlayerProfile(createdAt: DateTime.now().millisecondsSinceEpoch);
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      return PlayerProfile.fromJson(migrateProfileJson(json));
+      final profile = PlayerProfile.fromJson(migrateProfileJson(json));
+      // Saved at once: a step may note the time it ran.
+      if (json['schemaVersion'] != PlayerProfile.schemaVersion) await save(profile);
+      return profile;
     } on Object {
       // Corrupt save: start fresh rather than crash.
       return PlayerProfile(createdAt: DateTime.now().millisecondsSinceEpoch);

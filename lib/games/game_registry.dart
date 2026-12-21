@@ -34,6 +34,7 @@ import 'package:pocket_pixels/games/room_shift/room_shift_game.dart';
 import 'package:pocket_pixels/games/rune_gate/rune_gate_game.dart';
 import 'package:pocket_pixels/games/sand_garden/sand_garden_game.dart';
 import 'package:pocket_pixels/games/scratch_win/scratch_win_game.dart';
+import 'package:pocket_pixels/games/signal_watch/signal_watch_game.dart';
 import 'package:pocket_pixels/games/sky_ruins/sky_ruins_game.dart';
 import 'package:pocket_pixels/games/slide_15/slide_15_game.dart';
 import 'package:pocket_pixels/games/steady_path/steady_path_game.dart';
@@ -56,6 +57,7 @@ const List<MiniGame> gameRegistry = [
   ArrowFlankerGame(),
   SteadyPathGame(),
   OddOneOutGame(),
+  SignalWatchGame(),
   PixelPairsGame(),
   EchoTonesGame(),
   GridRecallGame(),

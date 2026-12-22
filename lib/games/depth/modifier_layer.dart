@@ -53,14 +53,20 @@ class _ModifierLayerState extends State<ModifierLayer> with SingleTickerProvider
     if (_has(LevelModifier.upsideDown)) {
       child = Transform.flip(flipY: true, child: ViewFlip(y: true, child: child));
     }
-    if (_has(LevelModifier.negative)) child = ColorFiltered(colorFilter: _negative, child: child);
+    if (_has(LevelModifier.negative)) {
+      // With its own backdrop, or see-through games would keep a dark one.
+      child = ColorFiltered(
+        colorFilter: _negative,
+        child: ColoredBox(color: pc(P.navy), child: child),
+      );
+    }
     if (_has(LevelModifier.sway) && _time != null) {
       child = AnimatedBuilder(
         animation: _time!,
         builder: (context, child) {
           final a = _time!.value * math.pi * 2;
           return Transform.translate(
-            offset: Offset((math.sin(a * 7) * 5).roundToDouble(), (math.sin(a * 5) * 4).roundToDouble()),
+            offset: Offset((math.sin(a * 7) * 3).roundToDouble(), (math.sin(a * 5) * 4).roundToDouble()),
             child: child,
           );
         },

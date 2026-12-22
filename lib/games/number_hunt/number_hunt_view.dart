@@ -35,10 +35,10 @@ class _NumberHuntViewState extends GameLoopState<NumberHuntView> {
     final fontSize = layout.cell >= 40 ? 16.0 : 8.0;
     _digits = [
       for (var i = 0; i < level.count; i++)
-        _text('${level.numbers[i]}', fontSize, pc(_digitColor(level.tileColors[i], level.textColors[i]))),
+        _text('${level.label(level.numbers[i])}', fontSize, pc(_digitColor(level.tileColors[i], level.textColors[i]))),
     ];
-    _shadows = [for (var i = 0; i < level.count; i++) _text('${level.numbers[i]}', fontSize, pc(P.navy))];
-    _headers = [for (var n = 1; n <= level.count; n++) _text('$n', 16, pc(P.orange))];
+    _shadows = [for (var i = 0; i < level.count; i++) _text('${level.label(level.numbers[i])}', fontSize, pc(P.navy))];
+    _headers = [for (var n = 1; n <= level.count; n++) _text('${level.label(n)}', 16, pc(P.orange))];
     startLoop();
   }
 
@@ -89,7 +89,7 @@ class _NumberHuntViewState extends GameLoopState<NumberHuntView> {
     widget.onFinish(
       LevelResult(
         completed: true,
-        stars: NumberHuntLogic.stars(time, logic.mistakes, n),
+        stars: NumberHuntLogic.stars(time, logic.mistakes, n, tight: widget.config.tight(0.22) * widget.config.pace),
         score: NumberHuntLogic.score(time, logic.mistakes, n),
         time: time,
         stats: {'mistakes': logic.mistakes, 'timeMs': time.inMilliseconds},

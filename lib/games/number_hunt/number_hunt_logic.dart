@@ -12,6 +12,8 @@ class NumberHuntLevel {
     required this.numbers,
     required this.tileColors,
     required this.textColors,
+    this.first = 1,
+    this.down = false,
   });
 
   /// Grid is [size] x [size].
@@ -25,6 +27,13 @@ class NumberHuntLevel {
 
   /// Palette index per cell for the digit, or -1 for plain white.
   final List<int> textColors;
+
+  /// Smallest number on the board, and whether the hunt runs downwards.
+  final int first;
+  final bool down;
+
+  /// What a cell with the [n]th number to find (1..N) shows.
+  int label(int n) => down ? first + count - n : first + n - 1;
 
   int get count => size * size;
   bool get hasDistractors => tileColors.any((c) => c >= 0);
@@ -42,14 +51,17 @@ abstract final class NumberHuntGenerator {
   /// Share of cells that get a coloured distractor tile (0 before level 8).
   static double distractorShareFor(int level) => level < 8 ? 0 : math.min(1, 0.3 + (level - 8) * 0.05);
 
+  /// From this tier on the numbers no longer start at 1.
+  static const offsetFrom = 13;
+
   static NumberHuntLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 18 : config.levelIndex;
+    final level = config.tier;
     final size = sizeFor(level);
     final n = size * size;
     final rng = SeededRng(config.seed);
     final numbers = List.generate(n, (i) => i + 1);
     rng.shuffle(numbers);
-    final share = distractorShareFor(level);
+    final share = config.has(LevelModifier.decoys) ? 1.0 : distractorShareFor(level);
     final tiles = List.filled(n, -1);
     final texts = List.filled(n, -1);
     if (share > 0) {
@@ -60,7 +72,14 @@ abstract final class NumberHuntGenerator {
         if (texts[i] == tiles[i] && texts[i] >= 0) texts[i] = -1;
       }
     }
-    return NumberHuntLevel(size: size, numbers: numbers, tileColors: tiles, textColors: texts);
+    return NumberHuntLevel(
+      size: size,
+      numbers: numbers,
+      tileColors: tiles,
+      textColors: texts,
+      first: level < offsetFrom ? 1 : rng.range(2, 99 - n),
+      down: config.has(LevelModifier.reverse),
+    );
   }
 }
 
@@ -98,9 +117,10 @@ class NumberHuntLogic {
   /// 3 stars under ~1.2 s per number (+3 s), 2 stars under ~2 s per number (+6 s).
   static (double three, double two) thresholds(int count) => (3 + count * 1.2, 6 + count * 2.0);
 
-  static int stars(Duration time, int mistakes, int count) {
+  /// [tight] shortens both limits.
+  static int stars(Duration time, int mistakes, int count, {double tight = 1}) {
     final (three, two) = thresholds(count);
-    return starsLowerBetter(scoredSeconds(time, mistakes), three, two);
+    return starsLowerBetter(scoredSeconds(time, mistakes), three * tight, two * tight);
   }
 
   static int score(Duration time, int mistakes, int count) =>

@@ -177,7 +177,7 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
 - [x] 1. Branch and `PLAN_DEPTH.md` (`2252f09`)
 - [x] 2. Difficulty, Worlds, modifiers, save format 5, World map (`e4339d8`)
 - [ ] 3. The 32 level games
-  - [ ] Pixel Pairs
+  - [x] Pixel Pairs (`a876848`)
   - [ ] Number Hunt
   - [ ] Grid Recall
   - [ ] Echo Tones

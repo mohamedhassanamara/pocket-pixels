@@ -2,13 +2,30 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class GridRecallLevel {
-  const GridRecallLevel({required this.size, required this.patterns, required this.flashTime});
+  const GridRecallLevel({
+    required this.size,
+    required this.patterns,
+    required this.flashTime,
+    this.decoys = const [],
+    this.turned = false,
+  });
 
   /// Grid is [size] x [size].
   final int size;
 
   /// Lit cell indices (row-major) per round.
   final List<Set<int>> patterns;
+
+  /// Hollow cells per round that flash along but must not be tapped.
+  final List<Set<int>> decoys;
+
+  /// Whether the board is upside down when it is the player's turn.
+  final bool turned;
+
+  Set<int> decoysOf(int round) => decoys.isEmpty ? const {} : decoys[round];
+
+  /// Where a cell of the flash is found when tapping.
+  int targetOf(int cell) => turned ? size * size - 1 - cell : cell;
 
   /// Seconds the pattern stays visible.
   final double flashTime;
@@ -27,18 +44,35 @@ abstract final class GridRecallGenerator {
     return 6;
   }
 
+  /// Hollow cells join in from World 6 on.
+  static int decoysFor(int tier) => tier < 17 ? 0 : 1 + (tier - 17) ~/ 5;
+
   static GridRecallLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
-    final size = sizeFor(config.isEndless ? 15 : config.levelIndex);
+    final size = sizeFor(config.tier);
     final cells = List.generate(size * size, (i) => i);
     final lit = config.lerpInt(3, 10).clamp(3, cells.length ~/ 2);
     final patterns = <Set<int>>[];
-    while (patterns.length < rounds) {
+    while (patterns.length < (config.longer ? rounds + 2 : rounds)) {
       final p = rng.sample(cells, lit).toSet();
       if (patterns.isNotEmpty && patterns.last.containsAll(p)) continue;
       patterns.add(p);
     }
-    return GridRecallLevel(size: size, patterns: patterns, flashTime: config.lerp(1.8, 1.2) + lit * 0.08);
+    final hollow = decoysFor(config.tier) + (config.has(LevelModifier.decoys) ? 2 : 0);
+    return GridRecallLevel(
+      size: size,
+      patterns: patterns,
+      flashTime: (config.lerp(1.8, 1.2) + lit * 0.08) * config.pace,
+      decoys: [
+        if (hollow > 0)
+          for (final p in patterns)
+            rng.sample([
+              for (final c in cells)
+                if (!p.contains(c)) c,
+            ], hollow).toSet(),
+      ],
+      turned: config.has(LevelModifier.reverse),
+    );
   }
 }
 
@@ -65,7 +99,13 @@ class GridRecallLogic {
   int roundsPerfect = 0;
   double _t = 0;
 
-  Set<int> get pattern => level.patterns[round];
+  /// The cells to tap.
+  late Set<int> pattern = _pattern();
+  Set<int> _pattern() => {for (final c in level.patterns[round]) level.targetOf(c)};
+
+  /// What the flash shows: solid cells and hollow ones.
+  Set<int> get flashed => level.patterns[round];
+  Set<int> get hollow => level.decoysOf(round);
 
   /// True while the pattern is on screen.
   bool get showingPattern => phase == RecallPhase.watch && _t >= leadIn;
@@ -90,6 +130,7 @@ class GridRecallLogic {
           phase = RecallPhase.done;
         } else {
           round++;
+          pattern = _pattern();
           found.clear();
           wrong.clear();
           phase = RecallPhase.watch;

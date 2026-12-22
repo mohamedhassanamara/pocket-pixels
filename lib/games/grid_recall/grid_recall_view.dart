@@ -87,7 +87,7 @@ class _GridRecallViewState extends GameLoopState<GridRecallView> {
 
   String get _banner => switch (logic.phase) {
     RecallPhase.watch => 'WATCH',
-    RecallPhase.input => 'YOUR TURN',
+    RecallPhase.input => logic.level.turned ? 'UPSIDE DOWN!' : 'YOUR TURN',
     RecallPhase.reveal => logic.roundWasLost ? 'MISSED' : 'NICE!',
     RecallPhase.done => 'DONE',
   };
@@ -165,7 +165,11 @@ class _RecallPainter extends CustomPainter {
     for (var i = 0; i < grid.size * grid.size; i++) {
       final r = grid.rect(i);
       final inPattern = logic.pattern.contains(i);
-      if (logic.showingPattern && inPattern || logic.found.contains(i)) {
+      if (logic.showingPattern && logic.hollow.contains(i)) {
+        canvas.drawRect(r, empty);
+        strokeRectPx(canvas, r, lilac);
+        strokeRectPx(canvas, r.deflate(1), lilac);
+      } else if (logic.showingPattern && logic.flashed.contains(i) || logic.found.contains(i)) {
         canvas.drawRect(r, lilac);
         strokeRectPx(canvas, r, white);
         // Centre dot so lit cells read without colour.

@@ -38,6 +38,24 @@ class GridRecallGame extends MiniGame {
   ];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'The flash is shorter',
+    LevelModifier.decoys => 'Two more hollow cells: leave them out',
+    LevelModifier.marathon => 'Two more rounds',
+    LevelModifier.reverse => 'The board turns upside down after the flash',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       GridRecallView(config: config, onFinish: onFinish);
 }

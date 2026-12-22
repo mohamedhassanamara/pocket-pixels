@@ -9,3 +9,13 @@ round reveal the answer and move on. Each level has 3 rounds and no fail state.
 `lerp(1.8, 1.2) + 0.08 × lit` seconds.
 
 **Stars:** 0 errors → 3, at most 3 errors (one per round) → 2, otherwise 1.
+
+**Difficulty mapping:** `tier` (difficulty × 29) picks the grid, difficulty the lit cells (3 → 12)
+and the flash time. From tier 17 (World 6) one to four *hollow* cells flash along; tapping one is
+a mistake.
+
+**Valid by construction:** a round lights distinct cells, never more than half the grid, and
+hollow cells are never lit ones.
+
+**Modifiers:** swift (shorter flash), decoys (two more hollow cells), marathon (five rounds),
+reverse (the pattern has to be tapped as if the board was turned upside down), sharp, negative.

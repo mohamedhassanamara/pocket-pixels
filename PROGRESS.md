@@ -169,3 +169,47 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - No physical device or Android emulator: 60 fps, sound, haptics and tilt are unconfirmed.
 - The other seven campaigns were seen as rendered frames and played by bots, not by hand.
 - No people have playtested it. Difficulty and target times come from bots.
+
+# Depth upgrade
+
+Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was clean, so no snapshot commit was needed.
+
+- [x] 1. Branch and `PLAN_DEPTH.md`
+- [ ] 2. Difficulty, Worlds, modifiers, save format 5, World map
+- [ ] 3. The 32 level games
+  - [ ] Pixel Pairs
+  - [ ] Number Hunt
+  - [ ] Grid Recall
+  - [ ] Echo Tones
+  - [ ] Tone Pairs
+  - [ ] Trail Recall
+  - [ ] Market List
+  - [ ] Room Shift
+  - [ ] N-Back Blocks
+  - [ ] Color Clash
+  - [ ] Arrow Flanker
+  - [ ] Go / No-Go
+  - [ ] Signal Watch
+  - [ ] Quick Count
+  - [ ] Odd One Out
+  - [ ] Steady Path
+  - [ ] Breath Orb
+  - [ ] Sand Garden
+  - [ ] Tidy Up
+  - [ ] Pixel Paint
+  - [ ] Slide 15
+  - [ ] Light Flip
+  - [ ] Pipe Flow
+  - [ ] Laser Mirrors
+  - [ ] Crate Push
+  - [ ] Gem Swap
+  - [ ] Bubble Pop
+  - [ ] Koi Pond
+  - [ ] Lantern Drift
+  - [ ] Rain Window
+  - [ ] Brick Bounce
+  - [ ] Block Drop
+- [ ] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode
+- [ ] 5. Adventure: Master Quest, Time Trials, ghosts, Challenge Rooms, daily
+- [ ] 6. Casino tables raised to 15
+- [ ] 7. Polish, final tests, docs

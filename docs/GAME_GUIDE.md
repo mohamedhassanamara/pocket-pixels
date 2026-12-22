@@ -98,8 +98,47 @@ Phones usually render at about 2 dp per art pixel, so the 44 dp minimum is
 
 # Adventure games
 
-Category `GameCategory.adventure`: eight campaigns of 30 stages each under
-`lib/games/adventure/<game_id>/`. See `PLAN_REWORK.md` for the architecture.
+Category `GameCategory.adventure`: eight campaigns under `lib/games/adventure/<game_id>/`. Read
+`pixel_quest/` first for a side view, `shadow_step/` for a view from above.
+
+## The parts of a campaign
+
+| Class | Job |
+|---|---|
+| `CampaignGame` | Id, texts, icon, `spec`, `createSim`, `createArtist`, `padFor` |
+| `CampaignSpec` | Hero, cover, intro and ending scenes, 6 `WorldSpec`s, 30 target times, post-game modes |
+| `StageSim` | The rules of one stage. `step(pad)` runs 60 times a second; no Flutter, no drawing |
+| `StageArtist` | Draws a sim on 180x320. The view ends at y = 246, the pad lies below |
+
+Stages are indices 0-29 (world = index / 5, the fifth is the boss); post-game stages start at 30.
+A stage starts from a `StageRun`: earlier secrets and a **copy** of the campaign's `data`, which is kept only when
+the stage is won. The sim sets `won`, counts `hits` and `falls`, and marks `secrets` bit by bit.
+It never plays a sound itself; it adds `Cue`s (sound, haptic, shake, freeze, particles, text).
+
+Stars: cleared; every secret; unhurt **or** within the target time. Target times are about 1.3 to 2 times
+what the test bot needs, 20 to 300 seconds.
+
+## Writing a stage
+
+1. Stages are put together from a library of string-grid pieces, documented at the top of the game's
+   `*_rooms.dart`, `*_places`, `*_tracks` or stage file. Add a piece or list pieces in a new order.
+2. Put a checkpoint about half way. Losing leads back to it; nothing found is lost.
+3. Run the game's test. It proves that the way out, keys and secrets can be reached (in Shadow Step: unseen), by
+   search or by a bot in the real rules. Do not silence it; change the stage.
+
+## Writing a boss
+
+- At least three attacks and two phases; the second starts at half strength and changes what the player does.
+- Every attack has a tell (45 steps or more) before it can hurt, and a way out from anywhere. The tests play
+  each attack from several places and fail when no tactic gets through.
+- Two to four lines before the fight, 96 characters each at most. Defeat is a cartoon "poof".
+- Never loop over a list of the sim while something inside may clear it (being hurt does): use `.toList()`.
+
+## Tests
+
+`test/helpers/campaign_harness.dart` has the checks every campaign must pass: `checkCampaignData`,
+`checkCampaignOnScreen` (first, middle, last and post-game stages, ending, THE END) and
+`checkCampaignDrawing`. Add the stage and boss tests of the game itself.
 
 # Casino games
 
@@ -125,6 +164,7 @@ and calls `onFinish`.
   `lib/casino/table_session.dart`, easiest first. Text in the goal must match the rule and
   fit two lines of 21 characters. The first table is `TableMission.play`. No goal may
   need large bets or reward losing. Each table takes under 5 minutes.
+- `CasinoTableState` shows the result dialog after every round: stake, return, balance. Give it only facts.
 - Tone: light arcade. No sirens, "jackpot", "so close", "one more" or urgency.
 - No coins, gold or XP anywhere in the game.
 - Tests: exact RTP in 0.90–0.97 for all options; a simulation of ≥ 100,000 rounds per

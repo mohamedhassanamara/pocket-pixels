@@ -41,7 +41,7 @@ class AdventureScreen extends ConsumerWidget {
           PixelButton(
             label: 'TROPHY HALL',
             icon: Sprites.trophy,
-            color: pc(P.orange),
+            color: pc(P.forest),
             onPressed: () => context.push('/trophies'),
           ),
         ],

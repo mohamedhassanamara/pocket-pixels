@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/games/adventure/epilogue.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_page.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
+import 'package:pocket_pixels/games/shared/game_scope.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
@@ -15,6 +17,7 @@ import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/adventure_screen.dart';
 import 'package:pocket_pixels/screens/trophy_hall_screen.dart';
 
+import '../helpers/game_harness.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
@@ -150,5 +153,16 @@ void main() {
         expect(l.text.length, lessThanOrEqualTo(Line.maxLength), reason: l.text);
       }
     });
+  });
+
+  testWidgets('time spent reading the story is not on the clock', (t) async {
+    await pumpGame(t, campaigns.first);
+    final scope = GameScope.of(t.element(find.byType(ScenePlayer)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    expect(scope.elapsed.inMilliseconds, greaterThan(650));
+    await t.tap(find.text('SKIP'));
+    await t.pump();
+    expect(find.byType(StageView), findsOneWidget);
+    expect(scope.elapsed.inMilliseconds, lessThan(600));
   });
 }

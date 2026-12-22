@@ -76,6 +76,8 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
     if (stage.index == 0) {
       ref.read(progressProvider.notifier).update((p) => p.campaign(widget.game.id).introSeen = true);
     }
+    // Reading the story does not count: stars use the time in the stage.
+    GameScope.of(context).clock.reset();
     setState(() => _part = _Part.play);
   }
 

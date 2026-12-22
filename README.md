@@ -1,7 +1,7 @@
 # Pocket Pixels
 
-Tiny retro pixel-art mini-games for phones, fully offline. Levels take under
-5 minutes (most take 1–3). The games fall into these groups:
+Forty-eight small retro pixel-art games for phones, eight in each of six categories, fully
+offline. Levels take under 5 minutes (most take 1–3).
 
 | Category | Goal | Games |
 |---|---|---|
@@ -9,7 +9,7 @@ Tiny retro pixel-art mini-games for phones, fully offline. Levels take under
 | **Focus** | Train attention | Color Clash, Number Hunt, Go / No-Go, Arrow Flanker, Steady Path, Odd One Out, Signal Watch, Quick Count |
 | **Memory** | Train working memory | Pixel Pairs, Echo Tones, Grid Recall, N-Back Blocks, Market List, Room Shift, Trail Recall, Tone Pairs |
 | **Play** | Have fun | Slide 15, Light Flip, Crate Push, Brick Bounce, Block Drop, Pipe Flow, Gem Swap, Laser Mirrors |
-| **Adventure** | Quests and heroes | Eight campaigns, being rebuilt |
+| **Adventure** | Quests and heroes | Pixel Quest, Hollow Blade, Star Courier, Knight Brawl, Mine Runner, Pixel Rally, Shadow Step, Tiny Saga |
 | **Casino** | Play chips only | Pixel Slots, Mega Reels, Pixel Derby, Lucky Wheel, Plinko Drop, Scratch & Win, Dice Duel, Matchday |
 
 There are no ads, accounts, backend, analytics or network calls. Progress lives
@@ -54,7 +54,8 @@ lib/
   meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, daily mix
   games/           game_contract.dart, game_registry.dart, shared/ (GameShell, HUD,
                    pause/tutorial/mood overlays, results, GameLoopState), one folder per game
-  screens/         splash, home, category, level select, stats, shop, achievements, settings,
+                   games/adventure/ holds the eight campaigns and their shared layer
+  screens/         splash, home, category, level select, stats, shop, achievements, trophy hall, settings,
                    sprite gallery (debug)
 ```
 
@@ -73,6 +74,22 @@ lib/
   arcade games use Flame. All of them go through the same `MiniGame` contract,
   and `GameShell` wraps every one of them with the HUD, pause menu, tutorial
   and results screen.
+
+## Adventure
+
+Each Adventure game is a campaign of its own: six worlds of four stages and a boss, a story with an
+ending, a world map and a post-game. A campaign has its own engine in
+`lib/games/adventure/<game_id>/`. Only what is the same everywhere is in
+`lib/games/adventure/shared/`: the map, story player, on-screen pad, fixed 60-steps-a-second
+loop, checkable star rules, saving, tile collision and the tune composer.
+
+- **Rules are plain Dart** (`StageSim`): pad in, state out. Tests play the real rules with bots.
+- **Pictures are separate** (`StageArtist`): they only read the simulation.
+- **Everything told is data** (`CampaignSpec`): worlds, stage names, bosses, dialogue, targets.
+- Finishing all eight opens a last story in the Trophy Hall and golden cartridges.
+
+How to write stages and bosses is in [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md#adventure-games); each game's
+`README.md` explains its own map format.
 
 ## Adding a new game
 
@@ -94,6 +111,11 @@ The full checklist is in [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md). Pixel Pairs
 3. Keep the return to player between 90% and 97% for every option and bet, and prove
    it in the test: exact value plus a simulation of at least 100,000 rounds.
 4. Add its rewards to `CasinoRewards` and register it.
+
+Every round ends in the shared result dialog (`CasinoTableState` shows it): what was staked, what came
+back and the balance, in the same calm style for a win and a loss. A loss is never dressed up as a near
+win, there is no auto-play, and no urging text. Casino never counts for streaks, missions, XP, coins or
+the Daily Mix.
 
 ## Font license
 

@@ -122,7 +122,7 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] 3. Seven-day chip refill (`37978b5`)
 - [x] 4. Casino result pop-up and session summary (`7170150`)
 - [x] 5. Casino games: Dice Duel (`7332cd6`), Matchday (`9901ad0`)
-- [x] 6. New games: Lantern Drift (`0f74966`), Rain Window (`10ec39e`), Signal Watch (`aeee66a`), Quick Count (`62fce95`), Trail Recall (`3973a6c`), Tone Pairs (`7af62db`), Gem Swap (`c531dde`), Laser Mirrors (`673890c`),
+- [x] 6. New games: Lantern Drift (`0f74966`), Rain Window (`10ec39e`), Signal Watch (`aeee66a`), Quick Count (`62fce95`), Trail Recall (`3973a6c`), Tone Pairs (`7af62db`), Gem Swap (`c531dde`), Laser Mirrors (`673890c`)
 - [x] 7. Old Adventure removed, saves migrated (`55cae87`)
 
 ## Adventure rework
@@ -136,9 +136,36 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] Pixel Rally (`3028f44`)
 - [x] Shadow Step (`ca75b1a`)
 - [x] Tiny Saga (`2e537fa`)
-- [x] Trophy Hall and epilogue
+- [x] Trophy Hall and epilogue (`362964e`)
 
 ## Finish
 
-- [x] 9. Achievements, Daily Mix, missions
-- [ ] 10. Polish, final tests, docs
+- [x] 9. Achievements, Daily Mix, missions (`362964e`)
+- [x] 10. Polish, final tests, docs (the commit `chore: complete rework`)
+
+## Rework summary
+
+- 48 games, exactly eight in each category; every count in the app comes from the registry.
+- Adventure is eight new campaigns: 240 stages, 48 bosses and rivals, stories with endings, and post-game modes.
+  Trophy Hall, a last story after all eight endings, golden cartridges, 25 Adventure awards.
+- Eight new Calm, Focus, Memory and Play games; Dice Duel and Matchday in the Casino.
+- Daily Mix uses any unlocked Adventure stage. Casino is in no mix, mission or streak.
+- Saves moved to schema 4. Old gold and stars became coins; everything else was kept.
+
+### Decisions worth knowing
+
+- Dice Duel: Small and Big pay even money less 1 chip per started 25 bet. True even money returns 97.2%,
+  above the 97% limit.
+- `sensors_plus` was added for tilt steering in Pixel Rally. It is a setting; the wheel on the screen always works.
+
+### Checked
+
+- Tests play the real rules of the campaigns with bots or searches, and calculate and simulate all casino odds.
+- iPhone 17 Pro simulator: an old save upgraded, home, Adventure shelf, Trophy Hall, the start of Pixel Quest with
+  two-finger controls, one round of Dice Duel. The Android release APK builds without the INTERNET permission.
+
+### Not checked
+
+- No physical device or Android emulator: 60 fps, sound, haptics and tilt are unconfirmed.
+- The other seven campaigns were seen as rendered frames and played by bots, not by hand.
+- No people have playtested it. Difficulty and target times come from bots.

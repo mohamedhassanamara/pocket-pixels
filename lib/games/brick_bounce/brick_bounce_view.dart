@@ -70,7 +70,11 @@ class _BrickBounceViewState extends State<BrickBounceView> {
     final stars = widget.config.isEndless
         ? BrickWorld.endlessStars(o.score)
         : o.completed
-        ? BrickWorld.stars(o.lives, time.inMilliseconds / 1000, BrickWorld.par(game.sim.layout))
+        ? BrickWorld.stars(
+            o.lives,
+            time.inMilliseconds / 1000,
+            BrickWorld.par(game.sim.layout) * widget.config.tight(0.25),
+          )
         : 0;
     widget.onFinish(
       LevelResult(

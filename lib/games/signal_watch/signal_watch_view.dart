@@ -145,7 +145,7 @@ class _ScopePainter extends CustomPainter {
         canvas.drawRect(Rect.fromLTWH(x, y, w, h), _p..color = c);
     rect(0, 0, 180, 320, pc(P.navy));
     rect(0, 0, 180, 42, pc(P.ink));
-    drawTinted(canvas, SignalSprites.blips[BlipKind.target]!, 92, 12, pc(P.yellow));
+    drawTinted(canvas, SignalSprites.blips[v.watch.level.wanted]!, 92, 12, pc(P.yellow));
 
     // The round scope, row by row, with range rings and a cross.
     for (var dy = -_r; dy <= _r; dy++) {

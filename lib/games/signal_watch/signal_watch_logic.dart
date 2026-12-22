@@ -8,7 +8,8 @@ import 'package:pocket_pixels/games/game_contract.dart';
 enum BlipKind { target, square, triangle, cross, ring }
 
 class Blip {
-  const Blip(this.kind, this.at, this.angle, this.radius);
+  const Blip(this.kind, this.at, this.angle, this.radius, {BlipKind wanted = BlipKind.target})
+    : isTarget = kind == wanted;
 
   final BlipKind kind;
 
@@ -19,11 +20,21 @@ class Blip {
   final double angle;
   final double radius;
 
-  bool get isTarget => kind == BlipKind.target;
+  /// Whether it is the shape to tap for.
+  final bool isTarget;
 }
 
 class SignalLevel {
-  const SignalLevel({required this.blips, required this.window, required this.turn, required this.length});
+  const SignalLevel({
+    required this.blips,
+    required this.window,
+    required this.turn,
+    required this.length,
+    this.wanted = BlipKind.target,
+  });
+
+  /// The shape to tap for.
+  final BlipKind wanted;
 
   final List<Blip> blips;
 
@@ -38,16 +49,19 @@ class SignalLevel {
 }
 
 abstract final class SignalWatchGenerator {
+  /// Tier from which the wanted shape changes from level to level.
+  static const wantedFrom = 10;
+
   static SignalLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
     final d = c.difficulty;
-    final length = c.lerp(30, 85);
-    final window = c.lerp(1.5, 0.85);
+    final length = math.min(90, c.lerp(30, 85)).toDouble();
+    final window = math.max(0.8, c.lerp(1.5, 0.85)) * c.pace;
     final step = window + c.lerp(0.35, 0.2);
     final turn = c.lerp(5.5, 4);
     final count = ((length - 3) / step).floor();
     // 34% of the blips at level 1, 9% at level 30.
-    final targets = math.max(4, (count * c.lerp(0.34, 0.09)).round());
+    final targets = math.max(4, (count * math.max(0.08, c.lerp(0.34, 0.09))).round());
     // One target in each equal stretch keeps them rare but never absent.
     final slots = <int>{};
     for (var i = 0; i < targets; i++) {
@@ -57,18 +71,26 @@ abstract final class SignalWatchGenerator {
       if (slots.contains(s - 1) && s < to) s++;
       slots.add(s);
     }
-    final decoys = BlipKind.values.skip(1).take(1 + (d * 3.9).floor()).toList();
+    // Later any shape can be the wanted one, so yesterday's target is a decoy.
+    final wanted = c.tier < wantedFrom ? BlipKind.target : rng.pick(BlipKind.values);
+    final others = [
+      for (final k in BlipKind.values)
+        if (k != wanted) k,
+    ];
+    final decoys = others.take(c.has(LevelModifier.decoys) ? 4 : (1 + (d * 3.9).floor()).clamp(1, 4)).toList();
     return SignalLevel(
       window: window,
       turn: turn,
       length: count * step + 2.4,
+      wanted: wanted,
       blips: [
         for (var i = 0; i < count; i++)
           Blip(
-            slots.contains(i) ? BlipKind.target : rng.pick(decoys),
+            slots.contains(i) ? wanted : rng.pick(decoys),
             1.4 + i * step,
             ((1.4 + i * step) / turn) % 1,
             rng.range(24, 66).toDouble(),
+            wanted: wanted,
           ),
       ],
     );

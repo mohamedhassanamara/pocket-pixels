@@ -3,11 +3,18 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class ToneLevel {
-  const ToneLevel({required this.columns, required this.pitches, required this.cards, required this.gap});
+  const ToneLevel({
+    required this.columns,
+    required this.pitches,
+    required this.cards,
+    required this.gap,
+    this.singles = 0,
+    this.hold = 0.9,
+  });
 
   final int columns;
 
-  /// MIDI notes from low to high, one per pair.
+  /// MIDI notes, one per pair and one per odd bell.
   final List<int> pitches;
 
   /// Index into [pitches] for every card.
@@ -16,28 +23,43 @@ class ToneLevel {
   /// Smallest distance between two pitches, in semitones.
   final int gap;
 
-  int get pairs => pitches.length;
+  /// The last notes of [pitches] that only ring once: odd bells.
+  final int singles;
+
+  /// Seconds two different bells stay open.
+  final double hold;
+
+  int get pairs => pitches.length - singles;
+
+  /// How high card [i] rings among the notes of this level, 0..1.
+  double height(int i) => (pitches.where((p) => p < pitches[cards[i]]).length + 1) / pitches.length;
 }
 
 abstract final class TonePairsGenerator {
   static const pairsPerStep = [3, 4, 5, 6, 7, 8];
 
+  /// Odd bells turn up by themselves from this tier on, every second level.
+  static const oddFrom = 18;
+
   static ToneLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final pairs = pairsPerStep[(c.levelIndex ~/ 5).clamp(0, 5)];
+    final pairs = pairsPerStep[(c.tier ~/ 5).clamp(0, 5)];
     // Within each step of five levels the pitches move closer together.
-    final gap = switch (c.levelIndex) {
+    final gap = switch (c.tier) {
       < 3 => 5,
       < 9 => 4,
       < 16 => 3,
       < 24 => 2,
       _ => 1,
     };
+    // Two bells without a partner; only where four columns fit them.
+    final singles = c.has(LevelModifier.decoys) || c.tier >= oddFrom && c.levelIndex.isOdd ? 2 : 0;
+    final notes = pairs + singles;
     final pitches = <int>[];
-    final span = gap * (pairs - 1) + pairs ~/ 2;
+    final span = gap * (notes - 1) + pairs ~/ 2;
     var note = 72 - span ~/ 2 + rng.range(-2, 2);
     var spare = pairs ~/ 2;
-    for (var i = 0; i < pairs; i++) {
+    for (var i = 0; i < notes; i++) {
       pitches.add(note);
       note += gap;
       if (spare > 0 && rng.chance(0.4)) {
@@ -45,12 +67,15 @@ abstract final class TonePairsGenerator {
         note++;
       }
     }
+    // The odd ones may be any of the notes.
+    if (singles > 0) rng.shuffle(pitches);
     final cards = [
       for (var i = 0; i < pairs; i++) ...[i, i],
+      for (var i = pairs; i < notes; i++) i,
     ];
     rng.shuffle(cards);
     return ToneLevel(
-      columns: switch (pairs) {
+      columns: switch (notes) {
         3 || 4 => 2,
         5 || 6 => 3,
         _ => 4,
@@ -58,6 +83,8 @@ abstract final class TonePairsGenerator {
       pitches: pitches,
       cards: cards,
       gap: gap,
+      singles: singles,
+      hold: 0.9 * c.pace,
     );
   }
 }
@@ -96,7 +123,7 @@ class TonePairs {
     }
     second = i;
     turns++;
-    _hide = 0.9;
+    _hide = level.hold;
     if (level.cards[first!] != level.cards[i]) return ToneEvent.mismatch;
     matched[first!] = matched[i] = true;
     return complete ? ToneEvent.complete : ToneEvent.match;
@@ -117,6 +144,9 @@ class TonePairs {
   }
 
   /// Ears are harder than eyes: 3 stars up to 2 turns per pair, 2 up to 3.
-  int get stars => starsLowerBetter(turns, level.pairs * 2, level.pairs * 3);
+  int get stars => starsFor(1);
+
+  /// [tight] lowers both limits in later Worlds.
+  int starsFor(double tight) => starsLowerBetter(turns, level.pairs * 2 * tight, level.pairs * 3 * tight);
   int get score => (level.pairs * 100 - (turns - level.pairs) * 15).clamp(level.pairs * 20, 9999);
 }

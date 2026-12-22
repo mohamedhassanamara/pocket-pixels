@@ -66,7 +66,7 @@ class TonePairsViewState extends GameLoopState<TonePairsView> {
     widget.onFinish(
       LevelResult(
         completed: true,
-        stars: game.stars,
+        stars: game.starsFor(widget.config.tight(0.2)),
         score: game.score,
         time: scope.elapsed,
         stats: {'turns': game.turns, 'pairs': game.level.pairs},
@@ -136,7 +136,7 @@ class TonePairsViewState extends GameLoopState<TonePairsView> {
                                         ? (_ring * 14).floor() % 2 * 2 - 1
                                         : 0,
                                     // Higher notes fill more of the bar.
-                                    level: hints ? (l.cards[y * l.columns + x] + 1) / l.pairs : null,
+                                    level: hints ? l.height(y * l.columns + x) : null,
                                   ),
                                 ),
                               ),
@@ -148,7 +148,9 @@ class TonePairsViewState extends GameLoopState<TonePairsView> {
               ),
             ),
             PixelText(
-              muted ? 'Sound is off: use the bars' : 'Find the same notes',
+              muted
+                  ? 'Sound is off: use the bars'
+                  : (l.singles > 0 ? 'Two bells have no partner' : 'Find the same notes'),
               size: 7,
               color: pc(muted ? P.orange : P.grey),
             ),

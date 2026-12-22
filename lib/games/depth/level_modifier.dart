@@ -6,13 +6,13 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 /// generator reads rule modifiers, and result modifiers change the reward.
 enum LevelModifier {
   // View.
-  mirror('MIRROR', 'Left and right are swapped', P.blue),
   upsideDown('UPSIDE DOWN', 'The board stands on its head', P.blue),
   fog('FOG', 'Clouds drift over the board', P.grey),
   negative('NEGATIVE', 'Light and dark trade places', P.lilac),
   sway('SWAY', 'The board will not hold still', P.teal),
 
   // Rule.
+  reverse('REVERSE', 'The other way round', P.red),
   swift('SWIFT', 'Less time to look and answer', P.orange),
   decoys('DECOYS', 'More things that distract', P.orange),
   marathon('MARATHON', 'A longer level', P.orange),
@@ -45,7 +45,7 @@ enum LevelModifier {
       this != other &&
       !(isLight && other.isLight) &&
       !(isWeather && other.isWeather) &&
-      !{this, other}.containsAll(const [mirror, upsideDown]) &&
+      !{this, other}.containsAll(const [reverse, upsideDown]) &&
       !{this, other}.containsAll(const [fog, sway]);
 
   /// The set of the Calm games: only light, weather and mood.

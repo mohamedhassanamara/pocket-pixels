@@ -73,7 +73,7 @@ class LevelIntro extends StatelessWidget {
                     children: [
                       PixelText(m.label, color: pc(m.color)),
                       const SizedBox(height: 4),
-                      PixelText(m.text, size: 7),
+                      PixelText(game.modifierText(m), size: 7),
                     ],
                   ),
                 ),

@@ -4,7 +4,7 @@ import 'package:pocket_pixels/games/depth/level_modifier.dart';
 /// 8x8 badge pictures of the level modifiers, and the gate of a World.
 abstract final class ModifierSprites {
   static const Map<LevelModifier, Sprite> icons = {
-    LevelModifier.mirror: [
+    LevelModifier.reverse: [
       '...44...', '...44...', 'b..44..a', 'bb.44.aa', 'bbb44aaa', 'bb.44.aa', 'b..44..a', '...44...', //
     ],
     LevelModifier.upsideDown: [

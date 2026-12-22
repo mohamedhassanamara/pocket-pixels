@@ -27,6 +27,9 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
   late _Layout _layout;
 
   static const flipTime = 0.12;
+  static const swapTime = 0.55;
+  (int, int)? _swapped;
+  double _swapTimer = 0;
 
   @override
   void initState() {
@@ -40,13 +43,22 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
     var dirty = _flipAnim.isNotEmpty;
     _flipAnim.updateAll((_, v) => v - dt);
     _flipAnim.removeWhere((_, v) => v <= 0);
+    if (_swapTimer > 0) {
+      _swapTimer -= dt;
+      if (_swapTimer <= 0) _swapped = null;
+      dirty = true;
+    }
     if (_hideTimer > 0) {
       _hideTimer -= dt;
       if (_hideTimer <= 0) {
         for (final i in [logic.first, logic.second]) {
           if (i != null) _flipAnim[i] = flipTime;
         }
-        logic.hideMismatch();
+        _swapped = logic.hideMismatch();
+        if (_swapped != null) {
+          _swapTimer = swapTime;
+          scope.sfx(Sfx.whoosh);
+        }
         dirty = true;
       }
     }
@@ -59,7 +71,7 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
         widget.onFinish(
           LevelResult(
             completed: true,
-            stars: PixelPairsLogic.stars(logic.mismatches, pairs),
+            stars: PixelPairsLogic.stars(logic.mismatches, pairs, tight: widget.config.tight(0.3)),
             score: PixelPairsLogic.score(logic.mismatches, pairs, time),
             time: time,
             stats: {'mismatches': logic.mismatches, 'accuracy': pairs / math.max(1, pairs + logic.mismatches)},
@@ -71,6 +83,7 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
   }
 
   void _tap(Offset pos) {
+    if (_swapTimer > 0) return;
     final i = _layout.hit(pos);
     if (i == null) return;
     final outcome = logic.flip(i);
@@ -89,7 +102,7 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
         scope
           ..sfx(Sfx.bump)
           ..haptic(Haptic.select);
-        _hideTimer = 0.75;
+        _hideTimer = 0.75 * widget.config.pace;
         shake(1, 0.15);
       case FlipOutcome.ignored:
         break;
@@ -102,7 +115,10 @@ class _PixelPairsViewState extends GameLoopState<PixelPairsView> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (d) => _tap(d.localPosition),
-      child: CustomPaint(size: kGameSize, painter: _PairsPainter(logic, _layout, Map.of(_flipAnim), shakeOffset)),
+      child: CustomPaint(
+        size: kGameSize,
+        painter: _PairsPainter(logic, _layout, Map.of(_flipAnim), shakeOffset, _swapped, 1 - _swapTimer / swapTime),
+      ),
     );
   }
 }
@@ -131,7 +147,11 @@ class _Layout {
 }
 
 class _PairsPainter extends CustomPainter {
-  _PairsPainter(this.logic, this.layout, this.anim, this.shake);
+  _PairsPainter(this.logic, this.layout, this.anim, this.shake, this.swapped, this.swapT);
+
+  /// Two cards trading places, and how far along they are.
+  final (int, int)? swapped;
+  final double swapT;
 
   final PixelPairsLogic logic;
   final _Layout layout;
@@ -142,12 +162,19 @@ class _PairsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.translate(shake.dx, shake.dy);
     final border = pixelPaint(pc(P.white));
+    final glow = pixelPaint(pc(P.yellow));
     final back = pixelPaint(pc(P.lilac));
     final backDot = pixelPaint(pc(P.ink));
     final face = pixelPaint(pc(P.ink));
     final done = pixelPaint(pc(P.forest));
     for (var i = 0; i < logic.level.cards.length; i++) {
       var r = layout.rect(i);
+      final moving = swapped != null && (i == swapped!.$1 || i == swapped!.$2);
+      if (moving) {
+        final from = layout.rect(i == swapped!.$1 ? swapped!.$2 : swapped!.$1);
+        final at = Offset.lerp(from.topLeft, r.topLeft, swapT.clamp(0, 1))!;
+        r = Offset(at.dx.roundToDouble(), at.dy.roundToDouble()) & r.size;
+      }
       final t = anim[i];
       if (t != null) {
         // 3-frame squash: full -> half -> sliver.
@@ -157,7 +184,7 @@ class _PairsPainter extends CustomPainter {
       }
       final up = logic.isFaceUp(i);
       canvas.drawRect(r, up ? (logic.matched[i] ? done : face) : back);
-      strokeRectPx(canvas, r, border);
+      strokeRectPx(canvas, r, moving ? glow : border);
       if (!up) {
         canvas.drawRect(Rect.fromLTWH(r.center.dx.floorToDouble() - 1, r.center.dy.floorToDouble() - 1, 2, 2), backDot);
       } else if (t == null || r.width >= 16) {
@@ -165,7 +192,7 @@ class _PairsPainter extends CustomPainter {
         final s = 8 * scale;
         drawSymbol(
           canvas,
-          logic.level.cards[i],
+          logic.cards[i],
           (r.center.dx - s / 2).floorToDouble(),
           (r.center.dy - s / 2).floorToDouble(),
           scale: scale,

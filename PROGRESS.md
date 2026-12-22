@@ -174,8 +174,8 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 
 Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was clean, so no snapshot commit was needed.
 
-- [x] 1. Branch and `PLAN_DEPTH.md`
-- [ ] 2. Difficulty, Worlds, modifiers, save format 5, World map
+- [x] 1. Branch and `PLAN_DEPTH.md` (`2252f09`)
+- [x] 2. Difficulty, Worlds, modifiers, save format 5, World map (`e4339d8`)
 - [ ] 3. The 32 level games
   - [ ] Pixel Pairs
   - [ ] Number Hunt

@@ -14,7 +14,7 @@ Branch `feature/depth-upgrade`, cut from `main`. Nothing here is merged by Claud
   `x4` challenge. Schema 5.
 - Worlds: 10 per game, names and colours by category. A World opens with the Gate before it cleared and 24 of 40 stars.
   A World that already holds a result stays open, so nobody loses access through the upgrade.
-- Modifiers start in World 4, at most 2, drawn by seed. *View* modifiers (mirror, upside down, fog, negative, sway,
+- Modifiers start in World 4, at most 2, drawn by seed. *View* modifiers (upside down, fog, negative, sway,
   weather, light) are laid over any game by the shell. *Rule* modifiers (swift, decoys, marathon) are read by the
   generator. *Result* modifiers (sharp, time bonus) change what a result is worth. Calm games only use light, weather
   and music moods.
@@ -39,27 +39,27 @@ Branch `feature/depth-upgrade`, cut from `main`. Nothing here is merged by Claud
 | Color Clash | colours, conflict share, window | answers on screen | swift, decoys, marathon, sharp, fog |
 | Number Hunt | grid, distractors | permutation of 1..N | decoys, sway, fog, sharp, bonus |
 | Go / No-Go | window, no-go share, look-alikes | both kinds present | swift, decoys, marathon, sharp, sway |
-| Arrow Flanker | directions, conflict, window | one right answer | swift, decoys, marathon, sharp, mirror |
-| Steady Path | corridor width, length, turns | BFS from start to end | mirror, upside down, sharp, bonus, negative |
+| Arrow Flanker | directions, conflict, window | one right answer | swift, decoys, marathon, sharp, reverse |
+| Steady Path | corridor width, length, turns | BFS from start to end | upside down, sharp, bonus, negative |
 | Odd One Out | grid, subtlety, boards | exactly one odd picture | marathon, sway, sharp, bonus, fog |
 | Signal Watch | length, window, rare targets | targets spaced | swift, decoys, sharp, negative, fog |
 | Quick Count | crowd, look-alikes, flash | right answer offered | swift, decoys, marathon, sharp, sway |
-| Pixel Pairs | grid | every card twice | mirror, sway, sharp, bonus, negative |
-| Echo Tones | length, tempo | playable sequence | swift, marathon, sharp, mirror, negative |
+| Pixel Pairs | grid | every card twice | reverse, sway, sharp, bonus, negative |
+| Echo Tones | length, tempo | playable sequence | swift, marathon, sharp, reverse, negative |
 | Grid Recall | grid, lit cells, flash | pattern fits | swift, marathon, sharp, decoys, negative |
-| N-Back Blocks | N, tempo, length | enough matches | swift, marathon, sharp, negative, mirror |
+| N-Back Blocks | N, tempo, length | enough matches | swift, marathon, sharp, negative, reverse |
 | Market List | list, shelf, order | list is on the shelf | swift, marathon, sharp, sway, fog |
 | Room Shift | objects, changes, rounds | changes are visible | swift, marathon, sharp, bonus, negative |
-| Trail Recall | grid, length, crossings | trail is connected | swift, marathon, sharp, mirror, negative |
+| Trail Recall | grid, length, crossings | trail is connected | swift, marathon, sharp, reverse, negative |
 | Tone Pairs | pairs, closeness | every tone twice | sharp, sway, bonus, negative |
-| Slide 15 | board, scramble | scrambled from solved | mirror, bonus, sharp, negative, fog |
-| Light Flip | board, presses | GF(2) solver | mirror, bonus, sharp, negative, sway |
-| Crate Push | room, crates, pushes | reverse pulls, then BFS | mirror, upside down, sharp, bonus, negative |
-| Brick Bounce | layout, hard bricks, speed | every brick reachable | mirror, swift, fog, sharp, negative |
-| Block Drop | goal, gravity, junk rows | goal within the time limit | mirror, swift, fog, sharp, negative |
-| Pipe Flow | board, bridges, colours | grown from a solved network | mirror, bonus, sharp, negative, fog |
-| Gem Swap | goals, colours, moves | playing bot wins | mirror, sharp, bonus, negative, fog |
-| Laser Mirrors | board, pieces, sockets | exhaustive solver | mirror, upside down, sharp, bonus, negative |
+| Slide 15 | board, scramble | scrambled from solved | reverse, bonus, sharp, negative, fog |
+| Light Flip | board, presses | GF(2) solver | reverse, bonus, sharp, negative, sway |
+| Crate Push | room, crates, pushes | reverse pulls, then BFS | upside down, sharp, bonus, negative |
+| Brick Bounce | layout, hard bricks, speed | every brick reachable | reverse, swift, fog, sharp, negative |
+| Block Drop | goal, gravity, junk rows | goal within the time limit | reverse, swift, fog, sharp, negative |
+| Pipe Flow | board, bridges, colours | grown from a solved network | reverse, bonus, sharp, negative, fog |
+| Gem Swap | goals, colours, moves | playing bot wins | reverse, sharp, bonus, negative, fog |
+| Laser Mirrors | board, pieces, sockets | exhaustive solver | upside down, sharp, bonus, negative |
 
 Crate Push keeps its 30 hand-made levels as the World "Classic", Pixel Paint its pictures as "Gallery".
 

@@ -135,9 +135,9 @@ class LevelConfig {
   double get pace => has(LevelModifier.swift) ? 0.82 : 1;
   bool get longer => has(LevelModifier.marathon);
 
-  /// Tightens the limits for 2 and 3 stars: 1 up to World 4, then down to 0.75
-  /// at the end and 0.7 beyond.
-  double get strict => 1 - ((difficulty - 0.4).clamp(0.0, 0.85) * 0.42).clamp(0.0, 0.3);
+  /// Factor on the limits for 2 and 3 stars: 1 up to World 4, then falling to
+  /// `1 - most` at the hardest.
+  double tight(double most) => 1 - most * ((difficulty - 0.35) / 0.65).clamp(0.0, 1.0);
 
   /// Linear interpolation between [a] and [b] by difficulty; goes on beyond [b].
   double lerp(double a, double b) => a + (b - a) * difficulty;
@@ -199,6 +199,9 @@ abstract class MiniGame {
 
   /// The twists its levels may get from World 4 on.
   List<LevelModifier> get modifiers => category == GameCategory.calm ? LevelModifier.gentle : const [];
+
+  /// What modifier [m] does in this game, for the card before a level.
+  String modifierText(LevelModifier m) => m.text;
 
   /// Hand-made levels next to the Worlds.
   BonusWorld? get bonusWorld => null;

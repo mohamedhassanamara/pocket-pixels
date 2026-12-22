@@ -40,6 +40,20 @@ class PixelPairsGame extends MiniGame {
   List<Sprite> get sprites => Symbols.masks;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.sway,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Missed cards turn back sooner',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       PixelPairsView(config: config, onFinish: onFinish);
 }

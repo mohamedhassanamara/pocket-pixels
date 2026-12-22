@@ -50,13 +50,8 @@ class _ModifierLayerState extends State<ModifierLayer> with SingleTickerProvider
   Widget build(BuildContext context) {
     var child = widget.child;
     if (widget.modifiers.isEmpty) return child;
-    final upside = _has(LevelModifier.upsideDown);
-    if (upside || _has(LevelModifier.mirror)) {
-      child = Transform.flip(
-        flipX: true,
-        flipY: upside,
-        child: ViewFlip(x: true, y: upside, child: child),
-      );
+    if (_has(LevelModifier.upsideDown)) {
+      child = Transform.flip(flipY: true, child: ViewFlip(y: true, child: child));
     }
     if (_has(LevelModifier.negative)) child = ColorFiltered(colorFilter: _negative, child: child);
     if (_has(LevelModifier.sway) && _time != null) {

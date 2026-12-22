@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_car.dart';
+import 'package:pocket_pixels/games/adventure/pixel_rally/rally_champion.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_sim.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_track.dart';
 
@@ -79,7 +80,7 @@ class Driver {
       if (d < 3 || d > 26 || i.gone > 0) continue;
       if (i.thing == RoadThing.boost) want = i.side;
       if (i.thing == RoadThing.box && car.item == null && (i.side - car.side).abs() < 12) want = i.side;
-      if (i.thing == RoadThing.puddle) want = _around(want, i.side, 19);
+      if (i.thing == RoadThing.puddle || i.thing == RoadThing.cone) want = _around(want, i.side, 19);
     }
     if (temper.shoves) {
       for (final o in sim.cars) {
@@ -90,7 +91,8 @@ class Driver {
     // leaves a gap: goes for the nearest free place.
     final rows = <(int, double, double)>[
       for (final h in sim.hazards)
-        if (_ahead(h.at) < 30) (_ahead(h.at), h.side, h.wide + 8),
+        if (_ahead(h.at) < 30 && h.kind != HazardKind.water)
+          (_ahead(h.at), h.sideIn(_ahead(h.at) * kGap / math.max(60, car.speed)), h.widest + 8),
       for (final s in sim.shells)
         if (s.owner != car || s.age > 80)
           if (s.back ? _ahead(s.at) < 34 : _ahead(car.at * 2 - s.at + 5) < 31) (s.back ? _ahead(s.at) : 0, s.side, 14),

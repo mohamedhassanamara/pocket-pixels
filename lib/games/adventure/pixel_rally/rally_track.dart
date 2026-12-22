@@ -35,7 +35,15 @@ class RoadPoint {
 }
 
 /// What lies on the road.
-enum RoadThing { boost, box, puddle, postcard }
+enum RoadThing {
+  boost,
+  box,
+  puddle,
+  postcard,
+
+  /// Stands on the road in the Master Quest only.
+  cone,
+}
 
 class RoadItem {
   RoadItem(this.thing, this.x, this.y, this.angle, this.at, this.side);

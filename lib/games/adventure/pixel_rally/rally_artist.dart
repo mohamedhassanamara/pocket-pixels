@@ -183,7 +183,7 @@ class RallyArtist extends StageArtist {
     image.dispose();
     _rect(canvas, 0, _end, 180, 320 - _end, 1);
     _rect(canvas, 0, _end, 180, 2, k.verge);
-    _hud(canvas, s);
+    Mirror.whole(canvas, () => _hud(canvas, s));
   }
 
   void _world(Canvas c, RallyLook k, StageLook s, Offset eye) {
@@ -226,6 +226,10 @@ class RallyArtist extends StageArtist {
       final g = sim.track.points[sim.track.nearest(x, y, sim.player.at, reach: sim.track.length ~/ 2)];
       _p.color = Colors.white.withValues(alpha: 0.55);
       _put(c, RallySprites.ghost, x, y, angle: g.angle + math.pi / 2, paint: _p);
+    }
+    if (s.ghost case final g?) {
+      _p.color = Colors.white.withValues(alpha: 0.55);
+      _put(c, RallySprites.ghost, g.x, g.y, angle: g.pose * math.pi / 180 + math.pi / 2, paint: _p);
     }
     for (final shell in sim.shells) {
       final (x, y) = shell.where(sim.track);
@@ -276,9 +280,17 @@ class RallyArtist extends StageArtist {
         }
         c.restore();
       case RoadThing.box:
-        _put(c, RallySprites.box, i.x, i.y, angle: turn + math.sin(s.time * 3) * 0.2);
+        // There is a question mark on it.
+        c
+          ..save()
+          ..translate(i.x, i.y)
+          ..rotate(turn + math.sin(s.time * 3) * 0.2);
+        Mirror.upright(c, -5, 10, () => _put(c, RallySprites.box, 0, 0));
+        c.restore();
       case RoadThing.puddle:
         _put(c, RallySprites.puddle, i.x, i.y, scale: 1.4, angle: turn);
+      case RoadThing.cone:
+        _put(c, RallySprites.cone, i.x, i.y, angle: turn);
       case RoadThing.postcard:
         final n = sim.track.items.where((o) => o.thing == RoadThing.postcard).toList().indexOf(i);
         if (sim.stage.isPost || sim.secrets >> n & 1 == 1) return;
@@ -303,7 +315,11 @@ class RallyArtist extends StageArtist {
       HazardKind.cone => RallySprites.cone,
       HazardKind.smoke => RallySprites.smoke,
       HazardKind.ice => RallySprites.ice,
-      HazardKind.bolt => null,
+      HazardKind.bolt || HazardKind.water || HazardKind.lamp => null,
+      HazardKind.turnip => RallySprites.turnip,
+      HazardKind.pickle => RallySprites.pickle,
+      HazardKind.snowball => RallySprites.snowball,
+      HazardKind.flame => RallySprites.flame,
     };
     if (sprite != null) {
       final big = h.kind == HazardKind.smoke || h.kind == HazardKind.ice;
@@ -312,9 +328,24 @@ class RallyArtist extends StageArtist {
         sprite,
         h.x,
         h.y,
-        scale: big ? 1.5 : 1,
-        angle: big ? h.at * 1.3 + (h.kind == HazardKind.smoke ? h.age / 40 : 0) : up,
+        scale: big ? 1.5 : (h.kind == HazardKind.snowball ? h.wide / 5 : 1),
+        angle: switch (h.kind) {
+          HazardKind.smoke => h.at * 1.3 + h.age / 40,
+          HazardKind.ice => h.at * 1.3,
+          HazardKind.turnip || HazardKind.snowball => h.age / 9,
+          _ => up,
+        },
       );
+      return;
+    }
+    if (h.kind == HazardKind.water) {
+      _water(c, h);
+      return;
+    }
+    if (h.kind == HazardKind.lamp) {
+      _rect(c, h.x - 9, h.y - 9, 18, 18, 0);
+      _rect(c, h.x - 8, h.y - 8, 16, 16, h.lit ? 13 : 2);
+      _rect(c, h.x - 5, h.y - 5, 10, 10, h.lit ? 4 : 1);
       return;
     }
     // A marked place; the bolt falls when somebody comes near.
@@ -327,6 +358,23 @@ class RallyArtist extends StageArtist {
       );
     }
     if (h.struck > 10 && h.struck < 30) _put(c, RallySprites.bolt, h.x, h.y, scale: 2, angle: up);
+  }
+
+  /// A strip of water across the road; arrows show where it pushes.
+  void _water(Canvas c, Hazard h) {
+    c
+      ..save()
+      ..translate(h.x, h.y)
+      ..rotate(sim.track.point(h.at).angle);
+    _rect(c, -16, -kRoad, 32, kRoad * 2, 10, 0.55);
+    for (var i = 0; i < 3; i++) {
+      final y = ((i * 21 + h.age * 0.5) % 62 - kRoad) * h.roll;
+      for (var n = 0; n < 4; n++) {
+        _rect(c, -8.0 + n * 2, y - (3 - n) * 2 * h.roll, 2, 3, 4);
+        _rect(c, 6.0 - n * 2, y - (3 - n) * 2 * h.roll, 2, 3, 4);
+      }
+    }
+    c.restore();
   }
 
   void _car(Canvas c, Car car, StageLook s) {
@@ -439,7 +487,9 @@ class RallyArtist extends StageArtist {
 
   void _map(Canvas c, double top) {
     final t = sim.track;
-    Offset at(double x, double y) => Offset(134 + (x - t.left) * _planScale, top + 2 + (y - t.top) * _planScale);
+    // The HUD is never mirrored, so the plan has to be turned round here.
+    Offset at(double x, double y) =>
+        Offset(134 + (sim.run.mirrored ? t.right - x : x - t.left) * _planScale, top + 2 + (y - t.top) * _planScale);
     _rect(c, 131, top, 47, 46, 0, 0.55);
     for (final p in _plan) {
       final o = at(p.dx, p.dy);
@@ -486,6 +536,12 @@ class RallyArtist extends StageArtist {
       Trick.cones => RallySprites.cone,
       Trick.ice => RallySprites.ice,
       Trick.bolts => RallySprites.bolt,
+      Trick.turnips => RallySprites.turnip,
+      Trick.wave => RallySprites.puddle,
+      Trick.pickles => RallySprites.pickle,
+      Trick.snowballs => RallySprites.snowball,
+      Trick.strobe => RallySprites.bulb,
+      Trick.jets => RallySprites.flame,
     };
     _put(c, sprite, 90, y + 14, scale: sprite.spriteWidth > 10 ? 1.5 : 2);
   }

@@ -1,6 +1,7 @@
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_champion.dart';
+import 'package:pocket_pixels/games/adventure/pixel_rally/rally_extras.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
@@ -135,6 +136,9 @@ final CampaignSpec rallySpec = CampaignSpec(
       ],
     ),
   ],
+  trialGold: rallyTrialGold,
+  rooms: rallyRooms,
+  masterEnding: rallyMasterEnding,
   worlds: [
     _cup(
       0,

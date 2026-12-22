@@ -2,7 +2,10 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class NBackLevel {
-  const NBackLevel({required this.n, required this.positions, required this.interval});
+  const NBackLevel({required this.n, required this.positions, required this.interval, this.ghosts = const []});
+
+  /// Cell of the hollow block that lights up along with each step, or empty.
+  final List<int> ghosts;
 
   /// How many steps back to compare.
   final int n;
@@ -31,13 +34,17 @@ abstract final class NBackGenerator {
   /// 1-back for levels 1–10, 2-back for 11–20, 3-back for 21–30.
   static int nFor(int level) => level < 10 ? 1 : (level < 20 ? 2 : 3);
 
+  /// Share of the other steps that repeat a cell from almost the right distance.
+  static double lureShare(int tier) => ((tier - 12) * 0.02).clamp(0.0, 0.45);
+
   static NBackLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
-    final level = config.isEndless ? 15 : config.levelIndex;
+    final level = config.tier;
     final n = nFor(level);
-    final band = (level % 10) / 9; // 0..1 within the N band
-    final scored = (12 + band * 6).round() + n * 2; // 14..18 / 16..20 / 18..24
-    final interval = 2.0 + n * 0.2 - band * 0.4;
+    // 0..1 within the N band; past the last World a little more.
+    final band = (level - (n - 1) * 10) / 9;
+    final scored = (12 + band * 6).round() + n * 2 + (config.longer ? 8 : 0); // 14..18 / 16..20 / 18..24
+    final interval = (2.0 + n * 0.2 - band * 0.4) * (config.has(LevelModifier.swift) ? 0.85 : 1);
     final length = scored + n;
     final targets = (scored * matchRatio).round().clamp(minMatches, scored);
     final matchSteps = rng.sample([for (var i = n; i < length; i++) i], targets).toSet();
@@ -45,6 +52,12 @@ abstract final class NBackGenerator {
     for (var i = 0; i < length; i++) {
       if (matchSteps.contains(i)) {
         pos.add(pos[i - n]);
+        continue;
+      }
+      // Lures: the cell one step off the right distance.
+      final lure = i > n && n > 1 && rng.chance(lureShare(level)) ? pos[i - n + (rng.chance(0.5) ? 1 : -1)] : -1;
+      if (lure >= 0 && lure != pos[i - n] && lure != pos[i - 1]) {
+        pos.add(lure);
         continue;
       }
       var p = rng.nextInt(cells);
@@ -55,7 +68,15 @@ abstract final class NBackGenerator {
       }
       pos.add(p);
     }
-    return NBackLevel(n: n, positions: pos, interval: interval);
+    return NBackLevel(
+      n: n,
+      positions: pos,
+      interval: interval,
+      ghosts: [
+        if (config.has(LevelModifier.decoys))
+          for (final p in pos) (p + 1 + rng.nextInt(cells - 1)) % cells,
+      ],
+    );
   }
 }
 
@@ -89,6 +110,7 @@ class NBackLogic {
 
   bool get blockVisible => step >= 0 && !finished && _t < level.interval * showFraction;
   int? get visibleCell => blockVisible ? level.positions[step] : null;
+  int? get visibleGhost => blockVisible && level.ghosts.isNotEmpty ? level.ghosts[step] : null;
   bool get scoring => step >= level.n;
 
   NBackEvent tick(double dt) {

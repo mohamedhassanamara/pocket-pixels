@@ -179,6 +179,10 @@ class _NBackPainter extends CustomPainter {
       final r = _NBackBlocksViewState.cellRect(i).deflate(2);
       canvas.drawRect(r, empty);
       strokeRectPx(canvas, r, edge);
+      if (i == logic.visibleGhost) {
+        strokeRectPx(canvas, r.deflate(3), lilac);
+        strokeRectPx(canvas, r.deflate(4), lilac);
+      }
       if (i == lit) {
         final b = r.deflate(3);
         canvas.drawRect(b, lilac);

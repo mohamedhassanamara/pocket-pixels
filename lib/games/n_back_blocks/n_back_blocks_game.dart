@@ -40,7 +40,7 @@ class NBackBlocksGame extends MiniGame {
 
   @override
   String? preLevelNote(LevelConfig config) {
-    final n = NBackGenerator.nFor(config.isEndless ? 15 : config.levelIndex);
+    final n = NBackGenerator.nFor(config.tier);
     final back = switch (n) {
       1 => 'the step just before',
       2 => 'two steps ago (skip one)',
@@ -49,6 +49,22 @@ class NBackBlocksGame extends MiniGame {
     return '$n-BACK\n\nBlocks appear one at a time. Tap MATCH when the block is in the same spot as $back.'
         '\n\nIf it is not, do nothing.';
   }
+
+  @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.decoys,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'The blocks come faster',
+    LevelModifier.marathon => 'Eight more blocks',
+    LevelModifier.decoys => 'A hollow block lights up too: ignore it',
+    _ => m.text,
+  };
 
   @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>

@@ -25,6 +25,15 @@ class LaserMirrorsGame extends MiniGame {
   List<Sprite> get sprites => LaserSprites.all;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.negative,
+  ];
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       LaserMirrorsView(config: config, onFinish: onFinish);
 }

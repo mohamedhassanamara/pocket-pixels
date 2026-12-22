@@ -166,9 +166,10 @@ class _GoPainter extends CustomPainter {
     // Legend: TAP <good>   SKIP <bad> [<look-alike>]
     _fill.color = pc(P.ink);
     canvas.drawRect(const Rect.fromLTWH(4, 8, 172, 32), _fill);
-    tapLabel.paint(canvas, const Offset(10, 20));
-    atlas.draw(canvas, GoNoGoSprites.good, 38, 12, scale: 2);
-    skipLabel.paint(canvas, const Offset(78, 20));
+    final reverse = logic.level.reverse;
+    (reverse ? skipLabel : tapLabel).paint(canvas, Offset(reverse ? 6 : 10, 20));
+    atlas.draw(canvas, GoNoGoSprites.good, reverse ? 42 : 38, 12, scale: 2);
+    (reverse ? tapLabel : skipLabel).paint(canvas, Offset(reverse ? 82 : 78, 20));
     atlas.draw(canvas, GoNoGoSprites.urchin, 114, 12, scale: 2);
     if (logic.level.lookAlikeCount > 0) atlas.draw(canvas, GoNoGoSprites.lookAlike, 144, 12, scale: 2);
     // Faint slot dots.

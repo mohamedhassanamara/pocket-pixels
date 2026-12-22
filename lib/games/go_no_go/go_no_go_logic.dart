@@ -6,18 +6,23 @@ import 'package:pocket_pixels/games/game_contract.dart';
 enum StimKind { good, bad, lookAlike }
 
 class Stimulus {
-  const Stimulus(this.kind, this.slot);
+  const Stimulus(this.kind, this.slot, {this.reverse = false});
+
+  /// In a reversed level everything but the smiley is to be tapped.
+  final bool reverse;
 
   final StimKind kind;
 
   /// Index into the slot grid ([GoNoGoLayout]).
   final int slot;
 
-  bool get isGo => kind == StimKind.good;
+  bool get isGo => (kind == StimKind.good) != reverse;
 }
 
 class GoNoGoLevel {
-  const GoNoGoLevel({required this.window, required this.gap, required this.stimuli});
+  const GoNoGoLevel({required this.window, required this.gap, required this.stimuli, this.reverse = false});
+
+  final bool reverse;
 
   /// Seconds a stimulus stays up.
   final double window;
@@ -35,34 +40,44 @@ abstract final class GoNoGoGenerator {
   static double lookAlikeShareFor(int level) => level < 10 ? 0 : math.min(0.75, 0.3 + (level - 10) * 0.025);
 
   static GoNoGoLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 15 : config.levelIndex;
-    final d = config.isEndless ? 0.5 : config.difficulty;
+    final level = config.tier;
+    final d = config.difficulty;
+    final reverse = config.has(LevelModifier.reverse);
     final rng = SeededRng(config.seed);
-    final count = (16 + 10 * d).round();
+    final count = (16 + 10 * d).round() + (config.longer ? 10 : 0);
     final noGo = (count * (0.25 + 0.15 * d)).round();
+    // The smileys go first, then the others; reversed, the others are the many.
+    final smileys = reverse ? noGo : count - noGo;
+    final others = count - smileys;
     final kinds = <StimKind>[
-      for (var i = 0; i < count - noGo; i++) StimKind.good,
-      for (var i = 0; i < noGo; i++) StimKind.bad,
+      for (var i = 0; i < smileys; i++) StimKind.good,
+      for (var i = 0; i < others; i++) StimKind.bad,
     ];
-    final lookShare = lookAlikeShareFor(level);
-    var looks = (noGo * lookShare).round();
-    for (var i = count - noGo; i < count && looks > 0; i++, looks--) {
+    final lookShare = config.has(LevelModifier.decoys) ? 1.0 : lookAlikeShareFor(level);
+    var looks = (others * lookShare).round();
+    for (var i = smileys; i < count && looks > 0; i++, looks--) {
       kinds[i] = StimKind.lookAlike;
     }
     rng.shuffle(kinds);
     // Start with a go so the first round teaches the target.
-    final firstGo = kinds.indexOf(StimKind.good);
+    final firstGo = kinds.indexWhere((k) => (k == StimKind.good) != reverse);
+    final go = kinds[firstGo];
     kinds[firstGo] = kinds[0];
-    kinds[0] = StimKind.good;
+    kinds[0] = go;
     final stimuli = <Stimulus>[];
     var last = -1;
     for (final k in kinds) {
       var slot = rng.nextInt(GoNoGoLayout.slots);
       if (slot == last) slot = (slot + 1 + rng.nextInt(GoNoGoLayout.slots - 1)) % GoNoGoLayout.slots;
-      stimuli.add(Stimulus(k, slot));
+      stimuli.add(Stimulus(k, slot, reverse: reverse));
       last = slot;
     }
-    return GoNoGoLevel(window: 1.4 - 0.85 * d, gap: 0.55 - 0.25 * d, stimuli: stimuli);
+    return GoNoGoLevel(
+      window: math.max(0.5, 1.4 - 0.85 * d) * (config.has(LevelModifier.swift) ? 0.88 : 1),
+      gap: 0.55 - 0.25 * d,
+      stimuli: stimuli,
+      reverse: reverse,
+    );
   }
 }
 

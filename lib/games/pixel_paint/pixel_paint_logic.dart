@@ -1,4 +1,5 @@
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/pixel_paint/pixel_paint_generator.dart';
 import 'package:pocket_pixels/games/pixel_paint/pixel_paint_pictures.dart';
 
 class PaintLevel {
@@ -34,8 +35,8 @@ class PaintLevel {
 
 abstract final class PixelPaintGenerator {
   static PaintLevel generate(LevelConfig config) {
-    final i = config.isEndless ? 0 : config.levelIndex.clamp(0, kPaintPictures.length - 1);
-    return PaintLevel(kPaintPictures[i]);
+    if (config.mode != LevelMode.classic) return PaintLevel(PaintPictureGenerator.generate(config));
+    return PaintLevel(kPaintPictures[config.levelIndex.clamp(0, kPaintPictures.length - 1)]);
   }
 
   /// Calm game: finishing is always 3 stars.

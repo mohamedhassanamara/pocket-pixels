@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/pixel_paint/pixel_paint_painter.dart';
+import 'package:pocket_pixels/games/pixel_paint/pixel_paint_pictures.dart';
 import 'package:pocket_pixels/games/pixel_paint/pixel_paint_view.dart';
 
 class PixelPaintGame extends MiniGame {
@@ -39,6 +40,9 @@ class PixelPaintGame extends MiniGame {
   ];
   @override
   List<Sprite> get sprites => [...kDigitsDim, ...kDigitsBright];
+
+  @override
+  BonusWorld get bonusWorld => BonusWorld('Gallery', kPaintPictures.length);
 
   @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>

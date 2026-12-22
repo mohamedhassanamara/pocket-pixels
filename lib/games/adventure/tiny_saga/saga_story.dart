@@ -2,6 +2,7 @@ import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
+import 'package:pocket_pixels/games/adventure/tiny_saga/saga_extras.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_foes.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_sprites.dart';
 
@@ -106,6 +107,35 @@ final CampaignSpec sagaSpec = CampaignSpec(
         Line('', 'Now everything sings again. The kettles are a little loud, if anything.'),
         Line('', 'And in the second row, very softly, there is a new voice.'),
         Line('Tam', 'The bread is round again.'),
+      ],
+    ),
+  ],
+  trialGold: kSagaGold,
+  rooms: kSagaRooms,
+  masterEnding: [
+    Scene(
+      _places[5].plus([
+        ArtPiece(SagaSprites.hush, 124, 172, scale: 3, bob: 2),
+        const ArtPiece(SagaSprites.lark, 34, 172, scale: 3),
+        const ArtPiece(SagaSprites.tam, 74, 172, scale: 3),
+      ]),
+      const [
+        Line('Lark', 'You came all this way backwards just to hear us play again?'),
+        Line('The Hush', 'I was in the second row. One hears so little from there.'),
+        Line('Tam', 'So the whole quest was an ENCORE.'),
+      ],
+    ),
+    Scene(
+      _places[0].plus([
+        const ArtPiece(SagaSprites.olli, 34, 174, scale: 3, bob: 3),
+        ArtPiece(SagaSprites.hush, 90, 174, scale: 3, bob: 2),
+        const ArtPiece(SagaSprites.note, 128, 128, scale: 2, bob: 5),
+        const ArtPiece(SagaSprites.note, 150, 140, scale: 2, bob: 4),
+      ]),
+      const [
+        Line('Olli', 'First row from now on. And you bring the bread.'),
+        Line('The Hush', 'I made one. It is very quiet bread.'),
+        Line('', 'It was a little square. They ate all of it.'),
       ],
     ),
   ],

@@ -156,13 +156,18 @@ class SagaArtist extends StageArtist {
     _party(c, s);
     s.fx.paint(c);
     c.restore();
+    Mirror.whole(c, () => _over(c));
+  }
+
+  /// Everything that stands still on the screen and has to be read.
+  void _over(Canvas c) {
     _rect(c, 0, 0, 180, 13, 0, 0.75);
     hud.paint(c, sim);
     for (final (i, h) in sim.party.heroes.indexed) {
       _bar(c, 4.0 + i * 26, 4, 22, h.hp / h.maxHp, 8);
       _bar(c, 4.0 + i * 26, 8, 22, h.mp / h.maxMp, 11);
     }
-    if (map.key != null) {
+    if (sim.map.key != null) {
       SpriteAtlas.instance.draw(c, SagaSprites.key, 84, 4, paint: sim.key ? null : _ghost);
     }
     if (sim.talk.isNotEmpty) {
@@ -237,6 +242,14 @@ class SagaArtist extends StageArtist {
     }
     for (final t in map.chests) {
       _put(c, SagaSprites.chest, cx(t), by(t) - 1);
+    }
+    for (final (x, y) in sim.brambles) {
+      final (l, t) = (x * kSagaTile, y * kSagaTile);
+      _rect(c, l + 1, t + 8, 10, 2, 0, 0.4);
+      for (var i = 0; i < 4; i++) {
+        _rect(c, l + 1 + i * 3, t + 4 - i % 2 * 2, 1, 6 + i % 2 * 2, 5);
+        _rect(c, l + 2 + i * 2, t + 6 + i % 2 * 2, 2, 1, 15);
+      }
     }
     if (!sim.key && map.key != null) _put(c, SagaSprites.key, cx(map.key!), by(map.key!) - 3 - hop);
     if (sim.stage.isPost) return;
@@ -320,6 +333,11 @@ class SagaArtist extends StageArtist {
     final strike = b.strike;
     if (strike != null) _ring(c, b, strike, s);
     s.fx.paint(c);
+    Mirror.whole(c, () => _panels(c, b));
+  }
+
+  void _panels(Canvas c, SagaBattle b) {
+    final strike = b.strike;
     final boss = b.boss;
     if (boss != null) {
       _rect(c, 0, 0, 180, 32, 0, 0.7);
@@ -376,6 +394,13 @@ class SagaArtist extends StageArtist {
       scale: scale,
       paint: f.flash > 7 ? _flash : (f.gathered ? _angry : (f.up ? null : _ghost)),
     );
+    if (f.shell > 0) {
+      // A lid from both sides.
+      _rect(c, f.x - w / 2 - 5, y - 26, 3, 26, 3);
+      _rect(c, f.x + w / 2 + 2, y - 26, 3, 26, 3);
+      _rect(c, f.x - w / 2 - 5, y - 28, 9, 3, 4);
+      _rect(c, f.x + w / 2 - 4, y - 28, 9, 3, 4);
+    }
     if (f.soft > 0) _rect(c, f.x - 12, y + 9, 3, 3, 12);
     if (boss) return;
     _bar(c, f.x - 14, y + 5, 28, f.hp / f.maxHp, 8);
@@ -420,12 +445,12 @@ class SagaArtist extends StageArtist {
   }
 
   void _ring(Canvas c, SagaBattle b, Strike k, StageLook s) {
-    final left = (k.ring - k.timer).abs();
+    final left = k.seen;
     for (final t in k.targets) {
       if (!t.up) continue;
       final y = t.y - 12;
       _circle(c, t.x, y, 11, k.pressed != null ? 3 : 4, 28);
-      if (k.pressed != null && k.timing == Timing.none) continue;
+      if (left == null || (k.pressed != null && k.timing == Timing.none)) continue;
       final r = 11 + left * 0.75;
       final near = left <= 9;
       _circle(c, t.x, y, r, near ? 7 : (k.element == Element.none ? 4 : const [4, 5, 8, 11, 7][k.element.index]), 36);

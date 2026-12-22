@@ -7,10 +7,16 @@ import 'package:pocket_pixels/games/adventure/tiny_saga/saga_sim.dart';
 /// Plays Tiny Saga. Every [every]th ring is met, the others are missed; 1 is a
 /// master, 0 never presses.
 class SagaBot {
-  SagaBot(this.s, {this.every = 2, this.wait = 25});
+  SagaBot(this.s, {this.every = 2, this.wait = 25, this.perfect = false, this.sneaks = false});
 
   final SagaSim s;
   final int every;
+
+  /// Whether the rings are met to the step.
+  final bool perfect;
+
+  /// Walks around foes where there is room.
+  final bool sneaks;
 
   /// Steps to think about a menu.
   final int wait;
@@ -27,7 +33,7 @@ class SagaBot {
 
   /// Fights until the battle is over.
   void fight() {
-    while (s.battle != null && !s.won) {
+    while (s.battle != null && !s.won && !s.failed) {
       final b = s.battle!;
       final strike = b.strike;
       if (b.phase == BattlePhase.strike && strike != null) {
@@ -36,7 +42,7 @@ class SagaBot {
           _last = strike;
           _lastTimes = strike.times;
         }
-        final hit = every > 0 && _rings % every == 0 && strike.timer == strike.ring - 6;
+        final hit = every > 0 && _rings % every == 0 && strike.timer == strike.ring - (perfect ? 1 : 6);
         _step(StagePad(pressed: hit ? 1 : 0));
         continue;
       }
@@ -51,6 +57,8 @@ class SagaBot {
   void _choose(SagaBattle b) {
     final h = b.active!;
     final party = b.party;
+    // Keeps to the rule of a challenge room.
+    bool may(String what) => (s.counts[what] ?? 0) < (s.run.rule.most[what] ?? 1 << 30);
     bool target(int i) {
       if (b.phase != BattlePhase.choose) return true;
       b.menu!.items[i].pick();
@@ -58,7 +66,7 @@ class SagaBot {
     }
 
     bool item(Item i, List<HeroFighter> among, HeroFighter on) {
-      if (party.bag[i]! <= 0) return false;
+      if (party.bag[i]! <= 0 || !may('items')) return false;
       b.menu!.choose('ITEM');
       b.menu!.choose(i.title);
       return target(among.indexOf(on));
@@ -66,7 +74,7 @@ class SagaBot {
 
     bool skill(String name, [int? on]) {
       final k = h.state.skills.where((k) => k.name == name).firstOrNull;
-      if (k == null || h.state.mp < k.cost) return false;
+      if (k == null || h.state.mp < k.cost || !may('skills')) return false;
       b.menu!.choose('SKILL');
       b.menu!.choose(name);
       return on == null || target(on);
@@ -105,6 +113,7 @@ class SagaBot {
   bool walk((int, int) to, {bool beside = false}) {
     for (var n = 0; n < 60 * 600; n++) {
       if (s.won) return true;
+      if (s.failed) return false;
       if (s.battle != null) {
         fight();
         continue;
@@ -113,7 +122,18 @@ class SagaBot {
         _step(StagePad(pressed: s.frame % 40 == 0 ? 1 : 0));
         continue;
       }
-      final path = way(s.map, s.tile, to, beside: beside);
+      final around = {
+        ...s.brambles,
+        if (sneaks)
+          for (final b in s.bands)
+            if (!b.beaten && !b.guard)
+              for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -3; dx <= 3; dx++) (b.tile.$1 + dx, b.tile.$2 + dy),
+      };
+      final path =
+          way(s.map, s.tile, to, beside: beside, avoid: around) ??
+          way(s.map, s.tile, to, beside: beside, avoid: s.brambles) ??
+          way(s.map, s.tile, to, beside: beside);
       if (path == null) return false;
       if (path.isEmpty) return true;
       final (tx, ty) = path.first;
@@ -159,8 +179,12 @@ class SagaBot {
   }
 
   /// The whole stage. Says what went wrong, or null.
-  String? play({bool notes = true}) {
-    goShopping();
+  String? play({bool notes = true, bool shop = true, bool rest = true}) {
+    if (s.battle != null) {
+      fight();
+      return s.won ? null : 'lost the battle';
+    }
+    if (shop) goShopping();
     if (notes) {
       for (final n in s.map.secrets) {
         if (!walk(n)) return 'no way to the note at $n';
@@ -169,15 +193,21 @@ class SagaBot {
         if (!walk(c)) return 'no way to the chest at $c';
       }
     }
-    if (s.map.key != null && !walk(s.map.key!)) return 'no way to the key';
-    if (s.map.fires.isNotEmpty && !use(s.map.fires.last)) return 'no way to the fire';
+    if (s.map.key != null && !s.key && !walk(s.map.key!)) return 'no way to the key';
+    if (rest && s.map.fires.isNotEmpty && !use(s.map.fires.last)) return 'no way to the fire';
     final end = s.map.exit ?? s.map.boss!;
     if (!walk(end)) return 'no way out';
     return s.won ? null : 'does not end';
   }
 
   /// Tiles from [from] to [to]; gates count as open once there is the key.
-  static List<(int, int)>? way(SagaMap map, (int, int) from, (int, int) to, {bool beside = false}) {
+  static List<(int, int)>? way(
+    SagaMap map,
+    (int, int) from,
+    (int, int) to, {
+    bool beside = false,
+    Set<(int, int)> avoid = const {},
+  }) {
     bool done((int, int) p) => beside ? (p.$1 - to.$1).abs() + (p.$2 - to.$2).abs() == 1 : p == to;
     if (done(from)) return const [];
     final back = <(int, int), (int, int)>{from: from};
@@ -187,7 +217,8 @@ class SagaBot {
       for (final p in edge) {
         for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final q = (p.$1 + dx, p.$2 + dy);
-          if (back.containsKey(q) || (map.solid(q.$1, q.$2) && map.at(q.$1, q.$2) != 'D')) continue;
+          final shut = map.solid(q.$1, q.$2) && map.at(q.$1, q.$2) != 'D';
+          if (shut || back.containsKey(q) || (avoid.contains(q) && q != to)) continue;
           back[q] = p;
           if (done(q)) {
             final out = [q];

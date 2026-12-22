@@ -43,6 +43,22 @@ class BlockDropGame extends MiniGame {
   List<Sprite> get sprites => BlockSprites.all;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.upsideDown => 'Blocks fall upwards',
+    LevelModifier.swift => 'Blocks fall faster',
+    LevelModifier.marathon => 'A longer mission',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       BlockDropView(config: config, onFinish: onFinish);
 }

@@ -122,6 +122,7 @@ class _BlockDropViewState extends State<BlockDropView> {
   String _missionLabel(BlockMission m) => switch (m.kind) {
     MissionKind.lines => 'CLEAR ${m.target} LINES',
     MissionKind.survive => 'SURVIVE ${m.target}S',
+    MissionKind.dig => 'DIG OUT ${m.target} ROWS',
     MissionKind.endless => 'ENDLESS',
   };
 

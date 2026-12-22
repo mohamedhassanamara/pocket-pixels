@@ -8,6 +8,7 @@ import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/apply_result.dart';
+import 'package:pocket_pixels/progress/gauntlet_result.dart';
 import 'package:pocket_pixels/progress/models.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_repository.dart';
@@ -74,6 +75,37 @@ class ProgressController extends Notifier<PlayerProfile> {
     ),
   );
 
+  /// Keeps the best Endless run of a game: the rounds cleared.
+  void recordEndless(String gameId, int rounds) {
+    final old = state.peekGame(gameId)?.record(LevelMode.endless, 0);
+    if (rounds <= (old?.bestScore ?? 0)) return;
+    updateAndCheck((p) {
+      p.game(gameId).mode(LevelMode.endless)[0] = LevelRecord(
+        stars: 1,
+        bestScore: rounds,
+        plays: (old?.plays ?? 0) + 1,
+      );
+      p.maxCounter('endlessRounds', rounds);
+    });
+  }
+
+  /// Keeps a finished gauntlet. Returns whether it is the best of its week.
+  bool recordGauntlet(int week, int points, int stars) {
+    final best = points > (state.gauntlets[week]?.points ?? 0);
+    updateAndCheck((p) {
+      final g = p.gauntlets.putIfAbsent(week, GauntletResult.new)..runs += 1;
+      if (best) {
+        g
+          ..points = points
+          ..stars = stars;
+      }
+      p
+        ..addCounter('gauntlets', 1)
+        ..maxCounter('gauntletStars', stars);
+    });
+    return best;
+  }
+
   /// Called when the date may have rolled over (e.g. app resumed).
   void refreshDay() {
     if (state.missionDateKey != dateKey(_now)) _mutate((p) => ensureMissionsForToday(p, _now));
@@ -116,6 +148,8 @@ class ProgressController extends Notifier<PlayerProfile> {
           p.pet = id;
         case CosmeticKind.cartridge:
           p.cartridge = id;
+        case CosmeticKind.badge:
+          p.badge = p.badge == id ? '' : id;
       }
     });
   }

@@ -6,6 +6,7 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/depth/play_modes.dart';
+import 'package:pocket_pixels/games/depth/rank_medal.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/overlays.dart';
 import 'package:pocket_pixels/meta/missions.dart';
@@ -96,8 +97,12 @@ class _ResultsViewState extends State<ResultsView> {
         ? (r.cleared ? 'TABLE COMPLETE!' : 'NOT THIS TIME')
         : endless
         ? 'RUN OVER'
+        : r.cleared && widget.run != null
+        ? 'ROUND CLEAR!'
         : r.cleared
         ? 'LEVEL CLEAR!'
+        : widget.run != null
+        ? 'ROUND LOST'
         : 'TRY AGAIN';
     return ShellOverlay(
       child: Column(
@@ -123,7 +128,8 @@ class _ResultsViewState extends State<ResultsView> {
             _row('CHIPS', '${(r.stats['net'] ?? 0) > 0 ? '+' : ''}${r.stats['net'] ?? 0}'),
           ] else ...[
             _row('SCORE', '${r.score}'),
-            _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
+            if (widget.run == null)
+              _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
           ],
           _row('TIME', formatDuration(r.time)),
           if (rw.xp > 0) _row('XP', '+${rw.xp}', color: pc(P.green)),
@@ -131,6 +137,12 @@ class _ResultsViewState extends State<ResultsView> {
           for (final name in rw.unlocks) ...[
             const SizedBox(height: 8),
             PixelText('FOUND: ${name.toUpperCase()}', color: pc(P.lilac), align: TextAlign.center),
+          ],
+          if (rw.rank case final rank?) ...[
+            const SizedBox(height: 8),
+            Center(child: RankMedal(rank, cell: 3)),
+            const SizedBox(height: 4),
+            PixelText('${rank.label} RANK!', color: pc(rank.color), align: TextAlign.center),
           ],
           if (rw.leveledUp) ...[
             const SizedBox(height: 8),

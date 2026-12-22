@@ -119,7 +119,7 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   _Phase _afterNote() {
     final s = ref.read(progressProvider).settings;
-    if (_calm && s.moodCheckIn && _attempt == 0) return _Phase.mood;
+    if (_calm && widget.run == null && s.moodCheckIn && _attempt == 0) return _Phase.mood;
     return _Phase.playing;
   }
 

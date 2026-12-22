@@ -14,8 +14,10 @@ import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/achievements_screen.dart';
 import 'package:pocket_pixels/screens/adventure_screen.dart';
 import 'package:pocket_pixels/screens/category_screen.dart';
+import 'package:pocket_pixels/screens/gauntlet_screen.dart';
 import 'package:pocket_pixels/screens/home_screen.dart';
 import 'package:pocket_pixels/screens/level_select_screen.dart';
+import 'package:pocket_pixels/screens/run_screen.dart';
 import 'package:pocket_pixels/screens/settings_screen.dart';
 import 'package:pocket_pixels/screens/shop_screen.dart';
 import 'package:pocket_pixels/screens/splash_screen.dart';
@@ -90,6 +92,17 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
           dailyMix: s.uri.queryParameters['mix'] == '1',
         ),
       ),
+    ),
+    GoRoute(path: '/daily', pageBuilder: (c, s) => _page(c, s, const HomeScreen(daily: true))),
+    GoRoute(path: '/gauntlet', pageBuilder: (c, s) => _page(c, s, const GauntletScreen())),
+    GoRoute(
+      path: '/run/gauntlet/:week',
+      pageBuilder: (c, s) => _page(c, s, GauntletRunScreen(week: int.parse(s.pathParameters['week']!))),
+    ),
+    GoRoute(
+      path: '/run/endless/:id',
+      redirect: (c, s) => gameById(s.pathParameters['id']!)?.hasWorlds ?? false ? null : '/',
+      pageBuilder: (c, s) => _page(c, s, EndlessRunScreen(game: gameById(s.pathParameters['id']!)!)),
     ),
     GoRoute(path: '/trophies', pageBuilder: (c, s) => _page(c, s, const TrophyHallScreen())),
     GoRoute(path: '/stats', pageBuilder: (c, s) => _page(c, s, const StatsScreen())),

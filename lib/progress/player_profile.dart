@@ -1,5 +1,6 @@
 import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
+import 'package:pocket_pixels/progress/gauntlet_result.dart';
 import 'package:pocket_pixels/progress/models.dart';
 
 /// The whole saved state of a player. Versioned by [schemaVersion].
@@ -18,6 +19,8 @@ class PlayerProfile {
     this.hudFrame = 'classic',
     this.cartridge = 'cartridge_grey',
     this.pet = 'blob',
+    this.badge = '',
+    Map<int, GauntletResult>? gauntlets,
     List<MoodEntry>? moods,
     Map<String, num>? counters,
     List<int>? nbackTrend,
@@ -37,6 +40,7 @@ class PlayerProfile {
        counters = counters ?? {},
        nbackTrend = nbackTrend ?? [],
        campaigns = campaigns ?? {},
+       gauntlets = gauntlets ?? {},
        bankroll = bankroll ?? BankrollState();
 
   factory PlayerProfile.fromJson(Map<String, dynamic> j) => PlayerProfile(
@@ -60,6 +64,11 @@ class PlayerProfile {
     hudFrame: j['hudFrame'] as String? ?? 'classic',
     cartridge: j['cartridge'] as String? ?? 'cartridge_grey',
     pet: j['pet'] as String? ?? 'blob',
+    badge: j['badge'] as String? ?? '',
+    gauntlets: {
+      for (final MapEntry(:key, :value) in (j['gauntlets'] as Map<String, dynamic>? ?? {}).entries)
+        ?int.tryParse(key): GauntletResult.fromJson(value as Map<String, dynamic>),
+    },
     moods: [for (final m in j['moods'] as List<dynamic>? ?? <dynamic>[]) MoodEntry.fromJson(m as Map<String, dynamic>)],
     counters: (j['counters'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as num)),
     nbackTrend: [for (final v in j['nbackTrend'] as List<dynamic>? ?? <dynamic>[]) (v as num).toInt()],
@@ -90,6 +99,12 @@ class PlayerProfile {
   /// Look of the Adventure cartridges.
   String cartridge;
   String pet;
+
+  /// Worn badge of a game, `badge_<game id>`, or empty.
+  String badge;
+
+  /// Best run of every Weekly Gauntlet played, by ISO week.
+  final Map<int, GauntletResult> gauntlets;
   final List<MoodEntry> moods;
   final Map<String, num> counters;
   final List<int> nbackTrend; // accuracy % of recent N-Back runs
@@ -138,6 +153,8 @@ class PlayerProfile {
     'hudFrame': hudFrame,
     'cartridge': cartridge,
     'pet': pet,
+    'badge': badge,
+    'gauntlets': gauntlets.map((k, v) => MapEntry('$k', v.toJson())),
     'moods': [for (final m in moods) m.toJson()],
     'counters': counters,
     'nbackTrend': nbackTrend,

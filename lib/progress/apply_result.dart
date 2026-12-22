@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/missions.dart';
+import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/meta/streak.dart';
 import 'package:pocket_pixels/progress/apply_special.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -21,6 +23,9 @@ class Reward {
   int oldLevel = 1;
   int newLevel = 1;
   bool freezeUsed = false;
+
+  /// Set when the result earned a new rank in the game.
+  Mastery? rank;
 
   /// Names of cosmetics unlocked by this result.
   final List<String> unlocks = [];
@@ -104,6 +109,7 @@ Reward applyResult(
   final reward = Reward()..oldLevel = Xp.levelForXp(p.xp);
   ensureMissionsForToday(p, now);
   final g = p.game(gameId)..playTimeMs += result.time.inMilliseconds;
+  final oldRank = Mastery.forStars(g.totals.total);
 
   if (mode == LevelMode.gauntlet || mode == LevelMode.endless && levelIndex >= 0) {
     // The run keeps the score; a round only pays a little.
@@ -147,8 +153,17 @@ Reward applyResult(
     }
   }
 
-  if (mode == LevelMode.daily) _keepRecentDailies(g, now);
+  if (mode == LevelMode.daily) {
+    if (reward.firstClear) p.addCounter('dailiesDone', 1);
+    _keepRecentDailies(g, now);
+  }
   g.refreshTotals();
+  if (context.hasWorlds(gameId)) {
+    final rank = Mastery.forStars(g.totals.total);
+    if (rank.index > oldRank.index) reward.rank = rank;
+    final badge = Shop.badgeId(gameId);
+    if (rank != Mastery.none && p.owned.add(badge)) reward.unlocks.add(Shop.byId(badge)?.name ?? 'a badge');
+  }
 
   if (result.completed) reward.freezeUsed = StreakLogic.registerPlay(p.streak, now);
   aggregateStats(p, gameId, result.stats);

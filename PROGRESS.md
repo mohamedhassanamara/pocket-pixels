@@ -193,8 +193,8 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Quick Count (`d0b262b`)
   - [x] Odd One Out (`b7ff1a3`)
   - [x] Steady Path (`dcb53ad`)
-  - [ ] Breath Orb
-  - [ ] Sand Garden
+  - [x] Breath Orb (`d42d98f`)
+  - [x] Sand Garden (`d4464f0`)
   - [ ] Tidy Up
   - [ ] Pixel Paint
   - [x] Slide 15 (`29800a2`)
@@ -202,13 +202,13 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Pipe Flow (`22a99dc`)
   - [x] Laser Mirrors (`6ab9767`)
   - [x] Crate Push (`ba9269e`)
-  - [ ] Gem Swap
+  - [x] Gem Swap (`e0c0dca`)
   - [ ] Bubble Pop
   - [ ] Koi Pond
   - [ ] Lantern Drift
   - [ ] Rain Window
-  - [ ] Brick Bounce
-  - [ ] Block Drop
+  - [x] Brick Bounce (`05f9110`)
+  - [x] Block Drop (`a3262c8`)
 - [ ] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode
 - [ ] 5. Adventure: Master Quest, Time Trials, ghosts, Challenge Rooms, daily
 - [ ] 6. Casino tables raised to 15

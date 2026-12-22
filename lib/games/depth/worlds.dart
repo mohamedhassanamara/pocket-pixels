@@ -102,7 +102,9 @@ abstract final class WorldRules {
     return open ?? stars ?? kDepthLevels - 1;
   }
 
-  static bool endlessOpen(GameProgress g) => gateCleared(g, 2) || g.endlessBest > 0;
+  /// Endless follows on the Gate of World 3. [ownRun] is for the games that had
+  /// an endless level before there were Worlds: a run there keeps it open.
+  static bool endlessOpen(GameProgress g, {bool ownRun = false}) => gateCleared(g, 2) || ownRun && g.endlessBest > 0;
 
   static bool hardOpen(GameProgress g) => [for (var w = 0; w < kLevelWorlds; w++) w].every((w) => gateCleared(g, w));
 }

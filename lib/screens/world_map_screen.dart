@@ -6,13 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/adventure/shared/sprite_tools.dart';
 import 'package:pocket_pixels/games/depth/level_intro.dart';
 import 'package:pocket_pixels/games/depth/map_sprites.dart';
 import 'package:pocket_pixels/games/depth/modifier_sprites.dart';
 import 'package:pocket_pixels/games/depth/play_modes.dart';
+import 'package:pocket_pixels/games/depth/rank_medal.dart';
 import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/meta/runs.dart';
 import 'package:pocket_pixels/progress/models.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
@@ -149,7 +152,13 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                         mode: classic ? LevelMode.classic : _mode,
                       ),
                     ),
-                    _ModeRow(game: game, progress: g, hard: _hard, onHard: _toggleHard),
+                    _ModeRow(
+                      game: game,
+                      progress: g,
+                      today: dateKey(ref.read(clockProvider)()),
+                      hard: _hard,
+                      onHard: _toggleHard,
+                    ),
                     if (classic)
                       _WorldPath(
                         game: game,
@@ -282,30 +291,87 @@ class _WorldBanner extends StatelessWidget {
           const SizedBox(height: 8),
           PixelBar(value: cleared / count, color: pc(theme.accent), height: 9),
           if (hint != null) ...[const SizedBox(height: 8), PixelText(hint, size: 7, color: pc(P.grey))],
+          if (mode == LevelMode.normal) ...[const SizedBox(height: 10), _RankLine(stars: progress.totals.total)],
         ],
       ),
     );
   }
 }
 
+/// The rank in this game and the stars wanted for the next one.
+class _RankLine extends StatelessWidget {
+  const _RankLine({required this.stars});
+
+  final int stars;
+
+  @override
+  Widget build(BuildContext context) {
+    final rank = Mastery.forStars(stars);
+    final next = rank.next;
+    return Row(
+      children: [
+        RankMedal(rank),
+        const SizedBox(width: 8),
+        Expanded(
+          child: PixelText(
+            next == null ? rank.label : '${rank == Mastery.none ? 'NO RANK' : rank.label}, NEXT ${next.label}',
+            size: 7,
+            color: pc(rank == Mastery.none ? P.grey : rank.color),
+            maxLines: 1,
+          ),
+        ),
+        PixelText(next == null ? '$stars' : '$stars/${next.stars}', size: 7),
+      ],
+    );
+  }
+}
+
 /// Other ways to play the game.
 class _ModeRow extends StatelessWidget {
-  const _ModeRow({required this.game, required this.progress, required this.hard, required this.onHard});
+  const _ModeRow({
+    required this.game,
+    required this.progress,
+    required this.today,
+    required this.hard,
+    required this.onHard,
+  });
 
   final MiniGame game;
   final GameProgress progress;
+  final int today;
   final bool hard;
   final VoidCallback onHard;
 
   @override
   Widget build(BuildContext context) {
     final calm = game.category == GameCategory.calm;
+    final own = hasOwnEndless(game);
+    final endless = WorldRules.endlessOpen(progress, ownRun: own);
+    final best = own ? progress.endlessBest : progress.record(LevelMode.endless, 0)?.bestScore ?? 0;
+    final done = progress.record(LevelMode.daily, today)?.cleared ?? false;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
+          PixelButton(
+            label: 'DAILY',
+            icon: done ? Sprites.check : Sprites.calendar,
+            color: pc(P.slate),
+            onPressed: () => context.push(playPath(game.id, today, mode: LevelMode.daily)),
+          ),
+          PixelButton(
+            label: !endless
+                ? 'ENDLESS'
+                : best > 0
+                ? 'ENDLESS $best'
+                : 'ENDLESS!',
+            icon: endless ? Sprites.infinity : Sprites.lock,
+            color: pc(P.blue),
+            semanticLabel: endless ? 'Endless, best run $best' : 'Endless, opens with the Gate of World 3',
+            onPressed: !endless ? null : () => context.push(own ? '/play/${game.id}/-1' : '/run/endless/${game.id}'),
+          ),
           if (calm && game.hasEndlessMode)
             PixelButton(
               label: 'ZEN',

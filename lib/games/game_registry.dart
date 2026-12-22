@@ -5,6 +5,7 @@ import 'package:pocket_pixels/games/adventure/pixel_quest/pixel_quest_game.dart'
 import 'package:pocket_pixels/games/adventure/pixel_rally/pixel_rally_game.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_step_game.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_courier_game.dart';
+import 'package:pocket_pixels/games/adventure/tiny_saga/tiny_saga_game.dart';
 import 'package:pocket_pixels/games/arrow_flanker/arrow_flanker_game.dart';
 import 'package:pocket_pixels/games/block_drop/block_drop_game.dart';
 import 'package:pocket_pixels/games/breath_orb/breath_orb_game.dart';
@@ -88,6 +89,7 @@ const List<MiniGame> gameRegistry = [
   MineRunnerGame(),
   PixelRallyGame(),
   ShadowStepGame(),
+  TinySagaGame(),
   PixelSlotsGame(),
   MegaReelsGame(),
   PixelDerbyGame(),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/game_loop.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 enum _Part { before, play, ending, credits }
 
@@ -179,16 +181,27 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
   double _left = 0;
   int _freeze = 0;
   double _overIn = -1;
+  StreamSubscription<AccelerometerEvent>? _tilt;
 
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_key);
     startLoop();
+    if (pad.geometry.layout.kind == PadKind.wheel && ref.read(progressProvider).settings.tilt) {
+      _tilt = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen(
+        // About 25 degrees is full lock; a little around the middle is ignored.
+        (e) => pad.tilt = e.x.abs() < 0.35 ? 0 : (-e.x / 4.2).clamp(-1, 1),
+        // No sensor: the wheel on the screen still works.
+        onError: (Object _) => pad.tilt = 0,
+        cancelOnError: true,
+      );
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_tilt?.cancel());
     HardwareKeyboard.instance.removeHandler(_key);
     _artist.dispose();
     _padPainter.dispose();

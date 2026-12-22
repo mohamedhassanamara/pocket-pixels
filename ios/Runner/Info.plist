@@ -64,5 +64,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 	</array>
+	<key>NSMotionUsageDescription</key>
+	<string>Tilt the phone to steer in Pixel Rally, if you turn that on.</string>
 </dict>
 </plist>

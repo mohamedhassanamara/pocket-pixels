@@ -80,7 +80,7 @@ void checkCampaignData(CampaignGame game) {
         sim.advance(StagePad.none);
         sim.cues.clear();
       }
-      expect(sim.maxHearts, greaterThan(0));
+      expect(sim.hearts, lessThanOrEqualTo(sim.maxHearts), reason: s.label);
       expect(sim.progress.isFinite, isTrue, reason: s.label);
     }
   });

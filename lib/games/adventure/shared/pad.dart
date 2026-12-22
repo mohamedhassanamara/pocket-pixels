@@ -83,6 +83,9 @@ class PadInput {
   final Map<int, int> _fingers = {}; // pointer -> button, -1 pad, -2 area
   Offset? _stick;
   int _keys = 0;
+
+  /// Steering by the tilt of the device, when that is chosen.
+  double tilt = 0;
   int _keyDirs = 0;
   int _latched = 0;
   Offset _drag = Offset.zero;
@@ -207,6 +210,7 @@ class PadInput {
         }
       }
     }
+    if (s == null && geometry.layout.kind == PadKind.wheel) x = tilt;
     if (_keyDirs != 0) {
       x = ((_keyDirs >> 1 & 1) - (_keyDirs >> 3 & 1)).toDouble();
       y = ((_keyDirs >> 2 & 1) - (_keyDirs & 1)).toDouble();
@@ -295,8 +299,12 @@ class PadPainter {
       case PadKind.wheel:
         box(Rect.fromCenter(center: c, width: r * 2, height: r * 0.9));
         box(
-          Rect.fromCenter(center: c + Offset(s.dx.clamp(-r, r) * 0.8, 0), width: 14, height: r),
-          lit: s.dx != 0,
+          Rect.fromCenter(
+            center: c + Offset((s == Offset.zero ? input.tilt * r : s.dx.clamp(-r, r)) * 0.8, 0),
+            width: 14,
+            height: r,
+          ),
+          lit: s.dx != 0 || input.tilt != 0,
         );
         arrow(c - Offset(r - 7, 0), 3);
         arrow(c + Offset(r - 7, 0), 1);

@@ -77,6 +77,7 @@ class Settings {
     this.padSize = 1,
     this.padLift = 0,
     this.padSwap = false,
+    this.tilt = false,
   });
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
@@ -92,6 +93,7 @@ class Settings {
     padSize: ((j['padSize'] as num?)?.toInt() ?? 1).clamp(0, 2),
     padLift: ((j['padLift'] as num?)?.toInt() ?? 0).clamp(0, 2),
     padSwap: j['padSwap'] as bool? ?? false,
+    tilt: j['tilt'] as bool? ?? false,
   );
 
   bool music;
@@ -110,6 +112,9 @@ class Settings {
   int padLift;
   bool padSwap;
 
+  /// Steering wheels follow the tilt of the device.
+  bool tilt;
+
   Map<String, dynamic> toJson() => {
     'music': music,
     'sfx': sfx,
@@ -123,6 +128,7 @@ class Settings {
     'padSize': padSize,
     'padLift': padLift,
     'padSwap': padSwap,
+    'tilt': tilt,
   };
 }
 

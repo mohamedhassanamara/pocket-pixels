@@ -45,6 +45,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => ctrl.updateSettings((x) => x.padLift = (x.padLift + 1) % 3),
           ),
           toggle('SWAP SIDES', 'Buttons left, directions right', s.padSwap, (x, v) => x.padSwap = v),
+          toggle('TILT TO STEER', 'Turn the phone instead of the wheel', s.tilt, (x, v) => x.tilt = v),
           const SectionTitle('CASINO'),
           toggle(
             'HIDE CASINO CATEGORY',

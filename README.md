@@ -1,7 +1,7 @@
 # Pocket Pixels
 
 Forty-eight small retro pixel-art games for phones, eight in each of six categories, fully
-offline. Levels take under 5 minutes (most take 1–3).
+offline. Levels take under 5 minutes (most take 1–3), and there are enough of them for months.
 
 | Category | Goal | Games |
 |---|---|---|
@@ -11,6 +11,16 @@ offline. Levels take under 5 minutes (most take 1–3).
 | **Play** | Have fun | Slide 15, Light Flip, Crate Push, Brick Bounce, Block Drop, Pipe Flow, Gem Swap, Laser Mirrors |
 | **Adventure** | Quests and heroes | Pixel Quest, Hollow Blade, Star Courier, Knight Brawl, Mine Runner, Pixel Rally, Shadow Step, Tiny Saga |
 | **Casino** | Play chips only | Pixel Slots, Mega Reels, Pixel Derby, Lucky Wheel, Plinko Drop, Scratch & Win, Dice Duel, Matchday |
+
+**Calm, Focus, Memory, Play:** 200 levels per game in ten Worlds of 20, each ending in a Gate; Hard Mode for every
+finished World; modifiers from World 4 on; an Endless Run; a Daily Challenge; mastery ranks from Bronze to
+Diamond. The Weekly Gauntlet chains five games.
+
+**Adventure:** 30 hand-made stages with a story, then a remixed Master Quest, Time Trials with a best-time board, 20
+Challenge Rooms per game and one stage of the day. Pixel Quest, Pixel Rally and Mine Runner race you against
+the ghost of your best run.
+
+**Casino:** 15 tables per game and nothing beyond that.
 
 There are no ads, accounts, backend, analytics or network calls. Progress lives
 on the device in `shared_preferences`.
@@ -48,14 +58,18 @@ lib/
   core/audio/      Synth (square/triangle/noise/sine → WAV bytes), SFX recipes, AudioService
   core/haptics/    HapticsService (respects settings)
   core/rng/        SeededRng for deterministic level generation
+  core/difficulty.dart  the sawtooth over 200 levels
   progress/        PlayerProfile + models (versioned JSON), migration, repository,
                    XP math, applyResult (rewards), ProgressController (Riverpod)
   casino/          bankroll rules and service, table goals, CasinoGame + shared table UI, odds
-  meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, daily mix
+  meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, daily mix,
+                   Endless Run and Weekly Gauntlet rules
   games/           game_contract.dart, game_registry.dart, shared/ (GameShell, HUD,
                    pause/tutorial/mood overlays, results, GameLoopState), one folder per game
+                   games/depth/ has Worlds, modifiers, mastery ranks and play modes
                    games/adventure/ holds the eight campaigns and their shared layer
   screens/         splash, home, category, level select, stats, shop, achievements, trophy hall, settings,
+                   daily tab, gauntlet, runs, challenge rooms,
                    sprite gallery (debug)
 ```
 
@@ -74,6 +88,13 @@ lib/
   arcade games use Flame. All of them go through the same `MiniGame` contract,
   and `GameShell` wraps every one of them with the HUD, pause menu, tutorial
   and results screen.
+
+## Levels
+
+No level is stored. `LevelConfig` carries a seed, a difficulty and modifiers; each game's generator turns them into a
+level that is valid by construction or checked by a solver. Every way to play uses the same generator with other
+seeds. The tests make all 200 normal and 50 Hard levels of every game and check that they are valid, all different and
+follow the difficulty curve. See [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md).
 
 ## Adventure
 

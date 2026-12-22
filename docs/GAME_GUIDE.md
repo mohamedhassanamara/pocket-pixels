@@ -25,9 +25,10 @@ Register with one import + one line in `lib/games/game_registry.dart`.
   exactly **180×320 logical pixels** (`kGameSize`) by `PixelViewport`, which
   scales it by an integer factor. One logical unit = one art pixel. Pointer
   positions you receive are already in logical units. Draw at integer coords.
-- `LevelConfig`: `levelIndex` (0..29, or −1 = endless), `seed`, `difficulty`
-  (0..1), helpers `lerp(a,b)` / `lerpInt(a,b)`. Use `SeededRng(config.seed)` for
-  all randomness in generation so levels are deterministic.
+- `LevelConfig`: `seed`, `difficulty` (0..1 in the 200 levels, up to 1.25 in Hard and Endless),
+  `tier` (difficulty × 29), helpers `lerp(a,b)` / `lerpInt(a,b)`, `modifiers`. Use
+  `SeededRng(config.seed)` for all randomness in generation so levels are deterministic.
+  Generate from the difficulty and the modifiers, never from `levelIndex`. See "Depth" below.
 - Call `onFinish(LevelResult(...))` **exactly once** with `completed`, `stars`
   (0..3; clearing needs ≥1), `score`, `time: scope.elapsed`, and `stats`.
   Star helpers: `starsLowerBetter`, `starsHigherBetter` in `game_contract.dart`.
@@ -36,6 +37,21 @@ Register with one import + one line in `lib/games/game_registry.dart`.
   `lines` (Block Drop), `bricks` (Brick Bounce), `nbackPerfect3` (1 when a
   3-back level is perfect), `accuracy` (0..100 for N-Back trend). Other keys
   are fine and ignored by meta systems.
+
+## Depth: 200 levels, runs and modifiers
+
+A game in Calm, Focus, Memory or Play gets all of this from its generator alone:
+
+- 200 levels in ten Worlds. `difficultyFor(levelIndex)` in `core/difficulty.dart` sets the sawtooth: breathers
+  at 5 and 15, a spike at 10, the Gate at 20. Unlocking is in `games/depth/worlds.dart`.
+- Hard Mode, Daily Challenge, Endless Run and Weekly Gauntlet play the same generator with other seeds and
+  difficulties (`LevelMode`, `meta/runs.dart`). Results are kept under a `LevelKey` such as `n12` or `d20261222`.
+- Modifiers (`games/depth/level_modifier.dart`). List the ones that suit the game in `MiniGame.modifiers`.
+  The shell applies view and result modifiers. The game itself must read the rule modifiers it lists
+  (`config.has(LevelModifier.swift)` and so on).
+- Text the player has to read must stay legible under every modifier the game lists.
+
+Never store levels. A level must be valid by construction or checked in the generator, within 50 ms.
 
 ## Services: `GameScope.of(context)`
 
@@ -86,7 +102,9 @@ Phones usually render at about 2 dp per art pixel, so the 44 dp minimum is
 
 ## Tests (`test/games/<game_id>_test.dart`)
 
-- Generator test over **all 30 levels** asserting solvability/validity and that
+- `test/depth/<game_id>_depth_test.dart`: 200 normal and 50 Hard levels with `depth_check.dart`: valid, all
+  different, quick to make, difficulty follows the sawtooth.
+- Generator test asserting solvability/validity and that
   difficulty rises; determinism per seed; rules; stars.
 - Widget test: `await pumpGame(tester, const XxxGame())` from
   `test/helpers/game_harness.dart`, pump ~30 frames, tap, assert
@@ -134,9 +152,25 @@ what the test bot needs, 20 to 300 seconds.
 - Two to four lines before the fight, 96 characters each at most. Defeat is a cartoon "poof".
 - Never loop over a list of the sim while something inside may clear it (being hurt does): use `.toList()`.
 
+## Master Quest, trials, rooms and ghosts
+
+All of it is made from the 30 hand-made stages; the stages themselves are never edited for it.
+
+- **Master Quest** opens after the ending. A `StageRun` with `master: true` makes the sim use its enemy upgrade
+  table, extra hazards, and bosses with one more attack and faster tells. `Mirror` flips the *picture and the
+  pad*, never the sim, so whatever can be reached in a stage can be reached in its mirror. Text and HUD go
+  through `Mirror.upright`.
+- **Time Trials**: `CampaignSpec.trialGold` holds a gold time per stage, taken from the test bot or route.
+  Silver is 1.25 times that, bronze 1.6 times, unless `trialSpread` says otherwise.
+- **Challenge Rooms**: twenty `ChallengeRoom`s per game, a stage plus a `StageRule` (most hits, a time, banned
+  buttons, counters in `StageSim.counts`). Every room must be passed by a bot in the tests.
+- **Ghosts**: a game that overrides `StageSim.ghostPose` records its best run as a `GhostTape`.
+- **Daily stage**: `AdventureDaily.of` picks one unlocked stage and a rule per date.
+
 ## Tests
 
-`test/helpers/campaign_harness.dart` has the checks every campaign must pass: `checkCampaignData`,
+`checkCampaignExtras` checks the points above for a game: data, all Master stages, all rooms.
+`test/helpers/campaign_harness.dart` also has the checks every campaign must pass: `checkCampaignData`,
 `checkCampaignOnScreen` (first, middle, last and post-game stages, ending, THE END) and
 `checkCampaignDrawing`. Add the stage and boss tests of the game itself.
 

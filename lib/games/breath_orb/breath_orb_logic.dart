@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pocket_pixels/games/game_contract.dart';
 
 enum BreathPhase {
@@ -34,7 +36,44 @@ class BreathPattern {
   ]);
   static const coherent = BreathPattern('EVEN 5-5', [(BreathPhase.inhale, 5), (BreathPhase.exhale, 5)]);
 
+  /// A pattern of its own, named after its seconds.
+  factory BreathPattern.of(int inhale, int hold, int exhale, int rest) {
+    for (final known in all) {
+      if (known._is(inhale, hold, exhale, rest)) return known;
+    }
+    return BreathPattern([inhale, if (hold + rest > 0) hold, exhale, if (rest > 0) rest].join('-'), [
+      (BreathPhase.inhale, inhale),
+      if (hold > 0) (BreathPhase.hold, hold),
+      (BreathPhase.exhale, exhale),
+      if (rest > 0) (BreathPhase.rest, rest),
+    ]);
+  }
+
+  int _seconds(BreathPhase phase) => steps.where((s) => s.$1 == phase).fold(0, (a, s) => a + s.$2);
+
+  bool _is(int inhale, int hold, int exhale, int rest) =>
+      _seconds(BreathPhase.inhale) == inhale &&
+      _seconds(BreathPhase.hold) == hold &&
+      _seconds(BreathPhase.exhale) == exhale &&
+      _seconds(BreathPhase.rest) == rest;
+
   static const List<BreathPattern> all = [box, coherent, relax];
+
+  /// Every comfortable rhythm: breathing out takes as long as breathing in or
+  /// up to twice as long, pauses are never longer than the breath around them.
+  static final List<BreathPattern> gentle = [..._rhythms(8, 20), relax];
+
+  /// Slower ones for Hard Mode.
+  static final List<BreathPattern> deep = _rhythms(21, 25);
+
+  static List<BreathPattern> _rhythms(int from, int to) => [
+    for (var inhale = 3; inhale <= 6; inhale++)
+      for (var exhale = inhale; exhale <= inhale * 2; exhale++)
+        for (var hold = 0; hold <= inhale; hold++)
+          for (var rest = 0; rest <= math.min(inhale, 4); rest++)
+            if (inhale + exhale + hold + rest case final all when all >= from && all <= to)
+              BreathPattern.of(inhale, hold, exhale, rest),
+  ];
 }
 
 class BreathMission {
@@ -50,16 +89,28 @@ abstract final class BreathOrbGenerator {
   /// Seconds of "get ready" before the first inhale.
   static const leadIn = 3.0;
 
-  /// Patterns rotate box → coherent → 4-7-8; cycles rise gently per pattern.
+  /// The first World goes through the three classics, later ones pick any
+  /// [BreathPattern.gentle] rhythm; every Gate returns to a classic.
+  /// The session grows from about 45 seconds to three and a half minutes.
   static BreathMission generate(LevelConfig config) {
-    final i = config.isEndless ? 0 : config.levelIndex;
-    final pattern = BreathPattern.all[i % 3];
-    final c = switch (i % 3) {
-      0 => config.lerpInt(3, 10),
-      1 => config.lerpInt(4, 14),
-      _ => config.lerpInt(2, 6),
-    };
-    return BreathMission(pattern, c);
+    final i = config.levelIndex;
+    final classic = config.isEndless || (config.mode == LevelMode.normal && (i < 3 || i % 20 == 19));
+    final pattern = classic ? BreathPattern.all[config.isEndless ? 0 : i % 3] : _ownRhythm(config);
+    final seconds = config.lerp(45, 200).clamp(40, 225);
+    return BreathMission(pattern, math.max(2, (seconds / pattern.cycleSeconds).round()));
+  }
+
+  /// Walks through all rhythms before one comes back.
+  static BreathPattern _ownRhythm(LevelConfig config) {
+    final all = [
+      for (final p in BreathPattern.gentle)
+        if (!BreathPattern.all.contains(p)) p,
+    ];
+    if (config.mode == LevelMode.hard) {
+      return BreathPattern.deep[config.levelIndex * 61 % BreathPattern.deep.length];
+    }
+    if (config.mode != LevelMode.normal) return all[config.seed % all.length];
+    return all[config.levelIndex * 61 % all.length];
   }
 
   /// Breathing is never graded: finishing is always 3 stars.

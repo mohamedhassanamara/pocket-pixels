@@ -8,3 +8,12 @@ Animals come in look-alike pairs (rabbit and mouse, cat and bear, duck and chick
 turtle); the target's look-alike joins from level 9.
 
 **Stars:** a right answer counts 1, one off counts a half: 95% = 3, 75% = 2, 50% = 1.
+
+**Difficulty mapping:** the numbers above follow the difficulty (`tier` = difficulty × 29 for the
+rounds and look-alikes); Hard Mode and Endless reach 28 animals and a 0.95 s flash.
+
+**Valid by construction:** the answer is counted from the placed animals and is always one of the
+four numbers.
+
+**Modifiers:** swift (shorter flash), decoys (70% look-alikes), marathon (two more crowds), sharp,
+fog.

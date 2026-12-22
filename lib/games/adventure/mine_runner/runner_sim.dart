@@ -4,9 +4,12 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_boss.dart';
+import 'package:pocket_pixels/games/adventure/mine_runner/runner_extras.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_hero.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_map.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_tracks.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 class RunnerSim extends StageSim {
@@ -20,10 +23,69 @@ class RunnerSim extends StageSim {
       map = RunnerMap()..flat(6);
       _grow();
     } else {
-      map = RunnerMap.of(RunnerTracks.routes[stage.index]);
+      map = mapFor(run);
     }
     hero = RunnerHero(map);
     _hearts = maxHearts;
+    if (run.from > 0 && run.from <= map.checks.length) {
+      _nextCheck = run.from;
+      _checkX = map.checks[run.from - 1] * kMine;
+      hero.x = _checkX;
+    }
+  }
+
+  /// The same moment once more. The bot of the tests looks ahead with it.
+  RunnerSim.copy(RunnerSim o) : super(o.run) {
+    endless = o.endless;
+    world = o.world;
+    chase = o.chase;
+    outfit = o.outfit;
+    cart = o.cart;
+    map = RunnerMap.copy(o.map);
+    hero = RunnerHero(map)..copyFrom(o.hero);
+    _hearts = o._hearts;
+    gems = o.gems;
+    jumps = o.jumps;
+    slides = o.slides;
+    swings = o.swings;
+    stomps = o.stomps;
+    dash = o.dash;
+    safeSteps = o.safeSteps;
+    walked = o.walked;
+    _checkX = o._checkX;
+    _nextCheck = o._nextCheck;
+    _unhurt = o._unhurt;
+    balloon = o.balloon;
+    _drag = o._drag;
+    _lastY = o._lastY;
+    _touch = o._touch;
+    _low = o._low;
+    _decided = o._decided;
+    lead = o.lead;
+    frame = o.frame;
+    secrets = o.secrets;
+    hits = o.hits;
+    falls = o.falls;
+    score = o.score;
+    won = o.won;
+    failed = o.failed;
+    ruleBroken = o.ruleBroken;
+    if (o.fight != null) fight = RunnerBoss.copy(this, o.fight!);
+  }
+
+  /// The tunnel of a run: in the Master Quest with more in the way, in a room
+  /// perhaps only a few pieces of it.
+  static RunnerMap mapFor(StageRun run) {
+    var route = RunnerTracks.routes[run.stage.index];
+    final take = run.options['take']?.toInt();
+    if (take != null) {
+      final skip = run.options['skip']?.toInt() ?? 0;
+      route = route.replaceAll('|', '');
+      route = route.substring(skip, math.min(route.length, skip + take));
+    }
+    final map = RunnerMap.of(route);
+    if (run.master) addMasterDangers(map, run.stage);
+    return map;
   }
 
   late final bool endless;
@@ -38,6 +100,18 @@ class RunnerSim extends StageSim {
   late final SeededRng rng = SeededRng(stage.index * 811 + 17);
   late int _hearts;
   int gems = 0;
+
+  /// For the rules of challenge rooms.
+  int jumps = 0;
+  int slides = 0;
+  int swings = 0;
+  int stomps = 0;
+
+  /// Against the clock, gems make her faster and a bump takes it all away.
+  /// 0 is the speed of the campaign, 1 the most.
+  double dash = 0;
+  late final bool dashes = run.kind == PlayKind.trial || run.options.containsKey('dash');
+  late final double _haste = (run.options['speed'] ?? 1).toDouble();
   int safeSteps = 0;
   int walked = 0;
   double _checkX = 30;
@@ -57,7 +131,12 @@ class RunnerSim extends StageSim {
   double lead = 1;
 
   static double speedOf(int world, {bool chase = false}) => (90.0 + world * 4) * (chase ? 1.06 : 1);
-  double get speed => endless ? 90 + math.min(46, hero.x / 700) : speedOf(world, chase: chase && !stage.isBoss);
+  double get speed => endless ? 90 + math.min(46, hero.x / 700) : _ownSpeed;
+
+  double get _ownSpeed {
+    final usual = speedOf(world, chase: chase && !stage.isBoss) * _haste;
+    return dashes && fight == null ? usual * (1 + dash * kDash) : usual;
+  }
 
   /// Where the runner stands on screen.
   static const double heroScreen = 46;
@@ -68,11 +147,35 @@ class RunnerSim extends StageSim {
   @override
   int get hearts => _hearts;
   @override
-  int get maxHearts => 4;
+  late final int maxHearts = run.options['hearts']?.toInt() ?? 4;
   @override
   (String, double)? get boss => fight?.bar;
   @override
   double get progress => endless ? (metres / 2000).clamp(0, 1) : (hero.x / map.width).clamp(0, 1);
+
+  @override
+  Map<String, int> get counts => {
+    'gems': gems,
+    'jumps': jumps,
+    'slides': slides,
+    'swings': swings,
+    'stomps': stomps,
+    'fossils': [for (var i = 0; i < 3; i++) secrets >> i & 1].fold(0, (a, b) => a + b),
+  };
+
+  /// 0 cart, 1 on the rope, 2 slide, 3 in the air, 4 running.
+  int get heroPose => hero.onRail
+      ? 0
+      : hero.ring != null
+      ? 1
+      : hero.slide > 0 && hero.grounded
+      ? 2
+      : !hero.grounded
+      ? 3
+      : 4;
+
+  @override
+  GhostPose get ghostPose => (x: hero.x, y: hero.y, pose: heroPose);
 
   /// Fossils the runner touches now, one bit each.
   static int fossilsAt(RunnerMap map, RunnerHero h) {
@@ -113,14 +216,22 @@ class RunnerSim extends StageSim {
       puff(hero.x, hero.y - 20, 5, sfx: Sfx.chime3);
     }
     walked++;
+    if (dashes) {
+      if (frame == 1) say(hero.x + 66, kFloorY - 78, 'GEMS = SPEED', color: 11);
+      dash = math.max(0, dash - kDashFades);
+    }
     final t = _advance(_read(pad));
+    if (t.jumped) jumps++;
+    if (t.slid) slides++;
+    if (t.hooked) swings++;
     if (t.jumped) cue(hero.onRail ? Sfx.tick : Sfx.whoosh);
     if (t.slid) cue(Sfx.tick);
     if (t.landed) puff(hero.x, hero.y, 14, count: 3);
     if (t.hooked) cue(Sfx.select, haptic: Haptic.light);
     if (t.stomped) {
       final (c, r) = t.creature!;
-      map.columns[c][r] = '.';
+      map.set(c, r, '.');
+      stomps++;
       score += 30;
       gems += 3;
       puff(hero.x, hero.y, 7, count: 12, sfx: Sfx.pop, freeze: 3);
@@ -193,6 +304,10 @@ class RunnerSim extends StageSim {
       _low = false;
       _decided = false;
     }
+    // A sleeping button does not wake up for a finger either.
+    final banned = run.rule.banned;
+    if (banned & 1 != 0) up = false;
+    if (banned & 2 != 0) down = false;
     return RunnerInput(
       jump: up,
       hold: pad.a || pad.y < 0 || (pad.touching && !_low),
@@ -222,13 +337,13 @@ class RunnerSim extends StageSim {
     for (var x = c - 1; x <= c + 1; x++) {
       if (x < 0 || x >= map.length) continue;
       final onRail = map.rail[x];
-      final col = map.columns[x];
-      for (var r = 0; r < col.length; r++) {
-        if (col[r] != '*') continue;
+      for (var r = 0; r < map.columns[x].length; r++) {
+        if (map.columns[x][r] != '*') continue;
         final cy = onRail ? kRailY[r] - 8 : (r + 0.5) * kMine;
         if ((hero.y - hero.height / 2 - cy).abs() > hero.height / 2 + 7) continue;
-        col[r] = onRail ? '-' : '.';
+        map.set(x, r, onRail ? '-' : '.');
         gems++;
+        dash = math.min(1, dash + kDashGem);
         if (!endless) score += 10;
         puff((x + 0.5) * kMine, cy, 11, count: 4, sfx: gems.isEven ? Sfx.chime2 : Sfx.chime3);
       }
@@ -244,6 +359,7 @@ class RunnerSim extends StageSim {
   void hurt() {
     if (safeSteps > 0 || won) return;
     hits++;
+    dash = 0;
     _hearts--;
     _unhurt = 0;
     safeSteps = 90;

@@ -8,6 +8,7 @@ import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import 'mine_runner_bot.dart';
 
 const _game = MineRunnerGame();
 
@@ -37,52 +38,6 @@ void _run(RunnerSim s, int steps, [StagePad pad = StagePad.none]) {
 const _jump = StagePad(held: 1, pressed: 1);
 const _holdJump = StagePad(held: 1);
 const _slide = StagePad(held: 2, pressed: 2);
-const _holdSlide = StagePad(held: 2);
-
-/// Looks at what comes and jumps or slides in time, as a person would.
-class _Player {
-  int _hold = 0;
-  int _low = 0;
-
-  StagePad next(RunnerSim s) {
-    final b = s.fight!;
-    if (_hold > 0) {
-      _hold--;
-      return _holdJump;
-    }
-    if (_low > 0) {
-      _low--;
-      return _holdSlide;
-    }
-    for (final h in b.hazards) {
-      final left = (h.x - h.wide - RunnerSim.heroScreen - 8) / -h.vx * 60;
-      if (left < -20 || left > 60) continue;
-      final over = 12 + h.wide * 2 / -h.vx * 60;
-      final up = h.wave == 0 ? 0 : h.upIn((left + over / 2).round());
-      if (h.bottom + up > 11) {
-        if (left < 6) {
-          _low = over.round() + 6;
-          return _slide;
-        }
-      } else if (left < 9 && s.hero.grounded) {
-        _hold = h.top + up > 20 ? 26 : 16;
-        return _jump;
-      }
-    }
-    final c = (s.hero.x / kMine).floor();
-    if (s.hero.grounded && !s.map.solid(c + 1, kFloor)) {
-      _hold = 24;
-      return _jump;
-    }
-    for (final o in b.sparks) {
-      if (!o.thrown && o.up > 20 && o.x < 72 && o.x > 60 && s.hero.grounded) {
-        _hold = 10;
-        return _jump;
-      }
-    }
-    return StagePad.none;
-  }
-}
 
 void main() {
   checkCampaignData(_game);
@@ -270,7 +225,7 @@ void main() {
             if (second) b.hp = plan.hp ~/ 2;
             expect(b.second, second);
             b.now(attack);
-            final player = _Player();
+            final player = RunnerPlayer();
             _run(s, b.tellSteps - 1, player.next(s));
             expect(b.hazards, isEmpty, reason: 'a warning first');
             var n = 0;
@@ -287,7 +242,7 @@ void main() {
         final s = _sim(w * 5 + 4)..toBoss();
         _run(s, 1);
         final b = s.fight!;
-        final player = _Player();
+        final player = RunnerPlayer();
         final from = s.time;
         var half = false;
         while (!s.won && s.time < 200) {

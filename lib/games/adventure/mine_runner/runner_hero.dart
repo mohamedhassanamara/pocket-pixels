@@ -262,12 +262,12 @@ class RunnerHero {
       if (c < 0 || c >= map.length || !map.alive[c]) continue;
       for (var r = 0; r < kFloor; r++) {
         final g = map.columns[c][r];
-        if (g != 'm' && g != 'b' && g != 'o') continue;
+        if (!kCreatures.containsKey(g)) continue;
         final (cx, feet) = RunnerMap.creature(g, c, r, x);
         if ((cx - x).abs() > wide + 4) continue;
-        final high = g == 'b' ? 8.0 : 10.0;
+        final high = g == 'b' || g == 'B' ? 8.0 : 10.0;
         if (y - height >= feet || y <= feet - high) continue;
-        if (g != 'o' && vy > 20 && y < feet - high + 8) {
+        if (g != 'o' && g != 'O' && vy > 20 && y < feet - high + 8) {
           vy = -210;
           rising = true;
           t

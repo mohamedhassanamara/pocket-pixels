@@ -41,6 +41,21 @@ class MarketListGame extends MiniGame {
   List<Sprite> get sprites => Foods.sprites;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.fog,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Less time with the list',
+    LevelModifier.reverse => 'Pick the last food first',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       MarketListView(config: config, onFinish: onFinish);
 }

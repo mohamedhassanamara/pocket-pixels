@@ -16,3 +16,9 @@ recall from level 16.
 **Stars:** 0 mistakes → 3, 1 → 2, 2 → 1.
 
 All 18 food sprites are original 10x10 grids in `market_list_sprites.dart`.
+
+**Difficulty mapping:** `tier` (difficulty × 29) picks shelf and ordered recall, difficulty the
+list length (at most 8) and the seconds per food, which keep falling past the last World.
+
+**Modifiers:** swift (less time with the list), reverse (pick the list from bottom to top), sharp,
+time bonus, fog.

@@ -116,7 +116,9 @@ class _MarketListViewState extends GameLoopState<MarketListView> {
         left: 0,
         right: 0,
         child: PixelText(
-          memo ? (ordered ? 'REMEMBER ORDER' : 'REMEMBER') : (ordered ? 'PICK IN ORDER' : 'PICK THEM'),
+          memo
+              ? (ordered ? 'REMEMBER ORDER' : 'REMEMBER')
+              : (level.backwards ? 'LAST ONE FIRST' : (ordered ? 'PICK IN ORDER' : 'PICK THEM')),
           align: TextAlign.center,
           color: pc(memo ? P.lilac : P.white),
         ),
@@ -151,7 +153,11 @@ class _MarketListViewState extends GameLoopState<MarketListView> {
       );
       if (ordered && logic.phase == MarketPhase.pick) {
         children.add(
-          Positioned(top: 44, left: 50, child: PixelText('NEXT #${logic.nextIndex + 1}', color: pc(P.lilac))),
+          Positioned(
+            top: 44,
+            left: 50,
+            child: PixelText('NEXT #${level.wanted(logic.nextIndex) + 1}', color: pc(P.lilac)),
+          ),
         );
       }
     }

@@ -355,7 +355,7 @@ class _MapPainter extends CustomPainter {
       ..clipRect(Offset.zero & size, doAntiAlias: false)
       ..scale(k)
       ..drawRect(Offset.zero & WorldRoad.size, p);
-    p.color = pc(look.patch);
+    p.color = Color.lerp(pc(look.ground), pc(look.patch), 0.4)!;
     for (final (o, n) in road.decor) {
       canvas
         ..drawRect(Rect.fromCenter(center: o + const Offset(2, 6), width: 22.0 + n % 7, height: 6), p)

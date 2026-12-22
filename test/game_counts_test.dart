@@ -36,7 +36,7 @@ void main() {
     for (final c in GameCategory.values) {
       final tile = find.byWidgetPredicate((w) => w is PixelButton && w.semanticLabel == '${c.label} games');
       expect(tile, findsOneWidget, reason: c.name);
-      expect(gameCountLabel(c), '${gamesIn(c).length} games');
+      expect(gameCountLabel(c), '${gamesIn(c).length} ${gamesIn(c).length == 1 ? 'game' : 'games'}');
       expect(
         find.descendant(of: tile, matching: find.text(gameCountLabel(c))),
         findsOneWidget,

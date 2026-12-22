@@ -1,3 +1,4 @@
+import 'package:pocket_pixels/games/adventure/pixel_quest/pixel_quest_game.dart';
 import 'package:pocket_pixels/games/arrow_flanker/arrow_flanker_game.dart';
 import 'package:pocket_pixels/games/block_drop/block_drop_game.dart';
 import 'package:pocket_pixels/games/breath_orb/breath_orb_game.dart';
@@ -74,6 +75,7 @@ const List<MiniGame> gameRegistry = [
   PipeFlowGame(),
   GemSwapGame(),
   LaserMirrorsGame(),
+  PixelQuestGame(),
   PixelSlotsGame(),
   MegaReelsGame(),
   PixelDerbyGame(),

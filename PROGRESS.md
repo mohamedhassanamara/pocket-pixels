@@ -127,8 +127,8 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 
 ## Adventure rework
 
-- [ ] Shared layer
-- [ ] Pixel Quest
+- [x] Shared layer (`ceb10b6`)
+- [x] Pixel Quest
 - [ ] Hollow Blade
 - [ ] Star Courier
 - [ ] Knight Brawl

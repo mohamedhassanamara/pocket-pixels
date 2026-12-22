@@ -41,6 +41,20 @@ class LightFlipGame extends MiniGame {
   List<Sprite> get sprites => [Symbols.masks[3]];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.reverse,
+    LevelModifier.fog,
+    LevelModifier.sway,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.reverse => 'A tap flips the corners, not the sides',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       LightFlipView(config: config, onFinish: onFinish);
 }

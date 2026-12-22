@@ -2,7 +2,16 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class LightFlipLevel {
-  const LightFlipLevel({required this.size, required this.lights, required this.scramble, required this.optimal});
+  const LightFlipLevel({
+    required this.size,
+    required this.lights,
+    required this.scramble,
+    required this.optimal,
+    this.corners = false,
+  });
+
+  /// Whether a press flips the four corners instead of the four sides.
+  final bool corners;
 
   final int size;
 
@@ -18,11 +27,19 @@ class LightFlipLevel {
 
 /// Solves lights-out boards over GF(2) with bitmask Gaussian elimination.
 abstract final class LightFlipSolver {
-  /// Bitmask of the cells toggled by pressing [i] (itself + orthogonal neighbours).
-  static int pressMask(int size, int i) {
+  /// Bitmask of the cells toggled by pressing [i]: itself and its orthogonal
+  /// neighbours, or the diagonal ones with [corners].
+  static int pressMask(int size, int i, {bool corners = false}) {
     final r = i ~/ size;
     final c = i % size;
     var m = 1 << i;
+    if (corners) {
+      for (final (dr, dc) in const [(-1, -1), (-1, 1), (1, -1), (1, 1)]) {
+        final (y, x) = (r + dr, c + dc);
+        if (y >= 0 && x >= 0 && y < size && x < size) m |= 1 << (y * size + x);
+      }
+      return m;
+    }
     if (r > 0) m |= 1 << (i - size);
     if (r < size - 1) m |= 1 << (i + size);
     if (c > 0) m |= 1 << (i - 1);
@@ -41,11 +58,11 @@ abstract final class LightFlipSolver {
   }
 
   /// A minimum-press solution (cell indices), or null if the board is unsolvable.
-  static List<int>? solve(int size, List<bool> lights) {
+  static List<int>? solve(int size, List<bool> lights, {bool corners = false}) {
     final n = size * size;
     final rhs = 1 << n;
     // The press matrix is symmetric, so row i is also pressMask(i).
-    final rows = [for (var i = 0; i < n; i++) pressMask(size, i) | (lights[i] ? rhs : 0)];
+    final rows = [for (var i = 0; i < n; i++) pressMask(size, i, corners: corners) | (lights[i] ? rhs : 0)];
     final pivotCols = <int>[];
     final free = <int>[];
     var r = 0;
@@ -106,15 +123,15 @@ abstract final class LightFlipSolver {
 abstract final class LightFlipGenerator {
   /// 3x3 → 4x4 → 5x5 → 6x6 over the 30 levels.
   static int sizeFor(int level) {
-    if (level < 5) return 3;
+    if (level < 2) return 3;
     if (level < 12) return 4;
     if (level < 24) return 5;
     return 6;
   }
 
   static (int first, int last) _band(int size) => switch (size) {
-    3 => (0, 4),
-    4 => (5, 11),
+    3 => (0, 1),
+    4 => (2, 11),
     5 => (12, 23),
     _ => (24, 29),
   };
@@ -130,34 +147,35 @@ abstract final class LightFlipGenerator {
       5 => (5, 9),
       _ => (7, 11),
     };
-    return (lo + (hi - lo) * t).round();
+    return (lo + (hi - lo) * t).round().clamp(2, 14);
   }
 
   static LightFlipLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 18 : config.levelIndex.clamp(0, 29);
+    final level = config.tier;
+    final corners = config.has(LevelModifier.reverse);
     final size = sizeFor(level);
     final k = pressesFor(level);
     final rng = SeededRng(config.seed);
     final cells = List.generate(size * size, (i) => i);
     LightFlipLevel? fallback;
-    for (var attempt = 0; attempt < 40; attempt++) {
+    for (var attempt = 0; attempt < 20 || fallback == null; attempt++) {
       final presses = rng.sample(cells, k)..sort();
       final lights = List.filled(size * size, false);
       for (final p in presses) {
-        toggle(size, lights, p);
+        toggle(size, lights, p, corners: corners);
       }
       if (!lights.contains(true)) continue;
-      final optimal = LightFlipSolver.solve(size, lights)!.length;
-      final lvl = LightFlipLevel(size: size, lights: lights, scramble: presses, optimal: optimal);
+      final optimal = LightFlipSolver.solve(size, lights, corners: corners)!.length;
+      final lvl = LightFlipLevel(size: size, lights: lights, scramble: presses, optimal: optimal, corners: corners);
       // Prefer scrambles that are already minimal so the par matches the intent.
       if (optimal == k) return lvl;
-      fallback ??= lvl;
+      if (fallback == null || optimal > fallback.optimal) fallback = lvl;
     }
-    return fallback!;
+    return fallback;
   }
 
-  static void toggle(int size, List<bool> lights, int i) {
-    final m = LightFlipSolver.pressMask(size, i);
+  static void toggle(int size, List<bool> lights, int i, {bool corners = false}) {
+    final m = LightFlipSolver.pressMask(size, i, corners: corners);
     for (var j = 0; j < lights.length; j++) {
       if (m & (1 << j) != 0) lights[j] = !lights[j];
     }
@@ -179,14 +197,14 @@ class LightFlipLogic {
   /// Presses cell [i]; returns false if ignored.
   bool press(int i) {
     if (solved || i < 0 || i >= lights.length) return false;
-    LightFlipGenerator.toggle(size, lights, i);
+    LightFlipGenerator.toggle(size, lights, i, corners: level.corners);
     moves++;
     return true;
   }
 
   /// Cells affected by pressing [i].
   List<int> affected(int i) {
-    final m = LightFlipSolver.pressMask(size, i);
+    final m = LightFlipSolver.pressMask(size, i, corners: level.corners);
     return [
       for (var j = 0; j < lights.length; j++)
         if (m & (1 << j) != 0) j,

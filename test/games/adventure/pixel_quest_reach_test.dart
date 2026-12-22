@@ -1,59 +1,9 @@
-import 'dart:collection';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_chunks.dart';
-import 'package:pocket_pixels/games/adventure/pixel_quest/quest_hero.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_map.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_stages.dart';
-import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
-/// Finds every tile the hero can touch, using the real movement code. From
-/// each standing place it tries walks and jumps of several strengths.
-Set<(int, int)> explore(QuestMap map) {
-  final seen = <(int, int)>{};
-  final touched = <(int, int)>{};
-  final queue = Queue<(double, double)>()..add((3 * kTile, (QuestMap.height - 2) * kTile));
-  final hero = QuestHero(map, trackFloors: true);
-  while (queue.isNotEmpty) {
-    final (x, feet) = queue.removeFirst();
-    if (!seen.add(((x / 5).round(), feet.round()))) continue;
-    for (final dir in const [-1.0, 1.0]) {
-      for (final runUp in const [0, 5, 11]) {
-        for (final hold in const [-1, 2, 9, 60]) {
-          if (hold < 0 && runUp > 0) continue;
-          for (final turn in hold == 60 ? const [999, 26, 40] : const [999]) {
-            hero
-              ..place(x, feet)
-              ..grounded = true;
-            for (var i = 0; i < 150; i++) {
-              final jump = hold >= 0 && i >= runUp && i <= runUp + hold;
-              final air = i - runUp;
-              final t = hero.step(
-                StagePad(
-                  x: hold >= 0 && air >= turn ? -dir : dir,
-                  held: jump ? 1 : 0,
-                  pressed: hold >= 0 && i == runUp ? 1 : 0,
-                ),
-              );
-              if (t.spikes || t.fell) break;
-              final b = hero.body;
-              for (var ty = (b.y / kTile).floor(); ty <= ((b.bottom - 1) / kTile).floor(); ty++) {
-                for (var tx = (b.x / kTile).floor(); tx <= ((b.right - 1) / kTile).floor(); tx++) {
-                  touched.add((tx, ty));
-                }
-              }
-              if (hero.grounded && i > runUp + 1 && (hold >= 0 || i > 6)) {
-                queue.add((b.x, b.bottom));
-                break;
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  return touched;
-}
+import 'pixel_quest_bot.dart';
 
 /// The chunk where the way ends.
 String _where(List<String> chunks, Set<(int, int)> reach) {

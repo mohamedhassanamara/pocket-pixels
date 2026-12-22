@@ -98,7 +98,8 @@ abstract class CampaignGame extends MiniGame {
         final t = spec.trial(config.levelIndex);
         return 'Gold ${formatExact((t.gold * 1000).round())}\n'
             'Silver ${formatExact((t.silver * 1000).round())}\n'
-            'Bronze ${formatExact((t.bronze * 1000).round())}';
+            'Bronze ${formatExact((t.bronze * 1000).round())}'
+            '${spec.trialNote.isEmpty ? '' : '\n${spec.trialNote}'}';
       case PlayKind.room:
         final r = spec.rooms[config.levelIndex % spec.rooms.length];
         return '${r.name.toUpperCase()}\n${r.text}\nThree stars: ${formatDuration(Duration(seconds: r.fast))}';

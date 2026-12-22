@@ -136,6 +136,7 @@ class CampaignSpec {
     required this.bossMusic,
     this.trialGold = const [],
     this.trialSpread = TrialTimes.usual,
+    this.trialNote = '',
     this.rooms = const [],
     this.masterEnding = const [],
   }) : assert(worlds.length == kWorlds, 'six worlds'),
@@ -155,6 +156,9 @@ class CampaignSpec {
   /// Plural, e.g. `star coins`.
   final String secretName;
 
+  /// `3 star coins`, `1 star coin`. Every name is a plain plural.
+  String countSecrets(int n) => '$n ${n == 1 ? secretName.substring(0, secretName.length - 1) : secretName}';
+
   /// Secrets per stage: normal stages, then boss stages.
   final (int, int) stageSecrets;
 
@@ -168,6 +172,9 @@ class CampaignSpec {
 
   /// Silver and bronze as multiples of gold; closer where the pace is fixed.
   final (double, double) trialSpread;
+
+  /// What is different in time trials, for the card before the start.
+  final String trialNote;
 
   /// The challenge rooms, in the order they are listed.
   final List<ChallengeRoom> rooms;

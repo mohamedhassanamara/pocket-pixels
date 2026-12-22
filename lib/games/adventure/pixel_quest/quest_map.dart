@@ -16,7 +16,12 @@ const double kTile = 12;
 /// | `H--` `V` over `/` | platform moving sideways, up and down |
 /// | `1`-`4` | the world's four creatures |
 class QuestMap {
-  QuestMap(this.rows) : width = rows.first.length;
+  QuestMap(this.rows) : width = rows.first.length, _own = (1 << height) - 1;
+
+  /// A copy that shares its rows with [o] until one of the two changes them.
+  QuestMap.copy(QuestMap o) : rows = List.of(o.rows), width = o.width, _own = 0 {
+    o._own = 0;
+  }
 
   /// Joins chunks. Short rows are filled with sky, and the last row of a chunk
   /// is the ground, which goes on below.
@@ -42,10 +47,19 @@ class QuestMap {
   final List<List<String>> rows;
   final int width;
 
+  /// Rows that no copy shares, one bit each.
+  int _own;
+
   double get pixelWidth => width * kTile;
 
   String at(int x, int y) => x < 0 || x >= width ? '#' : (y < 0 || y >= height ? '.' : rows[y][x]);
-  void set(int x, int y, String g) => rows[y][x] = g;
+  void set(int x, int y, String g) {
+    if (_own >> y & 1 == 0) {
+      rows[y] = List.of(rows[y]);
+      _own |= 1 << y;
+    }
+    rows[y][x] = g;
+  }
 
   static bool isSolid(String g) => switch (g) {
     '#' || 'X' || 'i' || 'B' || '?' || 'P' || 'U' => true,

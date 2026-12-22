@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/core/pixel/mirror.dart';
+import 'package:pocket_pixels/games/adventure/pixel_quest/pixel_quest_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/adventure_daily.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
@@ -43,6 +44,11 @@ class _Walker extends StageSim {
 _Walker _under(StageRule rule) => _Walker(StageRun(_stage, kind: PlayKind.room, rule: rule));
 
 void main() {
+  test('one secret is not called by its plural', () {
+    const game = PixelQuestGame();
+    expect([game.spec.countSecrets(1), game.spec.countSecrets(3)], ['1 star coin', '3 star coins']);
+  });
+
   group('rules', () {
     const jump = StagePad(held: 1, pressed: 1);
 

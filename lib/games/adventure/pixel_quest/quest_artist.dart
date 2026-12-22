@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_boss.dart';
@@ -8,6 +9,7 @@ import 'package:pocket_pixels/games/adventure/pixel_quest/quest_map.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_sim.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_hud.dart';
 import 'package:pocket_pixels/games/adventure/shared/tile_world.dart';
 
@@ -90,7 +92,8 @@ class QuestArtist extends StageArtist {
     _things(canvas, k, s);
     s.fx.paint(canvas);
     canvas.restore();
-    if (sim.fight == null) _counter(canvas);
+    if (sim.run.options.containsKey('dark')) _night(canvas, cam);
+    if (sim.fight == null) Mirror.whole(canvas, () => _counter(canvas));
     hud.paint(canvas, sim);
   }
 
@@ -243,10 +246,13 @@ class QuestArtist extends StageArtist {
           _rect(c, px + 5, py + 3, 2, 6, mark);
           _rect(c, px + 3, py + 5, 6, 2, mark);
         } else {
-          _rect(c, px + 4, py + 3, 4, 2, mark);
-          _rect(c, px + 6, py + 4, 2, 2, mark);
-          _rect(c, px + 5, py + 6, 2, 1, mark);
-          _rect(c, px + 5, py + 8, 2, 1, mark);
+          // The question mark stays readable in a mirrored stage.
+          Mirror.upright(c, px, kTile, () {
+            _rect(c, px + 4, py + 3, 4, 2, mark);
+            _rect(c, px + 6, py + 4, 2, 2, mark);
+            _rect(c, px + 5, py + 6, 2, 1, mark);
+            _rect(c, px + 5, py + 8, 2, 1, mark);
+          });
         }
       case 'U':
         _rect(c, px, py, kTile, kTile, 1);
@@ -346,6 +352,7 @@ class QuestArtist extends StageArtist {
     }
     final boss = sim.fight;
     if (boss != null) _boss(c, boss, s);
+    if (s.ghost case final ghost?) _ghost(c, ghost);
     _hero(c, f);
     for (final shot in sim.shots) {
       if (shot.friendly) {
@@ -400,22 +407,41 @@ class QuestArtist extends StageArtist {
 
   void _hero(Canvas c, int f) {
     if (sim.safe && f % 8 < 3 && sim.bellRung < 0) return;
-    final h = sim.hero;
-    final b = h.body;
-    final frames = QuestSprites.hero[sim.power.index];
-    final flying = !h.grounded && sim.riding == null;
-    final frame = flying
-        ? 3
-        : b.vx.abs() < 8
-        ? 0
-        : 1 + (b.cx / 9).floor().abs() % 2;
-    final sprite = frames[frame].of(left: h.left);
+    _dot(c, sim.body.cx, sim.body.bottom, sim.heroPose);
+  }
+
+  /// Dot in the picture [pose], with the feet at a place.
+  void _dot(Canvas c, double cx, double feet, int pose, [Paint? paint]) {
+    final left = pose.isOdd;
+    final sprite = QuestSprites.hero[pose ~/ 8 % 3][pose ~/ 2 % 4].of(left: left);
     SpriteAtlas.instance.draw(
       c,
       sprite,
-      (b.cx - 6 + (h.left ? 1 : -1)).roundToDouble(),
-      (b.bottom - sprite.spriteHeight).roundToDouble(),
+      (cx - 6 + (left ? 1 : -1)).roundToDouble(),
+      (feet - sprite.spriteHeight).roundToDouble(),
+      paint: paint,
     );
+  }
+
+  /// The best run of a time trial, see-through.
+  void _ghost(Canvas c, GhostPose g) {
+    _p.color = pc(4).withValues(alpha: 0.4);
+    _dot(c, g.x, g.y, g.pose, _p);
+  }
+
+  /// Night in a challenge room: only a round of light about the hero.
+  void _night(Canvas c, double cam) {
+    const reach = 52.0;
+    final x = (sim.body.cx - cam).roundToDouble();
+    final y = (sim.body.cy + top).roundToDouble();
+    for (var row = 0.0; row < 320; row += 4) {
+      final up = (row + 2 - y).abs();
+      final half = up >= reach ? 0.0 : (math.sqrt(reach * reach - up * up) / 4).round() * 4.0;
+      _p.color = pc(0).withValues(alpha: 0.94);
+      c
+        ..drawRect(Rect.fromLTRB(0, row, math.max(0, x - half), row + 4), _p)
+        ..drawRect(Rect.fromLTRB(math.min(180, x + half), row, 180, row + 4), _p);
+    }
   }
 
   void _boss(Canvas c, QuestBoss b, StageLook s) {

@@ -224,7 +224,7 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
                 ],
                 _GoalLine('Clear the stage', done: goals & Goal.clear != 0),
                 _GoalLine(
-                  stage.secrets == 0 ? 'Every secret (none here)' : 'Find ${stage.secrets} ${spec.secretName}',
+                  stage.secrets == 0 ? 'Every secret (none here)' : 'Find ${spec.countSecrets(stage.secrets)}',
                   done: goals & Goal.secrets != 0,
                 ),
                 _GoalLine(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/lantern_drift/lantern_drift_generator.dart';
 import 'package:pocket_pixels/games/lantern_drift/lantern_drift_shapes.dart';
 
 const double kSkyTop = 24;
@@ -35,10 +36,14 @@ class LanternLevel {
   const LanternLevel({required this.shape, required this.wind, required this.gust, required this.catchRadius});
 
   factory LanternLevel.of(LevelConfig c) => LanternLevel(
-    shape: c.isEndless ? null : kSkyShapes[c.levelIndex],
-    wind: c.lerp(4, 13),
-    gust: c.lerp(0.25, 0.6),
-    catchRadius: c.lerp(13, 8),
+    shape: c.isEndless
+        ? null
+        : c.mode == LevelMode.classic
+        ? kSkyShapes[c.levelIndex.clamp(0, kSkyShapes.length - 1)]
+        : SkyShapeGenerator.generate(c),
+    wind: math.min(15, c.lerp(4, 13)),
+    gust: math.min(0.7, c.lerp(0.25, 0.6)),
+    catchRadius: math.max(7, c.lerp(13, 8)),
   );
 
   /// Null in the free sky.

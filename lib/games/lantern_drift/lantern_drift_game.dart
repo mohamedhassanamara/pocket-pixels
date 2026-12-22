@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/lantern_drift/lantern_drift_shapes.dart';
 import 'package:pocket_pixels/games/lantern_drift/lantern_drift_sprites.dart';
 import 'package:pocket_pixels/games/lantern_drift/lantern_drift_view.dart';
 
@@ -23,6 +24,8 @@ class LanternDriftGame extends MiniGame {
   bool get hasEndlessMode => true;
   @override
   Sprite get iconSprite => LanternSprites.icon;
+  @override
+  BonusWorld get bonusWorld => BonusWorld('Old Sky', kSkyShapes.length);
   @override
   List<Sprite> get sprites => LanternSprites.all;
 

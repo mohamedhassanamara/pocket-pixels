@@ -1,3 +1,4 @@
+import 'package:pocket_pixels/games/adventure/hollow_blade/hollow_blade_game.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/pixel_quest_game.dart';
 import 'package:pocket_pixels/games/arrow_flanker/arrow_flanker_game.dart';
 import 'package:pocket_pixels/games/block_drop/block_drop_game.dart';
@@ -76,6 +77,7 @@ const List<MiniGame> gameRegistry = [
   GemSwapGame(),
   LaserMirrorsGame(),
   PixelQuestGame(),
+  HollowBladeGame(),
   PixelSlotsGame(),
   MegaReelsGame(),
   PixelDerbyGame(),

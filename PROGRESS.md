@@ -185,23 +185,23 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Trail Recall (`182a671`)
   - [x] Market List (`730a021`)
   - [x] Room Shift (`53639d3`)
-  - [ ] N-Back Blocks
-  - [ ] Color Clash
-  - [ ] Arrow Flanker
-  - [ ] Go / No-Go
-  - [ ] Signal Watch
-  - [ ] Quick Count
-  - [ ] Odd One Out
-  - [ ] Steady Path
+  - [x] N-Back Blocks (`6aafdb7`)
+  - [x] Color Clash (`abcec0d`)
+  - [x] Arrow Flanker (`b921a9c`)
+  - [x] Go / No-Go (`66031a8`)
+  - [x] Signal Watch (`0c26e50`)
+  - [x] Quick Count (`d0b262b`)
+  - [x] Odd One Out (`b7ff1a3`)
+  - [x] Steady Path (`dcb53ad`)
   - [ ] Breath Orb
   - [ ] Sand Garden
   - [ ] Tidy Up
   - [ ] Pixel Paint
-  - [ ] Slide 15
-  - [ ] Light Flip
-  - [ ] Pipe Flow
-  - [ ] Laser Mirrors
-  - [ ] Crate Push
+  - [x] Slide 15 (`29800a2`)
+  - [x] Light Flip (`2bcd8e6`)
+  - [x] Pipe Flow (`22a99dc`)
+  - [x] Laser Mirrors (`6ab9767`)
+  - [x] Crate Push (`ba9269e`)
   - [ ] Gem Swap
   - [ ] Bubble Pop
   - [ ] Koi Pond

@@ -85,21 +85,29 @@ GemBoard play(GemLevel level) {
   return g;
 }
 
-/// Plays levels [from] to [to] many times and expects most tries to win.
-void expectWinnable(int from, int to) {
-  final rates = <String>[];
+/// Plays every [parts]th of the 200 levels and 50 hard ones, starting at
+/// [part], 16 times each, and expects most tries to win.
+void expectWinnable(int part, int parts) {
+  const game = GemSwapGame();
+  const tries = 16;
   final bad = <String>[];
-  for (var i = from; i < to; i++) {
+  final early = <double>[];
+  final late = <double>[];
+  for (var i = part; i < 250; i += parts) {
+    final config = i < 200 ? LevelConfig.world(game, i) : LevelConfig.world(game, (i - 200) * 4 + i % 4, hard: true);
+    final level = GemSwapGenerator.generate(config);
     var won = 0;
-    const n = 80;
-    for (var s = 0; s < n; s++) {
-      if (play(reseeded(levelOf(i), s + 1)).phase == GemPhase.won) won++;
+    for (var s = 0; s < tries; s++) {
+      if (play(reseeded(level, s + 1)).phase == GemPhase.won) won++;
     }
-    final line = 'level ${i + 1}: ${(won / n * 100).round()}% in ${levelOf(i).moves} moves';
-    rates.add(line);
-    if (won / n < (i < 9 ? 0.75 : 0.5)) bad.add(line);
+    final rate = won / tries;
+    (config.difficulty < 0.5 ? early : late).add(rate);
+    if (rate < 0.3) bad.add('level ${i + 1}: ${(rate * 100).round()}% in ${level.moves} moves');
   }
-  expect(bad, isEmpty, reason: rates.join('\n'));
+  double mean(List<double> v) => v.reduce((a, b) => a + b) / v.length;
+  expect(bad, isEmpty);
+  expect(mean(early), greaterThan(0.85));
+  expect(mean(late), inInclusiveRange(0.65, 0.95));
 }
 
 void main() {

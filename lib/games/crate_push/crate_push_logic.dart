@@ -265,10 +265,10 @@ class CratePushLogic {
   }
 
   /// 3 stars within a small margin of the optimal move count, 2 within double.
-  static int stars(int moves, int optimal) {
-    final slack = optimal ~/ 5 < 4 ? 4 : optimal ~/ 5;
-    return starsLowerBetter(moves, optimal + slack, optimal * 2 + 10);
-  }
+  static int stars(int moves, int optimal, {int? slack}) =>
+      starsLowerBetter(moves, optimal + (slack ?? slackFor(optimal)), optimal * 2 + 10);
+
+  static int slackFor(int optimal) => optimal ~/ 5 < 4 ? 4 : optimal ~/ 5;
 
   static int score(int moves, int optimal, Duration time) =>
       (optimal * 30 + 200 - (moves - optimal) * 5 - time.inSeconds).clamp(10, 99999);

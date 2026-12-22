@@ -3,6 +3,7 @@ import 'package:pocket_pixels/core/pixel/pixel_viewport.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_game.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_levels.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_logic.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
 
 import '../helpers/game_harness.dart';
 
@@ -72,8 +73,8 @@ void main() {
     expect(CratePushLogic.stars(72, 60), 3);
   });
 
-  testWidgets('level 1 is solved with three d-pad taps', (tester) async {
-    await pumpGame(tester, const CratePushGame());
+  testWidgets('Classic level 1 is solved with three d-pad taps', (tester) async {
+    await pumpGame(tester, const CratePushGame(), mode: LevelMode.classic);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }

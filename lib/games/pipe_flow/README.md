@@ -26,3 +26,9 @@ dots or a line.
 
 **Stars:** par is the number of turns to the generated solution. Up to
 1.5 x par + 3: 3 stars, up to 2.5 x par + 6: 2, otherwise 1.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above; there are at
+most four bridges. The turn limits shrink to 75% at the end, never below the par.
+
+**Modifiers:** reverse (a tap turns against the clock; par and hints count that way), fog, sharp,
+time bonus, negative.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/pipe_flow/pipe_flow_generator.dart';
@@ -38,7 +40,16 @@ class PipeTile {
 }
 
 class PipeFlowLevel {
-  const PipeFlowLevel({required this.size, required this.tiles, required this.start, required this.colors});
+  const PipeFlowLevel({
+    required this.size,
+    required this.tiles,
+    required this.start,
+    required this.colors,
+    this.reverse = false,
+  });
+
+  /// Whether taps turn the pipes the other way, against the clock.
+  final bool reverse;
 
   final int size;
   final List<PipeTile> tiles;
@@ -53,7 +64,7 @@ class PipeFlowLevel {
   int get par {
     var n = 0;
     for (var i = 0; i < cells; i++) {
-      n += PipeFlowLogic.turnsLeft(tiles[i], start[i]);
+      n += PipeFlowLogic.turnsLeft(tiles[i], start[i], reverse: reverse);
     }
     return n;
   }
@@ -159,12 +170,13 @@ class PipeFlowLogic {
 
   int maskAt(int i) => PipeMask.rotate(level.tiles[i].mask, turns[i]);
 
-  static int turnsLeft(PipeTile tile, int turned) => PipeMask.isStraight(tile.mask) ? turned % 2 : (4 - turned) % 4;
+  static int turnsLeft(PipeTile tile, int turned, {bool reverse = false}) =>
+      PipeMask.isStraight(tile.mask) ? turned % 2 : (reverse ? turned % 4 : (4 - turned) % 4);
 
   PipeTap tap(int i) {
     if (i < 0 || i >= level.cells || solved || level.tiles[i].kind == PipeKind.empty) return PipeTap.ignored;
     if (bolted[i]) return PipeTap.bolted;
-    turns[i] = (turns[i] + 1) % 4;
+    turns[i] = (turns[i] + (level.reverse ? 3 : 1)) % 4;
     moves++;
     water = PipeWater.flow(level, turns);
     return solved ? PipeTap.solved : PipeTap.turned;
@@ -189,10 +201,12 @@ class PipeFlowLogic {
     return best;
   }
 
-  static int threeStars(int par) => (par * 1.5).ceil() + 3;
-  static int twoStars(int par) => (par * 2.5).ceil() + 6;
+  /// [tight] lowers the limits in later Worlds, never below the par.
+  static int threeStars(int par, {double tight = 1}) => math.max(par + 1, (((par * 1.5).ceil() + 3) * tight).ceil());
+  static int twoStars(int par, {double tight = 1}) => (((par * 2.5).ceil() + 6) * tight).ceil();
 
-  static int stars(int moves, int par) => starsLowerBetter(moves, threeStars(par), twoStars(par));
+  static int stars(int moves, int par, {double tight = 1}) =>
+      starsLowerBetter(moves, threeStars(par, tight: tight), twoStars(par, tight: tight));
 
   static int score(int moves, int par, Duration time) =>
       (par * 20 - (moves - par) * 5 - time.inSeconds + 100).clamp(10, 99999);

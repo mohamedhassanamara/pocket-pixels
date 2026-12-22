@@ -42,9 +42,25 @@ class PipeFlowGame extends MiniGame {
 
   @override
   String? preLevelNote(LevelConfig config) => switch (config.levelIndex) {
-    12 => 'New: bridges!\nOne pipe crosses over\nthe other. The water\ndoes not mix there.',
-    18 => 'New: two waters!\nGive every flower\nwater of its own color.',
+    _ when config.mode != LevelMode.normal => null,
+    final i when i == LevelConfig.firstAt(12) =>
+      'New: bridges!\nOne pipe crosses over\nthe other. The water\ndoes not mix there.',
+    final i when i == LevelConfig.firstAt(18) => 'New: two waters!\nGive every flower\nwater of its own color.',
     _ => null,
+  };
+
+  @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.reverse,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.reverse => 'Pipes turn the other way',
+    _ => m.text,
   };
 
   @override

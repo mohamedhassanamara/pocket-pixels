@@ -129,8 +129,8 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 
 - [x] Shared layer (`ceb10b6`)
 - [x] Pixel Quest (`28b43b8`)
-- [x] Hollow Blade
-- [ ] Star Courier
+- [x] Hollow Blade (`8993b08`)
+- [x] Star Courier
 - [ ] Knight Brawl
 - [ ] Mine Runner
 - [ ] Pixel Rally

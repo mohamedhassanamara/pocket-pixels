@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
 
-/// 3x5 white-mask digits (plus `.` and `-`) for labels too small for the pixel font.
+/// 3x5 white-mask digits (plus a few signs) for labels too small for the pixel font.
 abstract final class TinyDigits {
   static const Map<String, Sprite> glyphs = {
     '0': ['444', '4.4', '4.4', '4.4', '444'],
@@ -18,6 +18,11 @@ abstract final class TinyDigits {
     '9': ['444', '4.4', '444', '..4', '444'],
     '.': ['.', '.', '.', '.', '4'],
     '-': ['..', '..', '44', '..', '..'],
+    '+': ['...', '.4.', '444', '.4.', '...'],
+    'x': ['...', '4.4', '.4.', '4.4', '...'],
+    '/': ['..4', '..4', '.4.', '4..', '4..'],
+    ':': ['.', '4', '.', '4', '.'],
+    '%': ['4.4', '..4', '.4.', '4..', '4.4'],
   };
 
   static double width(String text) {

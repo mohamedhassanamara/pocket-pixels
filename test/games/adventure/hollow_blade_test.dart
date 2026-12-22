@@ -109,6 +109,12 @@ void _ease(BladeSim s) {
 void main() {
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
+  checkCampaignDrawing(
+    _game,
+    prepare: (s) => (s as BladeSim)
+      ..keys = 2
+      ..tools.addAll([0, 1, 2, 3, 4, 5]),
+  );
 
   test('every wing can be walked from the stairs to its end, with every key and shard', () {
     for (final stage in _game.spec.stages) {

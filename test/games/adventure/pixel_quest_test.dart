@@ -42,6 +42,7 @@ double _height(int hold) {
 void main() {
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
+  checkCampaignDrawing(_game);
 
   group('movement', () {
     test('jump height depends on how long A is held', () {

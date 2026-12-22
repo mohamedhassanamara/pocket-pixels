@@ -1,8 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_page.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
+import 'package:pocket_pixels/games/adventure/shared/fx.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -78,6 +82,47 @@ void checkCampaignData(CampaignGame game) {
       }
       expect(sim.maxHearts, greaterThan(0));
       expect(sim.progress.isFinite, isTrue, reason: s.label);
+    }
+  });
+}
+
+/// Presses everything at random on every stage and draws what happens.
+void checkCampaignDrawing(CampaignGame game, {int steps = 900, void Function(StageSim sim)? prepare}) {
+  testWidgets('${game.id}: every stage can be drawn while things happen', (t) async {
+    for (final s in [...game.spec.stages, ...game.spec.postStages]) {
+      final rng = SeededRng(s.index + 1);
+      final sim = game.createSim(StageRun(s));
+      prepare?.call(sim);
+      final artist = game.createArtist(sim);
+      final fx = StageFx();
+      var x = 0.0;
+      var y = 0.0;
+      var held = 0;
+      for (var i = 0; i < steps; i++) {
+        final was = held;
+        if (i % 12 == 0) {
+          x = rng.nextInt(3) - 1.0;
+          y = rng.nextInt(3) - 1.0;
+          held = rng.nextInt(16);
+        }
+        sim
+          ..advance(
+            StagePad(
+              x: x,
+              y: y,
+              held: held,
+              pressed: held & ~was,
+              drag: Offset(x * 2, y * 2),
+              taps: i % 90 == 0 ? [Offset(20.0 + rng.nextInt(140), 60.0 + rng.nextInt(220))] : const [],
+            ),
+          )
+          ..cues.clear();
+        if (i % 9 != 0) continue;
+        final rec = PictureRecorder();
+        artist.paint(Canvas(rec), StageLook(time: sim.time, reduceMotion: i.isEven, shapeMode: i % 3 == 0, fx: fx));
+        rec.endRecording().dispose();
+      }
+      expect(t.takeException(), isNull, reason: s.label);
     }
   });
 }

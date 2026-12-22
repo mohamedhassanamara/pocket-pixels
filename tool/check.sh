@@ -12,7 +12,7 @@ tail -3 "$log/analyze"
 if [ $ra -ne 0 ]; then grep -E "error •|warning •|info •" "$log/analyze" | head -20; fi
 tail -1 "$log/test"
 if [ $rt -ne 0 ]; then
-  grep -a '\[E\]' "$log/test" | cut -c1-240 | sort -u | head -30
+  sed -n '/^Failing tests:/,$p' "$log/test" | cut -c1-240 | head -30
   grep -a -A12 -E 'EXCEPTION CAUGHT|Expected:' "$log/test" | head -60
 fi
 [ $ra -eq 0 ] && [ $rt -eq 0 ] && echo "CHECK OK" || { echo "CHECK FAILED"; exit 1; }

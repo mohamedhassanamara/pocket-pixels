@@ -133,8 +133,8 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] Star Courier (`d7da432`)
 - [x] Knight Brawl (`97544b9`)
 - [x] Mine Runner (`be5a65e`)
-- [x] Pixel Rally
-- [ ] Shadow Step
+- [x] Pixel Rally (`3028f44`)
+- [x] Shadow Step
 - [ ] Tiny Saga
 - [ ] Trophy Hall and epilogue
 

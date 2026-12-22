@@ -5,6 +5,8 @@ import 'package:pocket_pixels/games/adventure/mine_runner/runner_map.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
+import '../../helpers/stable_hash.dart';
+
 /// Every choice a player has: press, hold, let go, slide.
 const List<RunnerInput> _inputs = [
   RunnerInput.none,
@@ -176,7 +178,7 @@ class RunnerBot {
           if (c.hits > 0 || c.failed || _missed(c)) continue;
           final keeps = kPads[k].held;
           next.putIfAbsent(
-            Object.hash(c.hero.key, keeps, c.secrets, (c.hero.x / 2).round(), (c.dash * 12).round(), _tally(c)),
+            stableHash([c.hero.key, keeps, c.secrets, (c.hero.x / 2).round(), (c.dash * 12).round(), _tally(c)]),
             () => (c, keeps, _Way(k, way)),
           );
         }
@@ -200,7 +202,7 @@ class RunnerBot {
       run.rule.allSecrets &&
       s.map.fossils.indexed.any((f) => (f.$2.$1 + 2) * kMine < s.hero.x && s.secrets >> f.$1 & 1 == 0);
 
-  int _tally(RunnerSim s) => Object.hashAll([
+  int _tally(RunnerSim s) => stableHash([
     for (final k in run.rule.most.keys) s.counts[k],
     for (final MapEntry(:key, :value) in run.rule.least.entries) math.min(value, s.counts[key]!),
   ]);

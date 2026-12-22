@@ -9,6 +9,7 @@ import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import '../../helpers/stable_hash.dart';
 
 /// How the bot got somewhere: the pad of one decision, and the one before it.
 class _Trail {
@@ -133,7 +134,7 @@ class QuestBot {
   int _key(QuestSim s, int held) {
     final b = s.body;
     final h = s.hero;
-    return Object.hash(
+    return stableHash([
       (b.x / 2).round(),
       (b.y / 3).round(),
       (b.vx / 16).round(),
@@ -144,11 +145,11 @@ class QuestBot {
       held & 1,
       s.secrets,
       s.pops,
-      s.fight == null ? 0 : s.fight!.hp * 32 + s.fight!.attack.index,
-      s.fight == null ? 0 : (s.fight!.x / 4).round() * 8 + s.fight!.mode.index,
+      if (s.fight == null) 0 else s.fight!.hp * 32 + s.fight!.attack.index,
+      if (s.fight == null) 0 else (s.fight!.x / 4).round() * 8 + s.fight!.mode.index,
       s.hits * 1000 + (gems > 0 ? s.coins : 0),
-      perJump > 0 ? s.jumps : 0,
-    );
+      if (perJump > 0) s.jumps else 0,
+    ]);
   }
 
   double _worth(QuestSim s) {
@@ -187,7 +188,7 @@ class QuestBot {
     void take(_Way w, int most) {
       if (out.length >= most) return;
       final b = w.sim.body;
-      final cell = Object.hash((b.cx / 14).floor(), (b.cy / 22).floor(), w.sim.secrets, w.sim.fight?.hp);
+      final cell = stableHash([(b.cx / 14).floor(), (b.cy / 22).floor(), w.sim.secrets, w.sim.fight?.hp]);
       final n = full[cell] = (full[cell] ?? 0) + 1;
       if (n <= room) out.add(w);
     }

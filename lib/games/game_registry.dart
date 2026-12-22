@@ -1,4 +1,5 @@
 import 'package:pocket_pixels/games/adventure/hollow_blade/hollow_blade_game.dart';
+import 'package:pocket_pixels/games/adventure/knight_brawl/knight_brawl_game.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/pixel_quest_game.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_courier_game.dart';
 import 'package:pocket_pixels/games/arrow_flanker/arrow_flanker_game.dart';
@@ -80,6 +81,7 @@ const List<MiniGame> gameRegistry = [
   PixelQuestGame(),
   HollowBladeGame(),
   StarCourierGame(),
+  KnightBrawlGame(),
   PixelSlotsGame(),
   MegaReelsGame(),
   PixelDerbyGame(),

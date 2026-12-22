@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
 
@@ -35,6 +36,11 @@ abstract final class TinyDigits {
 
   /// Draws [text] centred on [cx] with its top at [y].
   static void draw(Canvas canvas, String text, double cx, double y, Color color) {
+    final w = width(text);
+    Mirror.upright(canvas, (cx - w / 2).roundToDouble(), w, () => _draw(canvas, text, cx, y, color));
+  }
+
+  static void _draw(Canvas canvas, String text, double cx, double y, Color color) {
     var x = (cx - width(text) / 2).roundToDouble();
     for (var i = 0; i < text.length; i++) {
       final g = glyphs[text[i]]!;

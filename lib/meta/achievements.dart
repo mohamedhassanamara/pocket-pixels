@@ -85,6 +85,12 @@ int _stages(PlayerProfile p) => _campaigns(p, CampaignRules.stagesCleared);
 int _records(PlayerProfile p) => _campaigns(p, (c) => c.records.length);
 int _swift(PlayerProfile p) => _campaigns(p, (c) => c.goals.values.where((g) => g & Goal.swift != 0).length);
 
+int _mastered(PlayerProfile p) => _campaigns(p, (c) => c.masterSeen ? 1 : 0);
+int _golds(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.mode(LevelMode.trial).values.where((r) => r.stars == 3).length);
+int _rooms(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.mode(LevelMode.challenge).values.where((r) => r.cleared).length);
+
 /// Whether some world has all of its stars.
 bool _fullWorld(PlayerProfile p) => _saves(p).any(
   (c) => [
@@ -275,6 +281,12 @@ abstract final class Achievements {
     Achievement('adv_post_1', 'And Then Some', 'Set a record after an ending', (p, c) => _records(p) >= 1),
     Achievement('adv_post_20', 'Never Over', 'Set 20 records after the endings', (p, c) => _records(p) >= 20),
     Achievement('adv_all', 'The Whole Shelf', 'Reach the ending of all eight campaigns', (p, c) => _endings(p) >= 8),
+    Achievement('master_1', 'Mirror, Mirror', 'Finish a Master Quest', (p, c) => _mastered(p) >= 1),
+    Achievement('master_all', 'Both Sides Now', 'Finish all eight Master Quests', (p, c) => _mastered(p) >= 8),
+    Achievement('trial_10', 'Stopwatch', 'Win 10 gold medals in time trials', (p, c) => _golds(p, c) >= 10),
+    Achievement('trial_120', 'Photo Finish', 'Win 120 gold medals in time trials', (p, c) => _golds(p, c) >= 120),
+    Achievement('rooms_20', 'Room Service', 'Clear 20 challenge rooms', (p, c) => _rooms(p, c) >= 20),
+    Achievement('rooms_160', 'No Vacancy', 'Clear all 160 challenge rooms', (p, c) => _rooms(p, c) >= 160),
     Achievement(
       'adv_epilogue',
       'Knock, Knock',

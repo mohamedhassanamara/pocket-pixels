@@ -9,10 +9,17 @@ class CampaignState {
     this.endingSeen = false,
     Map<String, num>? records,
     Map<String, dynamic>? data,
+    Map<int, int>? masterGoals,
+    Map<int, int>? masterSecrets,
+    this.masterSeen = false,
+    Map<int, List<int>>? boards,
   }) : goals = goals ?? {},
        secrets = secrets ?? {},
        records = records ?? {},
-       data = data ?? {};
+       data = data ?? {},
+       masterGoals = masterGoals ?? {},
+       masterSecrets = masterSecrets ?? {},
+       boards = boards ?? {};
 
   factory CampaignState.fromJson(Map<String, dynamic> j) {
     Map<int, int> ints(String key) =>
@@ -24,6 +31,12 @@ class CampaignState {
       endingSeen: j['ending'] as bool? ?? false,
       records: (j['records'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as num)),
       data: Map<String, dynamic>.of(j['data'] as Map<String, dynamic>? ?? {}),
+      masterGoals: ints('mGoals'),
+      masterSecrets: ints('mSecrets'),
+      masterSeen: j['mEnding'] as bool? ?? false,
+      boards: (j['boards'] as Map<String, dynamic>? ?? {}).map(
+        (k, v) => MapEntry(int.parse(k), [for (final t in v as List<dynamic>) (t as num).toInt()]),
+      ),
     );
   }
 
@@ -44,6 +57,14 @@ class CampaignState {
   /// Whatever only this game needs, e.g. items or a party. Plain JSON.
   final Map<String, dynamic> data;
 
+  /// The same as [goals] and [secrets] for the Master Quest.
+  final Map<int, int> masterGoals;
+  final Map<int, int> masterSecrets;
+  bool masterSeen;
+
+  /// The best times of every stage in time trials, in milliseconds, best first.
+  final Map<int, List<int>> boards;
+
   int goal(int stage) => goals[stage] ?? 0;
   int secret(int stage) => secrets[stage] ?? 0;
 
@@ -54,5 +75,9 @@ class CampaignState {
     'ending': endingSeen,
     'records': records,
     'data': data,
+    if (masterGoals.isNotEmpty) 'mGoals': masterGoals.map((k, v) => MapEntry('$k', v)),
+    if (masterSecrets.isNotEmpty) 'mSecrets': masterSecrets.map((k, v) => MapEntry('$k', v)),
+    if (masterSeen) 'mEnding': true,
+    if (boards.isNotEmpty) 'boards': boards.map((k, v) => MapEntry('$k', v)),
   };
 }

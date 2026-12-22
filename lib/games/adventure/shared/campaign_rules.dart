@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 /// What a cleared stage changes in the save.
@@ -42,6 +43,43 @@ abstract final class CampaignRules {
       ..addAll(sim.run.data);
     return s.isPost ? Goal.all : c.goal(s.index);
   }
+
+  /// Writes a won Master stage into [c]; returns its star bits so far.
+  static int recordMaster(CampaignState c, StageSim sim) {
+    final i = sim.stage.index;
+    if (sim.won) {
+      c.masterGoals[i] = (c.masterGoals[i] ?? 0) | goalsOf(sim, found: c.masterSecrets[i] ?? 0);
+      c.masterSecrets[i] = (c.masterSecrets[i] ?? 0) | sim.secrets;
+    }
+    return c.masterGoals[i] ?? 0;
+  }
+
+  /// Puts a time on the board of its stage; returns its place, 1 being the
+  /// best, or 0 when it is too slow for the board.
+  static int recordTrial(CampaignState c, int stage, int ms) {
+    final board = c.boards.putIfAbsent(stage, () => []);
+    final place = board.where((t) => t <= ms).length;
+    board.insert(place, ms);
+    if (board.length > TrialTimes.boardSize) board.removeLast();
+    return place < TrialTimes.boardSize ? place + 1 : 0;
+  }
+
+  static int roomStars(ChallengeRoom r, StageSim sim) => !sim.won
+      ? 0
+      : sim.time <= r.fast
+      ? 3
+      : sim.time <= r.fast * 4 / 3
+      ? 2
+      : 1;
+
+  static int dailyStars(StageSim sim) =>
+      !sim.won ? 0 : 1 + (sim.falls == 0 ? 1 : 0) + (sim.time <= sim.stage.targetSeconds ? 1 : 0);
+
+  /// The Master Quest opens with the ending; its stages follow one another.
+  static bool isMasterUnlocked(CampaignState? c, StageSpec s) =>
+      c != null && c.endingSeen && !s.isPost && (s.index == 0 || (c.masterGoals[s.index - 1] ?? 0) & Goal.clear != 0);
+
+  static bool isCleared(CampaignState? c, int stage) => (c?.goal(stage) ?? 0) & Goal.clear != 0;
 
   /// Share of all 90 stars.
   static double completion(CampaignState? c) {

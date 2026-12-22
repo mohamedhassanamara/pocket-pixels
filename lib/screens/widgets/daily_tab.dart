@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/adventure/shared/adventure_daily.dart';
 import 'package:pocket_pixels/games/depth/level_intro.dart';
 import 'package:pocket_pixels/games/depth/play_modes.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
@@ -74,9 +75,48 @@ class DailyTab extends ConsumerWidget {
               if (g.category == c)
                 _DailyRow(game: g, date: today, record: p.peekGame(g.id)?.record(LevelMode.daily, today)),
           ],
+        SectionTitle('ADVENTURE', color: GameCategory.adventure.accent),
+        _AdventureRow(
+          daily: AdventureDaily.of(p, gameRegistry, today),
+          date: today,
+          done: AdventureDaily.done(p, gameRegistry, today),
+        ),
       ],
     );
   }
+}
+
+/// The Adventure stage of the day.
+class _AdventureRow extends StatelessWidget {
+  const _AdventureRow({required this.daily, required this.date, required this.done});
+
+  final AdventureDaily daily;
+  final int date;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) => PixelButton(
+    color: pc(P.ink),
+    semanticLabel: 'Adventure daily challenge, ${daily.game.title}${done ? ', done' : ''}',
+    onPressed: () => unawaited(context.push(playPath(daily.game.id, date, mode: LevelMode.daily))),
+    child: Row(
+      children: [
+        SpriteView(daily.game.iconSprite, cell: 2),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PixelText('${daily.game.title} ${daily.stage.label}'.toUpperCase(), maxLines: 1),
+              const SizedBox(height: 5),
+              PixelText(daily.twist.text, size: 6, color: pc(P.grey)),
+            ],
+          ),
+        ),
+        if (done) const SpriteView(Sprites.check, cell: 2),
+      ],
+    ),
+  );
 }
 
 class _DailyRow extends StatelessWidget {

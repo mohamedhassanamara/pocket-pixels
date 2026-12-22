@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart' hide Element;
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
@@ -76,7 +77,8 @@ class SagaArtist extends StageArtist {
 
   void _write(Canvas c, String text, double x, double y, {int color = 4, double width = 170, bool right = false}) {
     final t = _type(text, color, width);
-    t.paint(c, Offset(right ? (x - t.width).roundToDouble() : x, y));
+    final at = Offset(right ? (x - t.width).roundToDouble() : x, y);
+    Mirror.upright(c, at.dx, t.width, () => t.paint(c, at));
   }
 
   void _rect(Canvas c, double x, double y, double w, double h, int color, [double alpha = 1]) {

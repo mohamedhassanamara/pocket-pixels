@@ -225,6 +225,7 @@ class _GameShellState extends ConsumerState<GameShell> {
         next < game.levelCount &&
             WorldRules.levelOpen(ref.read(progressProvider).game(game.id), next, mode: widget.mode),
       LevelMode.classic => next < (game.bonusWorld?.count ?? 0),
+      LevelMode.master => next < game.levelCount,
       _ => false,
     };
     if (!open) return null;

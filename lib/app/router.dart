@@ -14,6 +14,7 @@ import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/achievements_screen.dart';
 import 'package:pocket_pixels/screens/adventure_screen.dart';
 import 'package:pocket_pixels/screens/category_screen.dart';
+import 'package:pocket_pixels/screens/challenge_rooms_screen.dart';
 import 'package:pocket_pixels/screens/gauntlet_screen.dart';
 import 'package:pocket_pixels/screens/home_screen.dart';
 import 'package:pocket_pixels/screens/level_select_screen.dart';
@@ -103,6 +104,12 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
       path: '/run/endless/:id',
       redirect: (c, s) => gameById(s.pathParameters['id']!)?.hasWorlds ?? false ? null : '/',
       pageBuilder: (c, s) => _page(c, s, EndlessRunScreen(game: gameById(s.pathParameters['id']!)!)),
+    ),
+    GoRoute(
+      path: '/rooms/:id',
+      redirect: (c, s) => gameById(s.pathParameters['id']!) is CampaignGame ? null : '/',
+      pageBuilder: (c, s) =>
+          _page(c, s, ChallengeRoomsScreen(game: gameById(s.pathParameters['id']!)! as CampaignGame)),
     ),
     GoRoute(path: '/trophies', pageBuilder: (c, s) => _page(c, s, const TrophyHallScreen())),
     GoRoute(path: '/stats', pageBuilder: (c, s) => _page(c, s, const StatsScreen())),

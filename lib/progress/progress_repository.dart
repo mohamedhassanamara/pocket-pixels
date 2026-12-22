@@ -9,6 +9,11 @@ abstract class ProgressRepository {
   Future<PlayerProfile> load();
   Future<void> save(PlayerProfile profile);
   Future<void> reset();
+
+  /// Ghosts of time trials are kept apart from the profile: they are large and
+  /// change rarely.
+  String? ghost(String key);
+  Future<void> saveGhost(String key, String tape);
 }
 
 class SharedPrefsProgressRepository implements ProgressRepository {
@@ -37,8 +42,21 @@ class SharedPrefsProgressRepository implements ProgressRepository {
   @override
   Future<void> save(PlayerProfile profile) => _prefs.setString(key, jsonEncode(profile.toJson()));
 
+  static const _ghosts = 'pocket_pixels.ghost.';
+
   @override
-  Future<void> reset() => _prefs.remove(key);
+  Future<void> reset() async {
+    await _prefs.remove(key);
+    for (final k in _prefs.getKeys().where((k) => k.startsWith(_ghosts)).toList()) {
+      await _prefs.remove(k);
+    }
+  }
+
+  @override
+  String? ghost(String key) => _prefs.getString('$_ghosts$key');
+
+  @override
+  Future<void> saveGhost(String key, String tape) => _prefs.setString('$_ghosts$key', tape);
 }
 
 class InMemoryProgressRepository implements ProgressRepository {
@@ -55,5 +73,16 @@ class InMemoryProgressRepository implements ProgressRepository {
       stored = jsonDecode(jsonEncode(profile.toJson())) as Map<String, dynamic>;
 
   @override
-  Future<void> reset() async => stored = null;
+  Future<void> reset() async {
+    stored = null;
+    ghosts.clear();
+  }
+
+  final Map<String, String> ghosts = {};
+
+  @override
+  String? ghost(String key) => ghosts[key];
+
+  @override
+  Future<void> saveGhost(String key, String tape) async => ghosts[key] = tape;
 }

@@ -1,6 +1,7 @@
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 
 const int kWorlds = 6;
 const int kStagesPerWorld = 5;
@@ -133,6 +134,9 @@ class CampaignSpec {
     required this.targets,
     required this.modes,
     required this.bossMusic,
+    this.trialGold = const [],
+    this.rooms = const [],
+    this.masterEnding = const [],
   }) : assert(worlds.length == kWorlds, 'six worlds'),
        assert(targets.length == kCampaignStages, 'a target time per stage');
 
@@ -157,6 +161,17 @@ class CampaignSpec {
   final List<int> targets;
   final List<PostMode> modes;
   final Track bossMusic;
+
+  /// Seconds for gold in the time trial of every stage.
+  final List<double> trialGold;
+
+  /// The challenge rooms, in the order they are listed.
+  final List<ChallengeRoom> rooms;
+
+  /// Shown once the last boss falls in the Master Quest.
+  final List<Scene> masterEnding;
+
+  TrialTimes trial(int stage) => TrialTimes(stage < trialGold.length ? trialGold[stage] : targets[stage].toDouble());
 
   late final List<StageSpec> stages = [
     for (var i = 0; i < kCampaignStages; i++)

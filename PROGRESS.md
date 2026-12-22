@@ -176,7 +176,7 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
 
 - [x] 1. Branch and `PLAN_DEPTH.md` (`2252f09`)
 - [x] 2. Difficulty, Worlds, modifiers, save format 5, World map (`e4339d8`)
-- [ ] 3. The 32 level games
+- [x] 3. The 32 level games (`3592803`)
   - [x] Pixel Pairs (`a876848`)
   - [x] Number Hunt (`4510761`)
   - [x] Grid Recall (`768dc36`)
@@ -195,21 +195,30 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Steady Path (`dcb53ad`)
   - [x] Breath Orb (`d42d98f`)
   - [x] Sand Garden (`d4464f0`)
-  - [ ] Tidy Up
-  - [ ] Pixel Paint
+  - [x] Tidy Up (`19b8319`)
+  - [x] Pixel Paint (`4c17d75`)
   - [x] Slide 15 (`29800a2`)
   - [x] Light Flip (`2bcd8e6`)
   - [x] Pipe Flow (`22a99dc`)
   - [x] Laser Mirrors (`6ab9767`)
   - [x] Crate Push (`ba9269e`)
   - [x] Gem Swap (`e0c0dca`)
-  - [ ] Bubble Pop
-  - [ ] Koi Pond
-  - [ ] Lantern Drift
-  - [ ] Rain Window
+  - [x] Bubble Pop (`f55436d`)
+  - [x] Koi Pond (`e0ed660`)
+  - [x] Lantern Drift (`bd96fd7`)
+  - [x] Rain Window (`761950c`)
   - [x] Brick Bounce (`05f9110`)
   - [x] Block Drop (`a3262c8`)
-- [ ] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode
+- [x] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode (`3592803`)
 - [ ] 5. Adventure: Master Quest, Time Trials, ghosts, Challenge Rooms, daily
+  - [ ] Shared modes, rules, mirror, ghosts
+  - [ ] Quest: Pixel Quest
+  - [ ] Blade: Hollow Blade
+  - [ ] Star: Star Courier
+  - [ ] Brawl: Knight Brawl
+  - [ ] Runner: Mine Runner
+  - [ ] Rally: Pixel Rally
+  - [ ] Shadow: Shadow Step
+  - [ ] Saga: Tiny Saga
 - [ ] 6. Casino tables raised to 15
 - [ ] 7. Polish, final tests, docs

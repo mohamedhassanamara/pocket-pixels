@@ -10,7 +10,13 @@ import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_shop.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
+import 'package:pocket_pixels/games/depth/rank_medal.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
+import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
 
@@ -68,14 +74,20 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
   CampaignSpec get spec => widget.game.spec;
   late final List<WorldRoad> _roads = [for (var w = 0; w < kWorlds; w++) WorldRoad(widget.game.id, w)];
   int? _picked;
+  bool _master = false;
 
   int _next() {
     final c = ref.read(progressProvider).peekCampaign(widget.game.id);
     for (final s in spec.stages) {
-      if (c == null || c.goal(s.index) & Goal.clear == 0) return s.index;
+      if (c == null || _goals(c, s.index) & Goal.clear == 0) return s.index;
     }
     return kCampaignStages - 1;
   }
+
+  int _goals(CampaignState? c, int stage) => (_master ? c?.masterGoals[stage] : c?.goals[stage]) ?? 0;
+
+  bool _open(CampaignState? c, StageSpec s) =>
+      _master ? CampaignRules.isMasterUnlocked(c, s) : CampaignRules.isUnlocked(c, s);
 
   void _show(List<Scene> scenes) {
     final still = ref.read(progressProvider).settings.reduceMotion;
@@ -102,10 +114,11 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
     final stage = spec.stages[picked];
     final world = stage.world;
     final w = spec.worlds[world];
-    final open = CampaignRules.isUnlocked(c, stage);
-    final goals = c?.goal(picked) ?? 0;
-    final best = p.peekGame(widget.game.id)?.level(picked).bestTimeMs;
-    bool worldOpen(int i) => i >= 0 && i < kWorlds && CampaignRules.isUnlocked(c, spec.stages[i * kStagesPerWorld]);
+    final open = _open(c, stage);
+    final goals = _goals(c, picked);
+    final mode = _master ? LevelMode.master : LevelMode.normal;
+    final best = p.peekGame(widget.game.id)?.record(mode, picked)?.bestTimeMs;
+    bool worldOpen(int i) => i >= 0 && i < kWorlds && _open(c, spec.stages[i * kStagesPerWorld]);
     void go(int i) => setState(() => _picked = i * kStagesPerWorld);
 
     return PixelScaffold(
@@ -136,7 +149,7 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
               Expanded(
                 child: Column(
                   children: [
-                    PixelText('WORLD ${world + 1}', size: 7, color: pc(P.grey)),
+                    PixelText('${_master ? 'MASTER ' : ''}WORLD ${world + 1}', size: 7, color: pc(P.grey)),
                     const SizedBox(height: 4),
                     PixelText(w.name.toUpperCase(), size: 10, color: accent, align: TextAlign.center, maxLines: 2),
                   ],
@@ -164,8 +177,8 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
                       size: box.biggest,
                       painter: _MapPainter(spec, _roads[world], picked, [
                         for (var i = 0; i < kStagesPerWorld; i++)
-                          if (CampaignRules.isUnlocked(c, spec.stages[world * kStagesPerWorld + i]))
-                            c?.goal(world * kStagesPerWorld + i) ?? 0
+                          if (_open(c, spec.stages[world * kStagesPerWorld + i]))
+                            _goals(c, world * kStagesPerWorld + i)
                           else
                             -1,
                       ]),
@@ -227,10 +240,47 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
                   label: open ? 'PLAY' : 'LOCKED',
                   color: accent,
                   expand: true,
-                  onPressed: open ? () => context.push('/play/${widget.game.id}/$picked') : null,
+                  onPressed: open ? () => context.push(playPath(widget.game.id, picked, mode: mode)) : null,
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          if (CampaignRules.isCleared(c, picked))
+            _TrialPanel(
+              times: spec.trial(picked),
+              board: c?.boards[picked] ?? const [],
+              onRace: () => context.push(playPath(widget.game.id, picked, mode: LevelMode.trial)),
+            ),
+          const SectionTitle('MORE TO DO'),
+          PixelButton(
+            label: _master ? 'BACK TO THE CAMPAIGN' : 'MASTER QUEST',
+            icon: c?.endingSeen ?? false ? Sprites.flame : Sprites.lock,
+            color: pc(_master ? P.slate : P.red),
+            expand: true,
+            onPressed: !(c?.endingSeen ?? false)
+                ? null
+                : () => setState(() {
+                    _master = !_master;
+                    _picked = null;
+                  }),
+          ),
+          const SizedBox(height: 4),
+          PixelText(
+            c?.endingSeen ?? false
+                ? 'Everything the other way round, and harder. Stars: '
+                      '${c!.masterGoals.values.fold(0, (a, g) => a + Goal.count(g))}/${kCampaignStages * 3}'
+                : 'Opens with the ending.',
+            size: 6,
+            color: pc(P.grey),
+          ),
+          const SizedBox(height: 10),
+          PixelButton(
+            label: 'CHALLENGE ROOMS',
+            icon: Sprites.trophy,
+            color: pc(P.forest),
+            expand: true,
+            onPressed: () => context.push('/rooms/${widget.game.id}'),
           ),
           const SectionTitle('AFTER THE ENDING'),
           for (final s in spec.postStages)
@@ -272,6 +322,78 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
   }
 }
 
+/// Medal times of a stage and the best runs on this device.
+class _TrialPanel extends StatelessWidget {
+  const _TrialPanel({required this.times, required this.board, required this.onRace});
+
+  final TrialTimes times;
+  final List<int> board;
+  final VoidCallback onRace;
+
+  @override
+  Widget build(BuildContext context) => PixelPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PixelText('TIME TRIAL', color: pc(P.yellow)),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (rank, time) in [
+                    (Mastery.gold, times.gold),
+                    (Mastery.silver, times.silver),
+                    (Mastery.bronze, times.bronze),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        children: [
+                          RankMedal(rank, cell: 1.5),
+                          const SizedBox(width: 6),
+                          Flexible(child: PixelText(formatExact((time * 1000).round()), size: 7, maxLines: 1)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (board.isEmpty) PixelText('No run yet', size: 7, color: pc(P.grey)),
+                  for (final (i, ms) in board.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: PixelText(
+                        '${i + 1}. ${formatExact(ms)}',
+                        size: 7,
+                        maxLines: 1,
+                        color: pc(switch (times.medal(ms / 1000)) {
+                          3 => P.yellow,
+                          2 => P.white,
+                          1 => P.orange,
+                          _ => P.grey,
+                        }),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        PixelButton(label: 'RACE THE CLOCK', color: pc(P.blue), expand: true, onPressed: onRace),
+      ],
+    ),
+  );
+}
+
 class _GoalLine extends StatelessWidget {
   const _GoalLine(this.text, {required this.done});
 
@@ -305,8 +427,7 @@ class _PostRow extends StatelessWidget {
     final best = record == null
         ? '-'
         : switch (mode.record) {
-            RecordKind.time =>
-              '${formatDuration(Duration(milliseconds: record!.toInt()))}.${(record!.toInt() % 1000 ~/ 10).toString().padLeft(2, '0')}',
+            RecordKind.time => formatExact(record!.toInt()),
             RecordKind.score => '$record',
             RecordKind.stars => '$record/3',
           };

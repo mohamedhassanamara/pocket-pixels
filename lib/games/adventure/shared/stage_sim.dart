@@ -3,6 +3,8 @@ import 'dart:ui' show Offset;
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 
 /// Steps per second of every campaign engine.
 const int kStepsPerSecond = 60;
@@ -89,15 +91,55 @@ class Cue {
 
 /// What a stage starts from.
 class StageRun {
-  StageRun(this.stage, {this.found = 0, Map<String, dynamic>? data}) : data = data ?? {};
+  StageRun(
+    this.stage, {
+    this.found = 0,
+    Map<String, dynamic>? data,
+    this.kind = PlayKind.campaign,
+    this.rule = StageRule.none,
+    this.from = 0,
+    this.options = const {},
+    bool? master,
+    bool? mirrored,
+  }) : data = data ?? {},
+       master = master ?? kind == PlayKind.master,
+       mirrored = mirrored ?? kind == PlayKind.master;
+
+  /// The run for challenge room [r].
+  factory StageRun.room(ChallengeRoom r, StageSpec stage, {Map<String, dynamic>? data}) => StageRun(
+    stage,
+    data: data,
+    kind: PlayKind.room,
+    rule: r.rule,
+    from: r.from,
+    options: r.options,
+    master: r.master,
+    mirrored: r.mirrored,
+  );
 
   final StageSpec stage;
 
   /// Secrets found in earlier runs, one bit each.
   final int found;
 
-  /// The campaign's own save data. Changes are kept when the stage is cleared.
+  /// The campaign's own save data. Changes are kept when a campaign stage is
+  /// cleared.
   final Map<String, dynamic> data;
+
+  final PlayKind kind;
+  final StageRule rule;
+
+  /// Checkpoint to start from; 0 is the start.
+  final int from;
+
+  /// Settings of a challenge room only this game understands.
+  final Map<String, num> options;
+
+  /// Harder enemies, more hazards, and bosses with one more attack.
+  final bool master;
+
+  /// Shown the other way round. The rules do not need to know.
+  final bool mirrored;
 }
 
 /// The rules of one stage: plain Dart, stepped 60 times a second, no drawing.
@@ -125,6 +167,15 @@ abstract class StageSim {
   bool failed = false;
   final List<Cue> cues = [];
 
+  /// Set when the rule of the run was broken.
+  bool ruleBroken = false;
+
+  /// What a [StageRule] can limit, by name.
+  Map<String, int> get counts => const {};
+
+  /// Place and picture of the hero, in games with ghosts.
+  GhostPose? get ghostPose => null;
+
   int get hearts;
   int get maxHearts;
 
@@ -140,7 +191,36 @@ abstract class StageSim {
   void advance(StagePad pad) {
     if (won || failed) return;
     frame++;
-    step(pad);
+    final rule = run.rule;
+    step(
+      rule.banned == 0
+          ? pad
+          : StagePad(
+              x: pad.x,
+              y: pad.y,
+              held: pad.held & ~rule.banned,
+              pressed: pad.pressed & ~rule.banned,
+              drag: pad.drag,
+              taps: pad.taps,
+              touching: pad.touching,
+            ),
+    );
+    if (run.kind != PlayKind.campaign && !identical(rule, StageRule.none)) _check(rule);
+  }
+
+  void _check(StageRule r) {
+    final broken =
+        hits > (r.maxHits ?? hits) ||
+        falls > (r.maxFalls ?? falls) ||
+        time > (r.seconds ?? time) ||
+        r.most.entries.any((e) => (counts[e.key] ?? 0) > e.value) ||
+        won &&
+            (r.allSecrets && secrets & stage.allSecrets != stage.allSecrets ||
+                r.least.entries.any((e) => (counts[e.key] ?? 0) < e.value));
+    if (!broken) return;
+    ruleBroken = true;
+    won = false;
+    failed = true;
   }
 
   void cue(Sfx sfx, {Haptic? haptic, double shake = 0, int freeze = 0}) =>

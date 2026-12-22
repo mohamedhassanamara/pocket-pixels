@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_car.dart';
@@ -386,7 +387,8 @@ class RallyArtist extends StageArtist {
     }
     final w = _banner!.width;
     _rect(c, 88 - w / 2, y - 3, w + 5, size + 6, 0, 0.7);
-    _banner!.paint(c, Offset((90 - w / 2).roundToDouble(), y));
+    final at = Offset((90 - w / 2).roundToDouble(), y);
+    Mirror.upright(c, at.dx, w, () => _banner!.paint(c, at));
   }
 
   void _hud(Canvas c, StageLook s) {

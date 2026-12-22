@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
+import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 /// The level to build for [index] of [mode].
@@ -9,6 +10,13 @@ LevelConfig configFor(MiniGame game, LevelMode mode, int index) => switch (mode)
   LevelMode.daily when game.hasWorlds => LevelConfig.daily(game, index),
   LevelMode.classic => LevelConfig.classic(game.id, index),
   LevelMode.normal when game.hasWorlds => LevelConfig.world(game, index),
+  // Master stages, time trials, challenge rooms and daily stages of a campaign.
+  LevelMode.master || LevelMode.trial || LevelMode.challenge || LevelMode.daily => LevelConfig(
+    levelIndex: index,
+    seed: SeededRng.keySeed(game.id, LevelKey.of(mode, index).value),
+    difficulty: 1,
+    mode: mode,
+  ),
   _ => LevelConfig.forLevel(game.id, index, levelCount: game.levelCount),
 };
 

@@ -6,9 +6,11 @@ its own colour. A koi that gets close to its lily swims the last bit by itself,
 settles there and the flower opens fully; each snack on the way opens it a
 little. No timer and no way to fail. Wrong koi eating the food does no harm.
 
-**Difficulty curve:** 2 koi at the start, then 3, 4, 5 and 6 from levels 6, 13,
-20 and 26. Rocks to swim around appear at level 8 (up to 4). Koi notice food
-from 80 px at level 1 but only 52 px at level 30, and start further from home.
+**Difficulty mapping** (`tier` = difficulty × 29): 2 koi at the start, then 3, 4, 5 and 6 from tiers
+5, 12, 19 and 25. Rocks to swim around appear at tier 7 (up to 4). Koi notice food from 80 px at
+first but only from 52 px at the end (at least 46), and start further from home.
+
+**Modifiers:** only gentle ones: dawn, dusk or moonlight over the scene, rain, snow, or quieter music.
 
 **Shape mode:** each koi and its lily carry the same symbol.
 

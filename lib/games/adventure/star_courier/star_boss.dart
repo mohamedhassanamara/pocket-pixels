@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
+import 'package:pocket_pixels/games/adventure/star_courier/star_extras.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_sim.dart';
 
 enum StarAttack {
@@ -27,6 +28,26 @@ enum StarAttack {
 
   /// Lays mines.
   mines,
+
+  // Only in the Master Quest, one per boss.
+
+  /// Gulls come down in a wedge, three times.
+  flock,
+
+  /// Rows of shots close in from both sides, the second between the first.
+  pincer,
+
+  /// Rings from the far corners, left and right in turn.
+  echo,
+
+  /// Big lumps fall and break into three.
+  shards,
+
+  /// A band across the whole sky is stamped. Three times.
+  stamp,
+
+  /// Letters that turn round at the lower edge and come back up.
+  returned,
 }
 
 class StarPlan {
@@ -133,6 +154,7 @@ class StarBoss {
   static const double restY = 74;
   static const double half = 24;
   static const double beamHalf = 13;
+  static const double bandHalf = 17;
 
   double get _all => plan.core + plan.each * plan.parts.length;
   (String, double) get bar => (names[world], (core + parts.fold<double>(0, (a, p) => a + math.max(0, p.hp))) / _all);
@@ -140,7 +162,31 @@ class StarBoss {
   /// Every outer part is gone: the core fights alone.
   bool get second => parts.isEmpty;
   bool get weak => second && mode == StarMode.open;
-  int get tellSteps => second ? 38 : 46;
+  int get tellSteps => sim.run.master ? (second ? 28 : 34) : (second ? 38 : 46);
+
+  /// What it does in this phase; in the Master Quest one more thing.
+  List<StarAttack> get attacks => [...second ? plan.second : plan.first, if (sim.run.master) kMasterAttacks[world]];
+
+  /// Middle of the band that is about to be stamped.
+  double bandY = -1;
+
+  /// Where the next shots of [StarAttack.pincer] and [StarAttack.echo] come
+  /// from. They start far from the boss, so they are marked first.
+  Iterable<(double, double)> get marks {
+    if (mode != StarMode.tell && mode != StarMode.act) return const [];
+    final n = mode == StarMode.tell ? 0 : _count;
+    return switch (attack) {
+      StarAttack.pincer when n < 4 => [
+        for (var h = _firstRow + (n.isOdd ? 26 : 0); h < 312; h += 52) (n.isEven ? 2 : kSkyW - 2, h),
+      ],
+      StarAttack.echo when n < _echoes => [(n.isEven ? 26 : kSkyW - 26, 112)],
+      _ => const [],
+    };
+  }
+
+  double _firstRow = 118;
+
+  int get _echoes => second ? 5 : 4;
   int get openSteps => second ? 130 : 60;
   Iterable<(double, double)> get targets => [for (final p in parts) (x + p.dx, y + p.dy), if (second) (x, y)];
 
@@ -155,7 +201,8 @@ class StarBoss {
     for (final p in parts) {
       if (p.flash > 0) p.flash--;
     }
-    if (beamOn && (sim.x - beamX).abs() < beamHalf + StarSim.shipHalf - 1) sim.hurt();
+    if (beamOn && beamX >= 0 && (sim.x - beamX).abs() < beamHalf + StarSim.shipHalf - 1) sim.hurt();
+    if (beamOn && bandY >= 0 && (sim.y - bandY).abs() < bandHalf + StarSim.shipHalf - 1) sim.hurt();
     switch (mode) {
       case StarMode.enter:
         y += (restY - y) * 0.05;
@@ -170,6 +217,9 @@ class StarBoss {
         }
       case StarMode.tell:
         if (timer == 1) sim.cue(Sfx.chime1);
+        // One of the rows comes in at the height of the ship.
+        if (attack == StarAttack.pincer && timer == 1) _firstRow = 112 + (sim.y - 112) % 52;
+        if (attack == StarAttack.stamp && timer == 1) bandY = _bandAt();
         if (attack == StarAttack.beam) beamX = _count == 0 && timer == 1 ? sim.x : beamX;
         if (timer >= tellSteps) {
           _to(StarMode.act);
@@ -197,12 +247,14 @@ class StarBoss {
   }
 
   void _choose() {
-    final list = second ? plan.second : plan.first;
+    final list = attacks;
     attack = only ?? list[_turn++ % list.length];
     _count = 0;
     _diveX = sim.x.clamp(36, 144);
     _gap = 30 + sim.rng.nextInt(121).toDouble();
   }
+
+  double _bandAt() => sim.y.clamp(130, kSkyH - bandHalf);
 
   /// Places shots come from: the living parts, or the core.
   Iterable<(double, double)> get _guns => second ? [(x, y + 14)] : targets;
@@ -289,6 +341,66 @@ class StarBoss {
             ..cue(Sfx.tick);
         }
         if (timer > 130) _to(StarMode.open);
+      case StarAttack.flock:
+        if (timer % 60 == 1 && _count < 3) {
+          final mid = 50.0 + _count++ * 40;
+          for (var i = -2; i <= 2; i++) {
+            sim.spawn(1, mid + i * 19, -8.0 - i.abs() * 15, kind: FoeKind.dart);
+          }
+          sim.cue(Sfx.chime2);
+        }
+        if (timer > 250) _to(StarMode.open);
+      case StarAttack.pincer:
+        if (timer % 56 == 1 && _count < 4) {
+          for (final (px, py) in marks) {
+            sim.shoot(px, py, px < 90 ? 0 : math.pi);
+          }
+          _count++;
+          sim.cue(Sfx.whoosh);
+        }
+        if (timer > 300) _to(StarMode.open);
+      case StarAttack.echo:
+        if (timer % 48 == 1 && _count < _echoes) {
+          for (final (px, py) in marks) {
+            sim.ring(px, py, 12, _count * 0.26);
+          }
+          _count++;
+        }
+        if (timer > 290) _to(StarMode.open);
+      case StarAttack.shards:
+        if (timer % 44 == 1 && _count < (second ? 5 : 4)) {
+          _count++;
+          final a = math.atan2(sim.y - y, sim.x - x);
+          sim
+            ..pellets.add(
+              Pellet(x, y + 12, math.cos(a) * sim.pace * 0.95, math.sin(a) * sim.pace * 0.95, size: 11, splitAt: 70),
+            )
+            ..cue(Sfx.bump);
+        }
+        if (timer > (second ? 280 : 240)) _to(StarMode.open);
+      case StarAttack.stamp:
+        final beat = timer % (tellSteps + 26);
+        beamOn = timer < 26 || (beat < 26 && _count < 3);
+        if (timer == 1 || (beat == 0 && _count < 3)) sim.cue(Sfx.bump, shake: 3, haptic: Haptic.heavy);
+        if (beat == 26) {
+          _count++;
+          bandY = _count < 3 ? _bandAt() : -1;
+        }
+        if (_count >= 3) {
+          beamOn = false;
+          bandY = -1;
+          _to(StarMode.open);
+        }
+      case StarAttack.returned:
+        if (timer % 70 == 1 && _count < (second ? 3 : 2)) {
+          final odd = _count++ % 2;
+          for (var i = -3; i < 3 + odd; i++) {
+            final a = math.pi / 2 + (i + (1 - odd) * 0.5) * 0.17;
+            sim.pellets.add(Pellet(x, y + 12, math.cos(a) * sim.pace, math.sin(a) * sim.pace, returns: true));
+          }
+          sim.cue(Sfx.pop);
+        }
+        if (timer > (second ? 420 : 350)) _to(StarMode.open);
     }
   }
 
@@ -335,6 +447,7 @@ class StarBoss {
     sim.items.add(Item(Loot.capsule, x, y + 20));
     beamOn = false;
     beamX = -1;
+    bandY = -1;
     _turn = 0;
     _to(StarMode.wait);
   }

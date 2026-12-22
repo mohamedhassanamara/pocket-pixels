@@ -5,6 +5,7 @@ import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_boss.dart';
+import 'package:pocket_pixels/games/adventure/star_courier/star_extras.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_waves.dart';
 
 const double kCell = 20;
@@ -61,7 +62,7 @@ const Map<FoeKind, int> _strength = {
 };
 
 class Foe {
-  Foe(this.type, this.kind, this.x, this.y, this.hp, {this.big = false}) : startX = x;
+  Foe(this.type, this.kind, this.x, this.y, this.hp, {this.big = false, this.up = FoeUpgrade.none}) : startX = x;
 
   /// 0-3, picks the picture.
   final int type;
@@ -77,6 +78,12 @@ class Foe {
 
   /// The mid-boss.
   final bool big;
+
+  /// What the Master Quest adds.
+  final FoeUpgrade up;
+
+  /// A wait of [steps], shorter for upgraded creatures.
+  int wait(int steps) => (steps * up.wait).round();
   double get half => big ? 17 : 7;
 }
 
@@ -117,13 +124,20 @@ class Shot {
 }
 
 class Pellet {
-  Pellet(this.x, this.y, this.vx, this.vy, {this.size = 5});
+  Pellet(this.x, this.y, this.vx, this.vy, {this.size = 5, this.splitAt = 0, this.returns = false});
 
   double x;
   double y;
   double vx;
   double vy;
   final double size;
+  int age = 0;
+
+  /// Age at which it breaks into three; 0 is never.
+  final int splitAt;
+
+  /// Turns round once at the lower edge.
+  bool returns;
 }
 
 class StarSim extends StageSim {
@@ -160,6 +174,26 @@ class StarSim extends StageSim {
         _rows.add((c, n));
       }
     }
+    if (run.master && !stage.isPost) StarExtras.harden(_rows, stage.index);
+    _begin();
+  }
+
+  /// Starts at a later point of the route (1 is the checkpoint, 2 the captain or
+  /// the boss), and with what a room asks for: `weapon`, `power`, `bombs`,
+  /// `hearts`, `quiet` for a gun that does not fire, and `to` for an early end:
+  /// 1 at the checkpoint, 2 when the captain is beaten.
+  void _begin() {
+    final o = run.options;
+    weapon = Weapon.values[(o['weapon'] ?? 0).toInt()];
+    bombs = (o['bombs'] ?? bombs).toInt();
+    _hearts = (o['hearts'] ?? _hearts).toInt();
+    if (run.from > 0 && !stage.isPost) {
+      final rest = _rows.indexWhere((r) => r.$1 == '|') + 1;
+      final fight = _rows.indexWhere((r) => r.$1 == 'M' || r.$1 == 'Z');
+      row = _checkRow = run.from == 1 ? rest : fight;
+      power = 2;
+    }
+    power = (o['power'] ?? power).toInt();
   }
 
   late final bool hard;
@@ -187,6 +221,14 @@ class StarSim extends StageSim {
   int safeSteps = 60;
   int chain = 0;
   int _chainLeft = 0;
+
+  // What the rules of a room can count.
+  int _bombsUsed = 0;
+  int _beaten = 0;
+  int _missed = 0;
+  int _rocks = 0;
+  int _capsules = 0;
+  int _bestChain = 0;
   late int _hearts;
   final List<Foe> foes = [];
   final List<Block> blocks = [];
@@ -210,14 +252,25 @@ class StarSim extends StageSim {
   (String, double)? get boss => fight?.bar ?? (midBoss == null ? null : ('Patrol captain', midBoss!.hp / _midHp));
   @override
   double get progress => endless ? frame / limit : row / _rows.length;
-  double get _midHp => 110.0 + world * 22;
-  double get pace => (58 + world * 6) * (hard ? 1.25 : 1);
+  double get _midHp => (110.0 + world * 22) * (run.master ? 1.2 : 1);
+  double get pace => (58 + world * 6) * (hard ? 1.25 : (run.master ? StarExtras.pace : 1));
+
+  @override
+  Map<String, int> get counts => {
+    'bombs': _bombsUsed,
+    'beaten': _beaten,
+    'missed': _missed,
+    'rocks': _rocks,
+    'capsules': _capsules,
+    'chain': _bestChain,
+  };
   bool get held => midBoss != null || fight != null;
 
   @override
   void step(StagePad pad) {
     if (safeSteps > 0) safeSteps--;
     if (flash > 0) flash--;
+    _bestChain = math.max(_bestChain, chain);
     if (_chainLeft > 0 && --_chainLeft == 0) chain = 0;
     travelled += kScroll * kStep;
     _moveShip(pad);
@@ -256,6 +309,7 @@ class StarSim extends StageSim {
   void _bomb() {
     if (bombs == 0 || flash > 0) return;
     bombs--;
+    _bombsUsed++;
     flash = 40;
     safeSteps = math.max(safeSteps, 70);
     pellets.clear();
@@ -270,7 +324,7 @@ class StarSim extends StageSim {
   }
 
   void _fire() {
-    if (_leaving > 0) return;
+    if (_leaving > 0 || run.options['quiet'] == 1) return;
     void add(double ox, double vx, double vy, double p) => shots.add(Shot(weapon, x + ox, y - 8, vx, vy, p));
     switch (weapon) {
       case Weapon.spread:
@@ -304,6 +358,7 @@ class StarSim extends StageSim {
         _hearts = math.min(maxHearts, _hearts + 1);
         say(90, 90, 'CHECKPOINT', color: 8);
         cue(Sfx.success);
+        if (run.options['to'] == 1) won = true;
         return;
       case 'M':
         midBoss = Foe(3, FoeKind.bomber, 90, -20, _midHp, big: true);
@@ -333,6 +388,8 @@ class StarSim extends StageSim {
           items.add(Item(Loot.bomb, px, -kCell / 2));
         case '*':
           items.add(Item(Loot.bit, px, -kCell / 2));
+        case '!':
+          spawn(1, px, -kCell / 2, kind: FoeKind.mine);
         case final String g when '1234'.contains(g):
           spawn(int.parse(g) - 1, px, -kCell / 2);
       }
@@ -341,7 +398,8 @@ class StarSim extends StageSim {
 
   Foe spawn(int type, double px, double py, {FoeKind? kind}) {
     final k = kind ?? kFoes[world][type];
-    final f = Foe(type, k, px, py, _strength[k]! * (1 + world * 0.12) * (hard ? 1.3 : 1));
+    final up = run.master ? kFoeUpgrades[k]! : FoeUpgrade.none;
+    final f = Foe(type, k, px, py, _strength[k]! * (1 + world * 0.12) * (hard ? 1.3 : 1) * up.strength, up: up);
     foes.add(f);
     return f;
   }
@@ -356,6 +414,7 @@ class StarSim extends StageSim {
 
   void _breakRock(Block b) {
     b.hp = 0;
+    _rocks++;
     score += 5 * multiplier;
     puff(b.x, b.y, 3, sfx: Sfx.pop);
     if (rng.nextInt(4) == 0) items.add(Item(Loot.bit, b.x, b.y));
@@ -377,22 +436,27 @@ class StarSim extends StageSim {
         hurt();
       }
     }
+    for (final f in foes) {
+      if (!f.big && f.y > kSkyH + 14) _missed++;
+    }
     foes.removeWhere((f) => !f.big && (f.y > kSkyH + 14 || f.x < -30 || f.x > kSkyW + 30 || f.y < -40));
   }
 
   void _moveFoe(Foe f) {
     final t = f.timer;
+    final up = f.up;
+    final v = up.speed;
     switch (f.kind) {
       case FoeKind.dart:
-        f.y += (74 + world * 5) * kStep;
+        f.y += (74 + world * 5) * v * kStep;
       case FoeKind.weave:
         f
-          ..y += 50 * kStep
+          ..y += 50 * v * kStep
           ..x = (f.startX + math.sin(t / 24) * 26).clamp(8, 172);
-        if (t == 70 && f.y < y - 60) _aim(f.x, f.y);
+        if ((t == f.wait(70) || up.shots > 0 && t == f.wait(70) * 2) && f.y < y - 60) _aim(f.x, f.y);
       case FoeKind.swoop:
         if (f.y < 90 && f.vy == 0) {
-          f.y += 80 * kStep;
+          f.y += 80 * v * kStep;
         } else {
           if (f.vy == 0) {
             f
@@ -400,39 +464,39 @@ class StarSim extends StageSim {
               ..vx = (x - f.x).sign * 6;
           }
           f
-            ..vx += f.vx.sign * 1.6
+            ..vx += f.vx.sign * 1.6 * v
             ..x += f.vx * kStep
             ..y += f.vy * kStep;
         }
       case FoeKind.turret:
         f.y += kScroll * kStep;
-        if (t % 95 == 60 && f.y < y - 40) _aim(f.x, f.y);
+        if (t % f.wait(95) == f.wait(60) && f.y < y - 40) _aim(f.x, f.y);
       case FoeKind.ring:
         if (t < 90) {
           f.y += 62 * kStep;
         } else if (t > 210) {
           f.y -= 70 * kStep;
         }
-        if (t == 130) ring(f.x, f.y, 8, 0.2);
-        if (t == 185) ring(f.x, f.y, 8, 0.6);
+        if (t == f.wait(130)) ring(f.x, f.y, 8 + up.shots, 0.2);
+        if (t == f.wait(185)) ring(f.x, f.y, 8 + up.shots, 0.6);
       case FoeKind.bomber:
-        f.y += 30 * kStep;
-        if (t % 120 == 80 && f.y < y - 50) {
+        f.y += 30 * v * kStep;
+        if (t % f.wait(120) == f.wait(80) && f.y < y - 50) {
           for (final a in const [-0.4, 0.0, 0.4]) {
             _aim(f.x, f.y, turn: a);
           }
         }
       case FoeKind.seeker:
-        final v = 46.0 + world * 2;
+        final fall = (46.0 + world * 2) * v;
         if (f.y < y - 20) {
           f.vx = f.vx * 0.96 + (x - f.x).clamp(-60.0, 60.0) * 0.04;
         }
         f
           ..x += f.vx * kStep
-          ..y += v * kStep;
+          ..y += fall * kStep;
       case FoeKind.mine:
         f.y += (kScroll + 6) * kStep;
-        if (t == 260) _burst(f);
+        if (t == f.wait(260)) _burst(f);
     }
   }
 
@@ -440,7 +504,7 @@ class StarSim extends StageSim {
     f.hp = 0;
     foes.remove(f);
     puff(f.x, f.y, 6, count: 12, sfx: Sfx.pop);
-    if (f.y < y - 24) ring(f.x, f.y, 4, math.pi / 4);
+    if (f.y < y - 24) ring(f.x, f.y, 4 + f.up.shots, math.pi / 4);
   }
 
   void _moveMidBoss(Foe f) {
@@ -454,6 +518,12 @@ class StarSim extends StageSim {
     if (beat == 250) {
       for (var i = -2; i <= 2; i++) {
         shoot(f.x, f.y + 10, math.pi / 2 + i * 0.32);
+      }
+    }
+    // A Master captain adds a second fan through the gaps of the first.
+    if (run.master && beat == 285) {
+      for (var i = -2; i < 2; i++) {
+        shoot(f.x, f.y + 10, math.pi / 2 + (i + 0.5) * 0.32);
       }
     }
   }
@@ -479,6 +549,7 @@ class StarSim extends StageSim {
       ..hp -= n
       ..flash = 5;
     if (f.hp > 0) return;
+    _beaten++;
     chain++;
     _chainLeft = 200;
     final worth = f.big ? 400 : 10 + _strength[f.kind]! * 4;
@@ -493,6 +564,7 @@ class StarSim extends StageSim {
     }
     if (f.big) {
       midBoss = null;
+      if (run.options['to'] == 2) won = true;
       pellets.clear();
       items
         ..add(Item(Loot.capsule, f.x, f.y))
@@ -556,7 +628,21 @@ class StarSim extends StageSim {
     for (final p in pellets.toList()) {
       p
         ..x += p.vx * kStep
-        ..y += p.vy * kStep;
+        ..y += p.vy * kStep
+        ..age += 1;
+      if (p.returns && p.y > kSkyH - 12) {
+        p
+          ..returns = false
+          ..vy = -p.vy;
+      }
+      if (p.age == p.splitAt) {
+        pellets.remove(p);
+        for (final a in const [-0.5, 0.0, 0.5]) {
+          shoot(p.x, p.y, math.pi / 2 + a);
+        }
+        cue(Sfx.pop);
+        continue;
+      }
       final reach = p.size / 2 + shipHalf - 0.5;
       if ((p.x - x).abs() < reach && (p.y - y).abs() < reach) hurt();
     }
@@ -589,6 +675,7 @@ class StarSim extends StageSim {
           puff(x, y - 8, 14, count: 20, sfx: Sfx.star, freeze: 5);
           say(x, y - 18, 'PARCEL!', color: 7);
         case Loot.capsule:
+          _capsules++;
           if (w == weapon) {
             power = math.min(4, power + 1);
           } else {

@@ -95,13 +95,17 @@ class ChallengeRoom {
 
 /// Medal times of a stage in time trials.
 class TrialTimes {
-  const TrialTimes(this.gold);
+  const TrialTimes(this.gold, {this.spread = usual});
+
+  /// Silver and bronze as multiples of gold.
+  static const (double, double) usual = (1.25, 1.6);
 
   /// Seconds.
   final double gold;
+  final (double, double) spread;
 
-  double get silver => (gold * 1.25 * 2).ceil() / 2;
-  double get bronze => (gold * 1.6 * 2).ceil() / 2;
+  double get silver => (gold * spread.$1 * 2).ceil() / 2;
+  double get bronze => (gold * spread.$2 * 2).ceil() / 2;
 
   /// 3 for gold, 2 for silver, 1 for bronze, 0 for no medal.
   int medal(double seconds) => seconds <= gold

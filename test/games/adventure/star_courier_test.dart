@@ -9,6 +9,7 @@ import 'package:pocket_pixels/games/adventure/star_courier/star_sim.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_waves.dart';
 
 import '../../helpers/campaign_harness.dart';
+import 'star_courier_pilot.dart';
 
 const _game = StarCourierGame();
 
@@ -22,33 +23,11 @@ void _run(StarSim s, int steps, [StagePad pad = StagePad.none]) {
   }
 }
 
-/// Columns the ship can be in, row by row, when it may shoot rocks.
-List<Set<int>> _ways(List<String> rows) {
-  var now = {for (var c = 0; c < 9; c++) c};
-  final out = <Set<int>>[];
-  for (final r in rows) {
-    final next = <int>{};
-    // Straight on, then along this row, at most three columns.
-    for (final c in now) {
-      if (r[c] == '#') continue;
-      for (final dir in const [-1, 1]) {
-        for (var k = 0; k <= 3; k++) {
-          final n = c + dir * k;
-          if (n < 0 || n > 8 || r[n] == '#') break;
-          next.add(n);
-        }
-      }
-    }
-    out.add(next);
-    now = next;
-  }
-  return out;
-}
-
 void main() {
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(_game, steps: 1500);
+  checkCampaignExtras(_game);
 
   group('routes', () {
     test('chunks are nine columns of known glyphs', () {
@@ -74,7 +53,7 @@ void main() {
           for (final c in route.split(''))
             if (StarWaves.all.containsKey(c)) ...StarWaves.rowsOf(c),
         ];
-        final ways = _ways(rows);
+        final ways = starWays(rows);
         var parcels = 0;
         for (final (n, r) in rows.indexed) {
           expect(ways[n], isNotEmpty, reason: '${stage.label} row $n');

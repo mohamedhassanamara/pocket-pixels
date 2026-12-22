@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
@@ -76,8 +77,9 @@ class StarArtist extends StageArtist {
       final r = p.size / 2;
       _rect(canvas, p.x - r - 1, p.y - r, p.size + 2, p.size, 0);
       _rect(canvas, p.x - r, p.y - r - 1, p.size, p.size + 2, 0);
-      _rect(canvas, p.x - r, p.y - r, p.size, p.size, k.pellet);
-      _rect(canvas, p.x - 1, p.y - 1, 2, 2, 4);
+      // Letters that will come back are white with a coloured seal.
+      _rect(canvas, p.x - r, p.y - r, p.size, p.size, p.returns ? 4 : k.pellet);
+      _rect(canvas, p.x - 1, p.y - 1, 2, 2, p.returns ? k.pellet : 4);
     }
     s.fx.paint(canvas);
     if (sim.flash > 0 && !s.reduceMotion) {
@@ -87,7 +89,7 @@ class StarArtist extends StageArtist {
         ..style = PaintingStyle.fill;
       canvas.drawRect(Rect.fromCenter(center: Offset(sim.x, sim.y), width: r * 2, height: r * 2), _p);
     }
-    _hud(canvas);
+    Mirror.whole(canvas, () => _hud(canvas));
   }
 
   // --- behind everything -------------------------------------------------------
@@ -141,7 +143,9 @@ class StarArtist extends StageArtist {
         _rect(c, i.x - 7, y - 6, 14, 13, 7, sim.frame % 30 < 15 ? 0.5 : 0.2);
         _put(c, StarSprites.parcel, i.x, y);
       case Loot.capsule:
-        _put(c, StarSprites.capsules[sim.capsule(i).index], i.x, y);
+        final spr = StarSprites.capsules[sim.capsule(i).index];
+        // There is a letter on it.
+        Mirror.upright(c, i.x - spr.spriteWidth / 2, spr.spriteWidth.toDouble(), () => _put(c, spr, i.x, y));
       case Loot.heart:
         _rect(c, i.x - 6, y - 6, 12, 12, 4, 0.35);
         _put(c, StageHud.heart, i.x, y);
@@ -162,9 +166,12 @@ class StarArtist extends StageArtist {
       _put(c, spr, x, f.y, scale: 3);
       return;
     }
-    if (f.kind == FoeKind.mine && f.timer > 200 && f.timer % 12 < 6) _rect(c, f.x - 8, f.y - 7, 16, 14, 5, 0.6);
+    if (f.kind == FoeKind.mine && f.timer > f.wait(260) - 60 && f.timer % 12 < 6) {
+      _rect(c, f.x - 8, f.y - 7, 16, 14, 5, 0.6);
+    }
     _put(c, spr, x, f.y);
-    if (f.kind == FoeKind.turret && f.timer % 95 > 35 && f.timer % 95 < 60 && f.timer % 8 < 4) {
+    final beat = f.timer % f.wait(95);
+    if (f.kind == FoeKind.turret && beat > f.wait(60) - 25 && beat < f.wait(60) && f.timer % 8 < 4) {
       _rect(c, f.x - 2, f.y + 5, 4, 4, 7);
     }
   }
@@ -212,6 +219,23 @@ class StarArtist extends StageArtist {
         _rect(c, b.beamX - StarBoss.beamHalf, 0, w, kSkyH, 5, 0.35);
         _rect(c, b.beamX - StarBoss.beamHalf, 0, 1, kSkyH, 5);
         _rect(c, b.beamX + StarBoss.beamHalf - 1, 0, 1, kSkyH, 5);
+      }
+    }
+    if (b.bandY >= 0) {
+      const h = StarBoss.bandHalf * 2;
+      if (b.beamOn) {
+        _rect(c, 0, b.bandY - StarBoss.bandHalf, kSkyW, h, k.pellet);
+        _rect(c, 0, b.bandY - 11, kSkyW, 22, 4);
+      } else if (sim.frame % 10 < 6) {
+        _rect(c, 0, b.bandY - StarBoss.bandHalf, kSkyW, h, 5, 0.35);
+        _rect(c, 0, b.bandY - StarBoss.bandHalf, kSkyW, 1, 5);
+        _rect(c, 0, b.bandY + StarBoss.bandHalf - 1, kSkyW, 1, 5);
+      }
+    }
+    if (sim.frame % 10 < 6) {
+      for (final (mx, my) in b.marks) {
+        _rect(c, mx - 5, my - 5, 10, 10, 5);
+        _rect(c, mx - 3, my - 3, 6, 6, 7);
       }
     }
     final telling = b.mode == StarMode.tell;

@@ -135,6 +135,7 @@ class CampaignSpec {
     required this.modes,
     required this.bossMusic,
     this.trialGold = const [],
+    this.trialSpread = TrialTimes.usual,
     this.rooms = const [],
     this.masterEnding = const [],
   }) : assert(worlds.length == kWorlds, 'six worlds'),
@@ -165,13 +166,17 @@ class CampaignSpec {
   /// Seconds for gold in the time trial of every stage.
   final List<double> trialGold;
 
+  /// Silver and bronze as multiples of gold; closer where the pace is fixed.
+  final (double, double) trialSpread;
+
   /// The challenge rooms, in the order they are listed.
   final List<ChallengeRoom> rooms;
 
   /// Shown once the last boss falls in the Master Quest.
   final List<Scene> masterEnding;
 
-  TrialTimes trial(int stage) => TrialTimes(stage < trialGold.length ? trialGold[stage] : targets[stage].toDouble());
+  TrialTimes trial(int stage) =>
+      TrialTimes(stage < trialGold.length ? trialGold[stage] : targets[stage].toDouble(), spread: trialSpread);
 
   late final List<StageSpec> stages = [
     for (var i = 0; i < kCampaignStages; i++)

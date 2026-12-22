@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show Offset;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_boss.dart';
+import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_extras.dart';
 import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_streets.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
@@ -64,7 +66,7 @@ const List<List<BruiserKind>> kBruisers = [
 enum FoeState { walk, windup, strike, recover, dazed, down, held, thrown }
 
 class Bruiser {
-  Bruiser(this.type, this.kind, this.x, this.lane, this.hp) : y = kLaneY[lane];
+  Bruiser(this.type, this.kind, this.x, this.lane, this.hp, this.rules) : y = kLaneY[lane];
 
   /// 0-3, picks the look.
   final int type;
@@ -82,7 +84,7 @@ class Bruiser {
   int flash = 0;
   int wait = 40;
   int walked = 0;
-  KindRules get rules => kRules[kind]!;
+  final KindRules rules;
 
   void to(FoeState s) {
     state = s;
@@ -146,11 +148,12 @@ class BrawlSim extends StageSim {
     world = stage.isPost ? 0 : stage.world;
     petraKnown = run.data['petra'] == true || stage.isPost;
     if (petraKnown && run.data['who'] == 1) hero = 1;
+    if (run.options['hero'] case final h?) hero = h.toInt().clamp(0, 1);
     _hearts = maxHearts;
     var x = 0.0;
     var n = 0;
     if (!survival) {
-      for (final c in BrawlStreets.blocksOf(BrawlStreets.routes[stage.index])) {
+      for (final c in _route()) {
         if (c == '|') {
           _checks.add(x);
           continue;
@@ -182,7 +185,39 @@ class BrawlSim extends StageSim {
         x += kView;
       }
       length = x;
+      if (run.master) addMasterTraps(this);
+      _startAt(run.from);
     }
+    if (run.options['arm'] case final a?) {
+      arm = Arm.values[a.toInt() % Arm.values.length];
+      armUses = 9;
+    }
+  }
+
+  /// The blocks of this run; a room can end after `blocks` of them.
+  List<String> _route() {
+    final all = BrawlStreets.blocksOf(BrawlStreets.routes[stage.index]);
+    final most = run.options['blocks'];
+    if (most == null) return all;
+    var n = 0;
+    return all.takeWhile((c) => c == '|' || n++ < most).toList();
+  }
+
+  /// 1 starts at the checkpoint, 2 where the boss waits. Anything else is the
+  /// beginning.
+  void _startAt(int from) {
+    if (from == 1 && _checks.isNotEmpty) {
+      _checkX = _checks.removeAt(0);
+    } else if (from == 2 && bossX >= 0) {
+      _checks.clear();
+      _checkX = bossX;
+    } else {
+      return;
+    }
+    camera = _checkX;
+    x = _checkX + 24;
+    _nextFight = fights.indexWhere((f) => f.$1 >= _checkX);
+    if (_nextFight < 0) _nextFight = fights.length;
   }
 
   late final bool survival;
@@ -193,6 +228,9 @@ class BrawlSim extends StageSim {
   int pages = 0;
   final List<double> _checks = [];
   double _checkX = 0;
+
+  /// Checkpoints that are still ahead.
+  Iterable<double> get checkpoints => _checks;
   final List<(double, List<String>)> fights = [];
   int _nextFight = 0;
   List<String> _waves = const [];
@@ -233,10 +271,18 @@ class BrawlSim extends StageSim {
   final List<Trap> traps = [];
   BrawlBoss? fight;
 
+  final Map<String, int> _counts = {};
+
+  /// What the hero did, for the rules of challenge rooms.
+  @override
+  Map<String, int> get counts => _counts;
+
+  void _count(String what) => _counts[what] = (_counts[what] ?? 0) + 1;
+
   @override
   int get hearts => _hearts;
   @override
-  int get maxHearts => 6;
+  int get maxHearts => run.options['hearts']?.toInt() ?? 6;
   @override
   (String, double)? get boss => fight?.bar;
   @override
@@ -254,7 +300,7 @@ class BrawlSim extends StageSim {
     if (_laneWait > 0) _laneWait--;
     if (_specialWait > 0) _specialWait--;
     if (goSteps > 0) goSteps--;
-    if (petraKnown && foes.isEmpty && fight == null && pad.taps.any((t) => t.dy > 14 && t.dy < 42 && t.dx < 34)) {
+    if (petraKnown && foes.isEmpty && fight == null && pad.taps.any(_onPicture)) {
       _swap();
     }
     _moveHero(pad);
@@ -264,6 +310,9 @@ class BrawlSim extends StageSim {
     _runStage();
     fight?.step();
   }
+
+  /// The picture stays in its corner of the screen, also in a mirrored stage.
+  bool _onPicture(Offset t) => t.dy > 14 && t.dy < 42 && (run.mirrored ? kView - t.dx : t.dx) < 34;
 
   void _swap() {
     hero = 1 - hero;
@@ -294,6 +343,7 @@ class BrawlSim extends StageSim {
     }
     if (pad.dDown && _specialWait == 0 && _hearts > 1 && z == 0 && move != Move.special) {
       _release();
+      _count('specials');
       _hearts--;
       _specialWait = 90;
       _to(Move.special);
@@ -309,16 +359,20 @@ class BrawlSim extends StageSim {
         }
         if (pad.y != 0 && _laneWait == 0 && z == 0) _changeLane(pad.y > 0 ? 1 : 0);
         if (pad.cDown && z == 0) {
+          _count('jumps');
           _vz = 215;
           z = 0.1;
           cue(Sfx.whoosh);
         } else if (pad.aDown && z > 6) {
+          _count('kicks');
           _to(Move.airKick);
           cue(Sfx.whoosh);
         } else if (pad.aDown && z == 0) {
           combo = 0;
+          _count('punches');
           _to(Move.light);
         } else if (pad.bDown && z == 0) {
+          _count('heavies');
           _to(Move.heavy);
         } else if (pad.x != 0 && z == 0) {
           _tryGrab();
@@ -332,6 +386,7 @@ class BrawlSim extends StageSim {
           _queued = false;
           if (on) {
             combo++;
+            _count('punches');
             if (pad.x != 0) face = pad.x > 0 ? 1 : -1;
             _to(Move.light);
           } else {
@@ -370,6 +425,7 @@ class BrawlSim extends StageSim {
   void _changeLane(int to) {
     if (to == lane) return;
     lane = to;
+    _count('lanes');
     _laneWait = 12;
     cue(Sfx.tick);
   }
@@ -379,6 +435,7 @@ class BrawlSim extends StageSim {
       if (f.state != FoeState.dazed || f.lane != lane || f.kind == BruiserKind.brute) continue;
       final d = (f.x - x) * face;
       if (d < 0 || d > 17) continue;
+      _count('grabs');
       holding = f..to(FoeState.held);
       _knees = 0;
       _to(Move.hold);
@@ -402,6 +459,7 @@ class BrawlSim extends StageSim {
     if (pad.y != 0 && _laneWait == 0) _changeLane(pad.y > 0 ? 1 : 0);
     if (pad.aDown && _knees < 3) {
       _knees++;
+      _count('knees');
       f.hp -= 1.5 * strength;
       f.flash = 6;
       puff(f.x, f.y - 16, 4, count: 6, sfx: Sfx.bump, freeze: 3);
@@ -414,6 +472,7 @@ class BrawlSim extends StageSim {
     } else if (pad.bDown || pad.cDown) {
       if (pad.x != 0) face = pad.x > 0 ? 1 : -1;
       holding = null;
+      _count('throws');
       f
         ..to(FoeState.thrown)
         ..vx = face * 190.0
@@ -506,6 +565,8 @@ class BrawlSim extends StageSim {
 
   void _beaten(Bruiser f) {
     foes.remove(f);
+    _count('beaten');
+    if (f.state == FoeState.thrown) _count('bowled');
     if (identical(holding, f)) holding = null;
     score += 30 + f.rules.hp.round() * 5;
     puff(f.x, f.y - 16, 4, count: 20, sfx: Sfx.pop, shake: 1, freeze: 4);
@@ -517,6 +578,7 @@ class BrawlSim extends StageSim {
     puff(c.x, kLaneY[c.lane] - 8, 15, count: 6, sfx: Sfx.bump);
     if (c.hp > 0) return;
     crates.remove(c);
+    _count('crates');
     puff(c.x, kLaneY[c.lane] - 8, 14, count: 14, sfx: Sfx.pop);
     if (c.loot == Loot.coins) {
       score += 50;
@@ -533,15 +595,18 @@ class BrawlSim extends StageSim {
       final top = y - 34;
       switch (d.loot) {
         case Loot.apple || Loot.meal:
+          _count('snacks');
           _hearts = math.min(maxHearts, _hearts + (d.loot == Loot.meal ? 3 : 1));
           puff(x, y - 20, 5, sfx: Sfx.chime3);
         case Loot.page:
           secrets |= 1 << d.secret;
+          _count('pages');
           score += 150;
           puff(x, y - 20, 7, count: 20, sfx: Sfx.star, freeze: 5);
           say(x, top, 'RECIPE PAGE', color: 7);
         case Loot.weapon:
           arm = d.arm;
+          _count('weapons');
           armUses = 9;
           say(x, top, d.arm.name.toUpperCase());
           cue(Sfx.select);
@@ -564,8 +629,10 @@ class BrawlSim extends StageSim {
   int get _busy => foes.where((f) => f.state == FoeState.windup || f.state == FoeState.strike).length;
 
   Bruiser spawn(int type, double px, int inLane) {
-    final kind = kBruisers[world][type];
-    final f = Bruiser(type, kind, px, inLane, kRules[kind]!.hp * (1 + world * 0.1 + (survival ? round * 0.03 : 0)))
+    final up = run.master ? kUpgrades[kBruisers[world][type]] : null;
+    final kind = up?.kind ?? kBruisers[world][type];
+    final rules = up?.rules ?? kRules[kind]!;
+    final f = Bruiser(type, kind, px, inLane, rules.hp * (1 + world * 0.1 + (survival ? round * 0.03 : 0)), rules)
       ..face = px > x ? -1 : 1
       ..wait = 20 + rng.nextInt(50);
     foes.add(f);
@@ -663,7 +730,7 @@ class BrawlSim extends StageSim {
       BruiserKind.lancer => (24.0, 38.0),
       _ => (12.0, r.reach - 4),
     };
-    final room = _busy < (world == 0 ? 1 : 2);
+    final room = _busy < (world == 0 && !run.master ? 1 : 2);
     // Without a turn to strike, keeps a little more distance.
     final far = room && f.wait == 0 ? 0.0 : 16.0;
     final v = r.speed * kStep;

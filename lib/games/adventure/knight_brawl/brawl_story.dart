@@ -1,4 +1,5 @@
 import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_boss.dart';
+import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_extras.dart';
 import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
@@ -126,6 +127,33 @@ final CampaignSpec brawlSpec = CampaignSpec(
         Line('', 'Everybody came, even the ones Pom had thrown into things.'),
         Line(_petra, 'Next year I am coming along. I have a hammer.'),
         Line('', 'Petra is ready to fight. Tap the picture in the corner to switch.'),
+      ],
+    ),
+  ],
+  trialGold: kBrawlGold,
+  rooms: kBrawlRooms,
+  masterEnding: [
+    Scene(
+      _places[0].plus([
+        ArtPiece(BrawlSprites.pomBust, 34, 168, scale: 3, bob: 2),
+        const ArtPiece(BrawlSprites.meal, 88, 168, scale: 5),
+        ArtPiece(BrawlSprites.petraBust, 144, 168, scale: 3, bob: 2),
+      ]),
+      const [
+        Line(_petra, 'You beat them all again. The recipe was never gone this time.'),
+        Line(_pom, 'I know. But the walk makes you so hungry.'),
+        Line('', 'They set out a second pot. It was, on balance, the right decision.'),
+      ],
+    ),
+    Scene(
+      _places[5].plus([
+        ArtPiece(BrawlSprites.bossBusts[5], 60, 168, scale: 4, bob: 2),
+        ArtPiece(BrawlSprites.bossBusts[0], 134, 168, scale: 3, bob: 2),
+      ]),
+      const [
+        Line(_duke, 'He threw me into the same table. Twice. We are friends now.'),
+        Line('Baron Bun', 'Does he know you still have the big spoon?'),
+        Line(_duke, 'Shh. I am giving it to him for his birthday.'),
       ],
     ),
   ],

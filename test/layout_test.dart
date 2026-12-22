@@ -11,7 +11,7 @@ void main() {
   final routes = [
     '/', '/category/calm', '/category/focus', '/category/memory', '/category/play', //
     '/category/adventure', '/category/casino', '/game/pixel_slots', //
-    '/game/bubble_pop', '/stats', '/shop', '/achievements', '/settings',
+    '/game/bubble_pop', '/stats', '/shop', '/achievements', '/settings', '/trophies',
     for (final g in gameRegistry) '/play/${g.id}/0',
   ];
   for (final MapEntry(key: name, value: size) in sizes.entries) {

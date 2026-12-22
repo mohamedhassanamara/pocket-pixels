@@ -74,7 +74,7 @@ const List<HeroClass> kHeroes = [
     mag: (7, 1.6),
     def: (8, 1.6),
     spd: 7,
-    weapon: 'Wrench',
+    weapon: 'Larkch',
     armour: 'Apron',
     skills: [
       Skill('Jolt', 1, 3, element: Element.spark, power: 1.7, text: 'Spark on one foe'),
@@ -84,7 +84,7 @@ const List<HeroClass> kHeroes = [
     ],
   ),
   HeroClass(
-    'Wren',
+    'Lark',
     'Kite rider',
     hp: (27, 5.6),
     mp: (10, 1.8),

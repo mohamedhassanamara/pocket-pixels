@@ -192,7 +192,7 @@ class _DailyMixButton extends ConsumerWidget {
           ? null
           : () {
               final g = gameById(mix[step])!;
-              final level = profile.peekGame(g.id)?.nextLevel(g.levelCount) ?? 0;
+              final level = dailyMixLevel(g, profile, dateKey(DateTime.now()));
               unawaited(context.push('/play/${g.id}/$level?mix=1'));
             },
       child: Column(

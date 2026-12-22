@@ -190,7 +190,7 @@ class _GameShellState extends ConsumerState<GameShell> {
         return (label: 'MIX DONE!', action: _quit);
       }
       final nextGame = gameById(mix[idx + 1])!;
-      final level = ref.read(progressProvider).peekGame(nextGame.id)?.nextLevel(nextGame.levelCount) ?? 0;
+      final level = dailyMixLevel(nextGame, ref.read(progressProvider), dateKey(DateTime.now()));
       return (label: 'NEXT GAME', action: () => context.pushReplacement('/play/${nextGame.id}/$level?mix=1'));
     }
     if (_config.isEndless || !r.cleared || widget.levelIndex + 1 >= game.levelCount) return null;

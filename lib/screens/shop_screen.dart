@@ -19,7 +19,9 @@ class ShopScreen extends ConsumerWidget {
       children: [
         SectionTitle(title),
         for (final item in Shop.items.where(
-          (i) => i.kind == kind && (!i.reward || (p.owned.contains(i.id) && !p.settings.hideCasino)),
+          (i) =>
+              i.kind == kind &&
+              (!i.reward || (p.owned.contains(i.id) && (kind != CosmeticKind.frame || !p.settings.hideCasino))),
         ))
           _ShopRow(item: item, profile: p),
       ],
@@ -44,6 +46,7 @@ class ShopScreen extends ConsumerWidget {
           section('THEMES', CosmeticKind.theme),
           section('HUD FRAMES', CosmeticKind.frame),
           section('PETS', CosmeticKind.pet),
+          if (p.owned.contains(Shop.goldenCartridge)) section('CARTRIDGES', CosmeticKind.cartridge),
         ],
       ),
     );
@@ -60,14 +63,22 @@ class _ShopRow extends ConsumerWidget {
     CosmeticKind.theme => profile.theme == item.id,
     CosmeticKind.frame => profile.hudFrame == item.id,
     CosmeticKind.pet => profile.pet == item.id,
+    CosmeticKind.cartridge => profile.cartridge == item.id,
   };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final owned = profile.owned.contains(item.id);
+    final owned = item.kind == CosmeticKind.cartridge || profile.owned.contains(item.id);
     final ctrl = ref.read(progressProvider.notifier);
     final preview = switch (item.kind) {
       CosmeticKind.pet => SpriteView(item.preview!, cell: 3),
+      CosmeticKind.cartridge => Container(
+        width: 36,
+        height: 30,
+        color: pc(item.id == Shop.goldenCartridge ? P.yellow : P.slate),
+        padding: const EdgeInsets.all(6),
+        child: ColoredBox(color: pc(P.ink)),
+      ),
       CosmeticKind.frame => Container(
         width: 36,
         height: 36,

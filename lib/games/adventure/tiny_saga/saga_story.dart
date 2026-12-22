@@ -35,7 +35,7 @@ const List<int> kSagaTargets = [
 
 final CampaignSpec sagaSpec = CampaignSpec(
   hero: SagaSprites.olli,
-  heroName: 'Tam, Wren and Olli',
+  heroName: 'Tam, Lark and Olli',
   secretName: 'lost notes',
   stageSecrets: (3, 1),
   targets: kSagaTargets,
@@ -48,7 +48,7 @@ final CampaignSpec sagaSpec = CampaignSpec(
     pieces: [
       ArtPiece(SagaSprites.thickets[0], 7, 38, scale: 1.5),
       const ArtPiece(SagaSprites.tam, 21, 42),
-      const ArtPiece(SagaSprites.wren, 36, 44),
+      const ArtPiece(SagaSprites.lark, 36, 44),
       const ArtPiece(SagaSprites.olli, 51, 42),
       const ArtPiece(SagaSprites.note, 64, 22),
     ],
@@ -69,13 +69,13 @@ final CampaignSpec sagaSpec = CampaignSpec(
     Scene(
       _places[0].plus([
         const ArtPiece(SagaSprites.tam, 46, 172, scale: 3),
-        const ArtPiece(SagaSprites.wren, 90, 172, scale: 3, bob: 2),
+        const ArtPiece(SagaSprites.lark, 90, 172, scale: 3, bob: 2),
         const ArtPiece(SagaSprites.olli, 134, 172, scale: 3),
       ]),
       const [
         Line('Olli', 'I cannot bake without humming. The bread comes out SQUARE.'),
         Line('Tam', 'I have a wrench.'),
-        Line('Wren', 'I have a kite. And I saw which way it went.'),
+        Line('Lark', 'I have a kite. And I saw which way it went.'),
         Line('Olli', 'I have soup. That makes us an expedition.'),
       ],
     ),
@@ -97,7 +97,7 @@ final CampaignSpec sagaSpec = CampaignSpec(
     Scene(
       _places[0].plus([
         const ArtPiece(SagaSprites.tam, 30, 174, scale: 2, bob: 3),
-        const ArtPiece(SagaSprites.wren, 62, 174, scale: 2, bob: 2),
+        const ArtPiece(SagaSprites.lark, 62, 174, scale: 2, bob: 2),
         const ArtPiece(SagaSprites.olli, 94, 174, scale: 2, bob: 4),
         ArtPiece(SagaSprites.hush, 138, 174, scale: 2, bob: 3),
         const ArtPiece(SagaSprites.note, 78, 120, scale: 2, bob: 5),
@@ -134,7 +134,7 @@ final CampaignSpec sagaSpec = CampaignSpec(
       const ['Square Bread', 'The Silent Mill', 'Thistle Lane', 'Behind the Hedges', 'Sir Thistle'],
       const [
         Line('Sir Thistle', 'Halt! This lane is closed for PEACE and QUIET!'),
-        Line('Wren', 'You are shouting.'),
+        Line('Lark', 'You are shouting.'),
         Line('Sir Thistle', 'I am shouting QUIETLY!'),
       ],
       const MapLook(ground: 8, patch: 9, path: 14, decor: [SagaSprites.tree, SagaSprites.note]),
@@ -182,7 +182,7 @@ final CampaignSpec sagaSpec = CampaignSpec(
       const ['Empty Shells', 'Low Tide', 'The Glass Works', 'Pearl Steps', 'Queen Brine'],
       const [
         Line('Queen Brine', 'I keep the songs in here. So that SOMEBODY visits.'),
-        Line('Wren', 'You could have sent a letter.'),
+        Line('Lark', 'You could have sent a letter.'),
         Line('Queen Brine', 'It got WET!'),
       ],
       const MapLook(ground: 14, patch: 11, path: 4, decor: [SagaSprites.chest, SagaSprites.note]),

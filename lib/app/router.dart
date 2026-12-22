@@ -20,6 +20,7 @@ import 'package:pocket_pixels/screens/shop_screen.dart';
 import 'package:pocket_pixels/screens/splash_screen.dart';
 import 'package:pocket_pixels/screens/sprite_gallery_screen.dart';
 import 'package:pocket_pixels/screens/stats_screen.dart';
+import 'package:pocket_pixels/screens/trophy_hall_screen.dart';
 
 Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   final reduce = ProviderScope.containerOf(context).read(progressProvider).settings.reduceMotion;
@@ -86,6 +87,7 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
         ),
       ),
     ),
+    GoRoute(path: '/trophies', pageBuilder: (c, s) => _page(c, s, const TrophyHallScreen())),
     GoRoute(path: '/stats', pageBuilder: (c, s) => _page(c, s, const StatsScreen())),
     GoRoute(path: '/shop', pageBuilder: (c, s) => _page(c, s, const ShopScreen())),
     GoRoute(path: '/achievements', pageBuilder: (c, s) => _page(c, s, const AchievementsScreen())),

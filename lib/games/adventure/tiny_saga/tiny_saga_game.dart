@@ -34,7 +34,7 @@ class TinySagaGame extends CampaignGame {
   CampaignSpec get spec => sagaSpec;
 
   @override
-  List<String> get cast => const ['Tam the tinker', 'Wren the kite rider', 'Olli the baker', 'One bucket'];
+  List<String> get cast => const ['Tam the tinker', 'Lark the kite rider', 'Olli the baker', 'One bucket'];
 
   @override
   StageSim createSim(StageRun run) => SagaSim(run);

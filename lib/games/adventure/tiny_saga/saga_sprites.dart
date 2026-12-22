@@ -40,7 +40,7 @@ abstract final class SagaSprites {
     '...22..22...',
     '..fff..fff..',
   ];
-  static const Sprite wren = [
+  static const Sprite lark = [
     '....cccc...7',
     '...cccccc.77',
     '..cccccccc7.',
@@ -76,7 +76,7 @@ abstract final class SagaSprites {
     '...22..22...',
     '..111..111..',
   ];
-  static const List<Sprite> heroes = [tam, wren, olli];
+  static const List<Sprite> heroes = [tam, lark, olli];
 
   // --- foes, three for each world ------------------------------------------------------------
   static final List<List<Sprite>> foes = [

@@ -7,6 +7,7 @@ import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
+import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/screens/widgets/card_grid.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
@@ -31,7 +32,17 @@ class AdventureScreen extends ConsumerWidget {
             columns: MediaQuery.sizeOf(context).width > 560 ? 3 : 2,
             fixed: 160,
             text: 56,
-            children: [for (final g in games) CartridgeCard(game: g, state: p.peekCampaign(g.id))],
+            children: [
+              for (final g in games)
+                CartridgeCard(game: g, state: p.peekCampaign(g.id), golden: p.cartridge == Shop.goldenCartridge),
+            ],
+          ),
+          const SizedBox(height: 16),
+          PixelButton(
+            label: 'TROPHY HALL',
+            icon: Sprites.trophy,
+            color: pc(P.orange),
+            onPressed: () => context.push('/trophies'),
           ),
         ],
       ),
@@ -40,10 +51,11 @@ class AdventureScreen extends ConsumerWidget {
 }
 
 class CartridgeCard extends StatelessWidget {
-  const CartridgeCard({required this.game, required this.state, super.key});
+  const CartridgeCard({required this.game, required this.state, super.key, this.golden = false});
 
   final CampaignGame game;
   final CampaignState? state;
+  final bool golden;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +69,9 @@ class CartridgeCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          FittedBox(child: CartridgeArt(game: game)),
+          FittedBox(
+            child: CartridgeArt(game: game, golden: golden),
+          ),
           const SizedBox(height: 8),
           PixelText(
             game.title.toUpperCase(),

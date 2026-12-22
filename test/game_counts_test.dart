@@ -9,16 +9,14 @@ import 'package:pocket_pixels/screens/splash_screen.dart';
 
 import 'helpers/test_app.dart';
 
-/// Categories that already have their final eight games. All six belong here
-/// once the rework is finished.
-const Set<GameCategory> complete = {GameCategory.casino};
-
 void main() {
-  test('finished categories have exactly 8 games', () {
-    for (final c in complete) {
+  test('48 games, exactly 8 in every category, no id twice', () {
+    for (final c in GameCategory.values) {
       expect(gamesIn(c), hasLength(8), reason: c.name);
     }
-    expect(gameRegistry.length, GameCategory.values.fold(0, (a, c) => a + gamesIn(c).length));
+    expect(gameRegistry, hasLength(48));
+    expect({for (final g in gameRegistry) g.id}, hasLength(48));
+    expect({for (final g in gameRegistry) g.title}, hasLength(48));
   });
 
   testWidgets('the splash types out the live game count', (tester) async {

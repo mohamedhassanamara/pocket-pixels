@@ -1,3 +1,6 @@
+import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -44,6 +47,25 @@ bool _anyGameComplete(PlayerProfile p, AchievementContext c, {GameCategory? only
 
 int _tables(PlayerProfile p, AchievementContext c) => _clearsIn(p, c, GameCategory.casino);
 int _cleared(PlayerProfile p, String gameId) => p.peekGame(gameId)?.clearedCount ?? 0;
+
+// --- Adventure -----------------------------------------------------------------
+
+Iterable<CampaignState> _saves(PlayerProfile p) => p.campaigns.values;
+
+int _campaigns(PlayerProfile p, int Function(CampaignState c) of) => _saves(p).fold(0, (a, c) => a + of(c));
+int _endings(PlayerProfile p) => _campaigns(p, (c) => c.endingSeen ? 1 : 0);
+int _bosses(PlayerProfile p) => _campaigns(p, CampaignRules.bossesBeaten);
+int _secrets(PlayerProfile p) => _campaigns(p, CampaignRules.secretsFound);
+int _stages(PlayerProfile p) => _campaigns(p, CampaignRules.stagesCleared);
+int _records(PlayerProfile p) => _campaigns(p, (c) => c.records.length);
+int _swift(PlayerProfile p) => _campaigns(p, (c) => c.goals.values.where((g) => g & Goal.swift != 0).length);
+
+/// Whether some world has all of its stars.
+bool _fullWorld(PlayerProfile p) => _saves(p).any(
+  (c) => [
+    for (var w = 0; w < kWorlds; w++) w,
+  ].any((w) => [for (var s = 0; s < kStagesPerWorld; s++) s].every((s) => c.goal(w * kStagesPerWorld + s) == Goal.all)),
+);
 
 abstract final class Achievements {
   static final all = <Achievement>[
@@ -127,6 +149,76 @@ abstract final class Achievements {
       casino: true,
     ),
     Achievement('tables_12', 'Table Hopper', 'Complete 12 casino tables', (p, c) => _tables(p, c) >= 12, casino: true),
+    Achievement(
+      'dice_all',
+      'High Five',
+      'Complete all 6 tables of Dice Duel',
+      (p, c) => _cleared(p, 'dice_duel') >= 6,
+      casino: true,
+    ),
+    Achievement(
+      'matchday_all',
+      'Season Ticket',
+      'Complete all 6 tables of Matchday',
+      (p, c) => _cleared(p, 'matchday') >= 6,
+      casino: true,
+    ),
+    // The games of the second season.
+    for (final (id, title, text) in const [
+      ('lantern_drift', 'Night Light', 'Clear every level of Lantern Drift'),
+      ('rain_window', 'Rainy Day', 'Clear every level of Rain Window'),
+      ('signal_watch', 'All Clear', 'Clear every level of Signal Watch'),
+      ('quick_count', 'Count On Me', 'Clear every level of Quick Count'),
+      ('trail_recall', 'Breadcrumbs', 'Clear every level of Trail Recall'),
+      ('tone_pairs', 'Perfect Pitch', 'Clear every level of Tone Pairs'),
+      ('gem_swap', 'Crown Jewels', 'Clear every level of Gem Swap'),
+      ('laser_mirrors', 'Bright Idea', 'Clear every level of Laser Mirrors'),
+    ])
+      Achievement('all_$id', title, text, (p, c) => _cleared(p, id) >= (c.levelCounts[id] ?? 30)),
+    // One for the end of every campaign.
+    for (final (id, title, text) in const [
+      ('pixel_quest', 'In Full Colour', 'Reach the ending of Pixel Quest'),
+      ('hollow_blade', 'Soup for a King', 'Reach the ending of Hollow Blade'),
+      ('star_courier', 'Special Delivery', 'Reach the ending of Star Courier'),
+      ('knight_brawl', 'Just a Dash', 'Reach the ending of Knight Brawl'),
+      ('mine_runner', 'Buns Below', 'Reach the ending of Mine Runner'),
+      ('pixel_rally', 'Biscuit Tin Champion', 'Reach the ending of Pixel Rally'),
+      ('shadow_step', 'Nobody Saw', 'Reach the ending of Shadow Step'),
+      ('tiny_saga', 'Second Row, Softly', 'Reach the ending of Tiny Saga'),
+    ])
+      Achievement('end_$id', title, text, (p, c) => p.peekCampaign(id)?.endingSeen ?? false),
+    Achievement('adv_boss_1', 'Poof!', 'Defeat your first boss', (p, c) => _bosses(p) >= 1),
+    Achievement('adv_boss_12', 'Dozen Down', 'Defeat 12 different bosses', (p, c) => _bosses(p) >= 12),
+    Achievement('adv_boss_24', 'Halfway Hall', 'Defeat 24 different bosses', (p, c) => _bosses(p) >= 24),
+    Achievement('adv_boss_48', 'Full Gallery', 'Defeat all 48 bosses and rivals', (p, c) => _bosses(p) >= 48),
+    Achievement('adv_stages_30', 'On the Road', 'Clear 30 Adventure stages', (p, c) => _stages(p) >= 30),
+    Achievement('adv_stages_120', 'Well Travelled', 'Clear 120 Adventure stages', (p, c) => _stages(p) >= 120),
+    Achievement('adv_stages_240', 'Every Last One', 'Clear all 240 Adventure stages', (p, c) => _stages(p) >= 240),
+    Achievement('adv_secrets_30', 'Curious', 'Find 30 secrets in Adventure games', (p, c) => _secrets(p) >= 30),
+    Achievement('adv_secrets_150', 'Nosy', 'Find 150 secrets in Adventure games', (p, c) => _secrets(p) >= 150),
+    Achievement(
+      'adv_secrets_400',
+      'Nothing Hidden',
+      'Find 400 secrets in Adventure games',
+      (p, c) => _secrets(p) >= 400,
+    ),
+    Achievement('adv_swift_25', 'Light Feet', 'Win 25 stages unhurt or in time', (p, c) => _swift(p) >= 25),
+    Achievement('adv_world', 'Spotless World', 'Earn every star of one world', (p, c) => _fullWorld(p)),
+    Achievement(
+      'adv_full',
+      'Polished Cartridge',
+      'Reach 100% in one campaign',
+      (p, c) => _saves(p).any((s) => CampaignRules.completion(s) >= 1),
+    ),
+    Achievement('adv_post_1', 'And Then Some', 'Set a record after an ending', (p, c) => _records(p) >= 1),
+    Achievement('adv_post_20', 'Never Over', 'Set 20 records after the endings', (p, c) => _records(p) >= 20),
+    Achievement('adv_all', 'The Whole Shelf', 'Reach the ending of all eight campaigns', (p, c) => _endings(p) >= 8),
+    Achievement(
+      'adv_epilogue',
+      'Knock, Knock',
+      'Be there when the eight heroes meet',
+      (p, c) => p.owned.contains(Shop.goldenCartridge),
+    ),
   ];
 
   /// Awards of the first Adventure. They can no longer be earned; whoever has

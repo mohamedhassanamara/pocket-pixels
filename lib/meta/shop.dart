@@ -2,7 +2,7 @@ import 'package:pocket_pixels/casino/casino_rewards.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/meta/pets.dart';
 
-enum CosmeticKind { theme, frame, pet }
+enum CosmeticKind { theme, frame, pet, cartridge }
 
 class Cosmetic {
   const Cosmetic(this.id, this.kind, this.name, this.price, {this.frameColor, this.preview, this.reward = false});
@@ -19,6 +19,9 @@ class Cosmetic {
 }
 
 abstract final class Shop {
+  /// Given for the epilogue of the eight campaigns.
+  static const goldenCartridge = 'cartridge_golden';
+
   static final items = <Cosmetic>[
     const Cosmetic('standard', CosmeticKind.theme, 'Pocket', 0),
     const Cosmetic('dusk', CosmeticKind.theme, 'Dusk', 150),
@@ -29,6 +32,8 @@ abstract final class Shop {
     const Cosmetic('rose', CosmeticKind.frame, 'Rose', 80, frameColor: 13),
     for (final f in CasinoRewards.frames)
       Cosmetic(f.id, CosmeticKind.frame, f.name, 0, frameColor: f.color, reward: true),
+    const Cosmetic('cartridge_grey', CosmeticKind.cartridge, 'Grey', 0),
+    const Cosmetic(goldenCartridge, CosmeticKind.cartridge, 'Golden', 0, reward: true),
     for (final pet in Pets.all) Cosmetic(pet.id, CosmeticKind.pet, pet.name, pet.price, preview: pet.frames.first),
   ];
 

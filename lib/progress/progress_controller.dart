@@ -104,7 +104,7 @@ class ProgressController extends Notifier<PlayerProfile> {
 
   void equip(String id) {
     final item = Shop.byId(id);
-    if (item == null || !state.owned.contains(id)) return;
+    if (item == null || (item.reward || item.price > 0) && !state.owned.contains(id)) return;
     _mutate((p) {
       switch (item.kind) {
         case CosmeticKind.theme:
@@ -113,9 +113,17 @@ class ProgressController extends Notifier<PlayerProfile> {
           p.hudFrame = id;
         case CosmeticKind.pet:
           p.pet = id;
+        case CosmeticKind.cartridge:
+          p.cartridge = id;
       }
     });
   }
+
+  /// The eight heroes have met: gives the golden cartridges, once.
+  void finishEpilogue() => _mutate((p) {
+    if (p.owned.add(Shop.goldenCartridge)) p.cartridge = Shop.goldenCartridge;
+    Achievements.check(p, _context);
+  });
 
   void addMoodBefore(String gameId, int mood) =>
       _mutate((p) => p.moods.add(MoodEntry(dateKey: dateKey(_now), gameId: gameId, before: mood)));

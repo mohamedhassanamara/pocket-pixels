@@ -135,10 +135,10 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] Mine Runner (`be5a65e`)
 - [x] Pixel Rally (`3028f44`)
 - [x] Shadow Step (`ca75b1a`)
-- [x] Tiny Saga
-- [ ] Trophy Hall and epilogue
+- [x] Tiny Saga (`2e537fa`)
+- [x] Trophy Hall and epilogue
 
 ## Finish
 
-- [ ] 9. Achievements, Daily Mix, missions
+- [x] 9. Achievements, Daily Mix, missions
 - [ ] 10. Polish, final tests, docs

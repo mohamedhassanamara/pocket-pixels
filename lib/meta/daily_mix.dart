@@ -1,5 +1,6 @@
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/progress/player_profile.dart';
 
 /// Today's three games: one Calm, one Focus or Memory, one Play or
 /// Adventure. Never Casino.
@@ -17,4 +18,12 @@ List<String> dailyMixFor(int dateKey, List<MiniGame> games) {
     if (brain.isNotEmpty) rng.pick(brain),
     if (play.isNotEmpty) rng.pick(play),
   ];
+}
+
+/// The level of [game] in the mix of a day: the next open one, or for a
+/// campaign any stage that can already be played, drawn by the date.
+int dailyMixLevel(MiniGame game, PlayerProfile p, int dateKey) {
+  final next = p.peekGame(game.id)?.nextLevel(game.levelCount) ?? 0;
+  if (game.category != GameCategory.adventure) return next;
+  return SeededRng(dateKey * 131 + game.id.length).nextInt(next + 1);
 }

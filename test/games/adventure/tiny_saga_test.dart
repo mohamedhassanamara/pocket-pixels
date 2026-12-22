@@ -238,7 +238,7 @@ void main() {
       final s = _battle(20);
       final b = s.battle!;
       final h = b.active!;
-      expect(h.name, 'Wren');
+      expect(h.name, 'Lark');
       final mp = h.state.mp;
       b.menu!
         ..choose('SKILL')

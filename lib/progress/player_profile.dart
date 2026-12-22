@@ -16,6 +16,7 @@ class PlayerProfile {
     Set<String>? owned,
     this.theme = 'standard',
     this.hudFrame = 'classic',
+    this.cartridge = 'cartridge_grey',
     this.pet = 'blob',
     List<MoodEntry>? moods,
     Map<String, num>? counters,
@@ -57,6 +58,7 @@ class PlayerProfile {
     },
     theme: j['theme'] as String? ?? 'standard',
     hudFrame: j['hudFrame'] as String? ?? 'classic',
+    cartridge: j['cartridge'] as String? ?? 'cartridge_grey',
     pet: j['pet'] as String? ?? 'blob',
     moods: [for (final m in j['moods'] as List<dynamic>? ?? <dynamic>[]) MoodEntry.fromJson(m as Map<String, dynamic>)],
     counters: (j['counters'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as num)),
@@ -84,6 +86,9 @@ class PlayerProfile {
   final Set<String> owned;
   String theme;
   String hudFrame;
+
+  /// Look of the Adventure cartridges.
+  String cartridge;
   String pet;
   final List<MoodEntry> moods;
   final Map<String, num> counters;
@@ -131,6 +136,7 @@ class PlayerProfile {
     'owned': owned.toList()..sort(),
     'theme': theme,
     'hudFrame': hudFrame,
+    'cartridge': cartridge,
     'pet': pet,
     'moods': [for (final m in moods) m.toJson()],
     'counters': counters,

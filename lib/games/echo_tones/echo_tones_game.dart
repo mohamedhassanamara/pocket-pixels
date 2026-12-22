@@ -40,6 +40,22 @@ class EchoTonesGame extends MiniGame {
   List<Sprite> get sprites => EchoShapes.masks;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'The pads play faster',
+    LevelModifier.marathon => 'The song starts shorter: more rounds',
+    LevelModifier.reverse => 'Tap it back from the last note',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       EchoTonesView(config: config, onFinish: onFinish);
 }

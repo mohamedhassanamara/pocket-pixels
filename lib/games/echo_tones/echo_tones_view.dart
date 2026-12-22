@@ -111,7 +111,7 @@ class _EchoTonesViewState extends GameLoopState<EchoTonesView> {
       case EchoEvent.playPad:
         scope.sfx(chimes[logic.eventPad]);
       case EchoEvent.startInput:
-        _banner = 'YOUR TURN';
+        _banner = logic.level.backwards ? 'BACKWARDS!' : 'YOUR TURN';
         dirty = true;
       case EchoEvent.startWatch:
         _banner = 'WATCH';

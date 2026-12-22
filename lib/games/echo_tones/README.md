@@ -12,3 +12,11 @@ to 0.3 s / 0.1 s. Never three identical pads in a row.
 
 **Stars:** 0 mistakes → 3, 1 → 2, 2 → 1. Stat `sequence` = longest round
 repeated correctly.
+
+**Difficulty mapping:** difficulty 0 → 1 is the curve above; Hard Mode and Endless go on to 17
+notes and 0.24 s per note.
+
+**Valid by construction:** any sequence of pads can be repeated.
+
+**Modifiers:** swift (faster playback), marathon (starts three notes shorter, so more rounds),
+reverse (tap from the last note to the first, with a quarter fewer notes), sharp, negative.

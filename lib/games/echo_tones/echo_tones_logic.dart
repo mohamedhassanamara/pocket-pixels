@@ -10,7 +10,11 @@ class EchoLevel {
     required this.noteOn,
     required this.noteGap,
     this.lives = 3,
+    this.backwards = false,
   });
+
+  /// Whether every round has to be tapped from its last note to its first.
+  final bool backwards;
 
   /// Pad index (0..3) per step. Its length is the target length.
   final List<int> sequence;
@@ -32,7 +36,10 @@ abstract final class EchoGenerator {
   static const pads = 4;
 
   /// Target length 3 → 14 over the 30 levels.
-  static int targetFor(LevelConfig c) => c.lerpInt(3, 14);
+  static int targetFor(LevelConfig c) {
+    final n = c.lerpInt(3, 14);
+    return c.has(LevelModifier.reverse) ? math.max(3, (n * 0.75).round()) : n;
+  }
 
   static EchoLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
@@ -48,9 +55,10 @@ abstract final class EchoGenerator {
     }
     return EchoLevel(
       sequence: seq,
-      startLength: math.max(2, target - 7),
-      noteOn: config.lerp(0.55, 0.3),
-      noteGap: config.lerp(0.2, 0.1),
+      startLength: math.max(2, target - (config.longer ? 10 : 7)),
+      noteOn: config.lerp(0.55, 0.3) * config.pace,
+      noteGap: config.lerp(0.2, 0.1) * config.pace,
+      backwards: config.has(LevelModifier.reverse),
     );
   }
 }
@@ -137,9 +145,12 @@ class EchoLogic {
     playbackLit = null;
   }
 
+  /// The pad to tap next.
+  int get wanted => level.sequence[level.backwards ? length - 1 - inputIndex : inputIndex];
+
   PressOutcome press(int pad) {
     if (phase != EchoPhase.input || pad < 0 || pad >= EchoGenerator.pads) return PressOutcome.ignored;
-    if (level.sequence[inputIndex] != pad) {
+    if (wanted != pad) {
       mistakes++;
       lives--;
       _t = 0;

@@ -93,7 +93,7 @@ class TrailRecallViewState extends GameLoopState<TrailRecallView> {
   Widget build(BuildContext context) {
     final line = switch (game.phase) {
       TrailPhase.show => game.wrongCell != null ? 'Watch once more' : 'Watch the trail',
-      TrailPhase.trace => 'Now walk it',
+      TrailPhase.trace => game.level.backwards ? 'Now walk it back' : 'Now walk it',
       TrailPhase.cheer || TrailPhase.done => 'Well walked!',
     };
     return GestureDetector(
@@ -160,11 +160,12 @@ class _TrailPainter extends CustomPainter {
     }
     final show = g.phase == TrailPhase.show;
     final count = show ? g.shown : g.found;
+    final trail = show ? g.shownTrail : g.trail;
     final color = show ? P.sand : P.green;
     for (var i = 0; i < count; i++) {
-      final a = v.centerOf(g.trail[i]);
+      final a = v.centerOf(trail[i]);
       if (i > 0) {
-        final b = v.centerOf(g.trail[i - 1]);
+        final b = v.centerOf(trail[i - 1]);
         final r = Rect.fromPoints(a, b).inflate(2);
         rect(r.left.roundToDouble(), r.top.roundToDouble(), r.width.roundToDouble(), r.height.roundToDouble(), color);
       }
@@ -172,24 +173,24 @@ class _TrailPainter extends CustomPainter {
     }
     // Later passes run over earlier ones: a crossing gets a little bridge.
     for (var i = 1; i < count - 1; i++) {
-      if (g.trail.indexOf(g.trail[i]) == i) continue;
-      final a = v.centerOf(g.trail[i]);
-      final flat = (g.trail[i] - g.trail[i - 1]).abs() == 1;
+      if (trail.indexOf(trail[i]) == i) continue;
+      final a = v.centerOf(trail[i]);
+      final flat = (trail[i] - trail[i - 1]).abs() == 1;
       final (w, h) = flat ? (16.0, 2.0) : (2.0, 16.0);
       final (ox, oy) = flat ? (0.0, 5.0) : (5.0, 0.0);
       rect((a.dx - w / 2 - ox).roundToDouble(), (a.dy - h / 2 - oy).roundToDouble(), w, h, P.brown);
       rect((a.dx - w / 2 + ox).roundToDouble(), (a.dy - h / 2 + oy).roundToDouble(), w, h, P.brown);
     }
     if (count > 0) {
-      final a = v.centerOf(g.trail[count - 1]);
+      final a = v.centerOf(trail[count - 1]);
       SpriteAtlas.instance.draw(canvas, TrailSprites.walker, (a.dx - 6).roundToDouble(), (a.dy - 9).roundToDouble());
     } else if (g.phase == TrailPhase.trace) {
       // The start is always given.
-      final a = v.centerOf(g.trail.first);
+      final a = v.centerOf(trail.first);
       SpriteAtlas.instance.draw(canvas, TrailSprites.walker, (a.dx - 6).roundToDouble(), (a.dy - 9).roundToDouble());
     }
-    if (show && g.shown == g.trail.length || g.phase == TrailPhase.cheer) {
-      final a = v.centerOf(g.trail.last);
+    if (show && g.shown == trail.length || g.phase == TrailPhase.cheer) {
+      final a = v.centerOf(trail.last);
       SpriteAtlas.instance.draw(canvas, TrailSprites.flag, (a.dx + 4).roundToDouble(), (a.dy - 12).roundToDouble());
     }
   }

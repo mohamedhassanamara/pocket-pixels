@@ -41,6 +41,22 @@ class ColorClashGame extends MiniGame {
   List<Sprite> get sprites => Symbols.masks;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.sway,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Less time per word',
+    LevelModifier.marathon => 'Eight more words',
+    LevelModifier.reverse => 'Tap the word, not its ink',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       ColorClashView(config: config, onFinish: onFinish);
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_boss.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_guard.dart';
@@ -117,7 +118,7 @@ class ShadowArtist extends StageArtist {
       ..restore();
     _rect(canvas, 0, _end, 180, 320 - _end, 1);
     _rect(canvas, 0, _end, 180, 2, k.top);
-    _hud(canvas, s);
+    Mirror.whole(canvas, () => _hud(canvas, s));
   }
 
   void _ring(Canvas c, double x, double y, double r, int color, double alpha) {
@@ -220,7 +221,7 @@ class ShadowArtist extends StageArtist {
     const rays = 12;
     for (var i = 0; i <= rays; i++) {
       final a = g.angle - g.kind.wide + g.kind.wide * 2 * i / rays;
-      final r = _reach(g.x, g.y, a, g.kind.range);
+      final r = _reach(g.x, g.y, a, g.range);
       path.lineTo(g.x + math.cos(a) * r, g.y + math.sin(a) * r);
     }
     path.close();
@@ -264,10 +265,12 @@ class ShadowArtist extends StageArtist {
         _rect(c, g.x - 6, y + 3, 12, 4, 0);
         _rect(c, g.x - 5, y + 4, (10 * g.sure).roundToDouble(), 2, g.sure > 0.55 ? 6 : 7);
         if (g.mood == GuardMood.curious || g.mood == GuardMood.look) {
-          _rect(c, g.x - 2, y - 7, 5, 2, 7);
-          _rect(c, g.x + 1, y - 6, 2, 4, 7);
-          _rect(c, g.x - 1, y - 3, 2, 2, 7);
-          _rect(c, g.x - 1, y, 2, 2, 7);
+          Mirror.upright(c, g.x.roundToDouble() - 2, 5, () {
+            _rect(c, g.x - 2, y - 7, 5, 2, 7);
+            _rect(c, g.x + 1, y - 6, 2, 4, 7);
+            _rect(c, g.x - 1, y - 3, 2, 2, 7);
+            _rect(c, g.x - 1, y, 2, 2, 7);
+          });
         }
       }
     }
@@ -323,6 +326,24 @@ class ShadowArtist extends StageArtist {
         for (var i = 0; i < 3; i++) {
           _rect(c, x - 7, y + 4 + i * 5, 14, 2, i == 1 ? 2 : 6);
         }
+      case Sense.fidget:
+        // Two feet, one up: keep moving.
+        final up = (b.timer ~/ 8).isEven ? 3.0 : 0.0;
+        _rect(c, x - 6, y + 5 + up, 4, 6, 8);
+        _rect(c, x - 6, y + 12 + up, 4, 2, 8);
+        _rect(c, x + 2, y + 8 - up, 4, 6, 8);
+        _rect(c, x + 2, y + 15 - up, 4, 2, 8);
+      case Sense.curtain:
+        _rect(c, x - 1, y + 3, 3, 14, 7);
+        for (var i = 0; i < 3; i++) {
+          _rect(c, x - 7 + i, y + 7 + i, 2, 7.0 - i * 2, 4);
+          _rect(c, x + 6 - i, y + 7 + i, 2, 7.0 - i * 2, 4);
+        }
+      case Sense.flare:
+        // Light, and a crate with its shadow.
+        _rect(c, x - 8, y + 3, 16, 14, 7);
+        _rect(c, x - 3, y + 6, 6, 5, 14);
+        _rect(c, x - 3, y + 11, 6, 6, 1);
     }
   }
 
@@ -375,6 +396,30 @@ class ShadowArtist extends StageArtist {
             final x = b.runnerX + (i - 1) * 11;
             if (x < 14 || x > 166) continue;
             _put(c, _gosling.of(left: b.half.isOdd), x, py + 5 - hop);
+          }
+        }
+      case Sense.fidget:
+        // Drum beats run outwards along the floor.
+        for (var i = 0; i < 3; i++) {
+          _ring(c, b.x, b.y, 12.0 + (b.timer + i * 20) % 60 * 2, 8, 0.6);
+        }
+      case Sense.curtain:
+        const w = ShadowBoss.curtainSize;
+        _rect(c, b.curtain - w, 12, w * 2, ShadowBoss.depth - 12, 7, 0.45);
+        for (var y = 14.0; y < ShadowBoss.depth - 8; y += 10) {
+          _rect(c, b.curtain - 1 + (y ~/ 10 + b.timer ~/ 5) % 3, y, 2, 7, 4, 0.8);
+        }
+      case Sense.flare:
+        final blink = (b.timer ~/ 7).isOdd;
+        for (var y = 1; y < 15; y++) {
+          for (var x = 1; x < kRoomWide - 1; x++) {
+            if (sim.map.opaque(x, y)) continue;
+            final seen = sim.map.clear(b.x, b.y, (x + 0.5) * kFloorTile, (y + 0.5) * kFloorTile);
+            if (seen) {
+              _rect(c, x * kFloorTile, y * kFloorTile, 12, 12, 7, b.flares ? 0.6 : (blink ? 0.22 : 0.12));
+            } else if (!b.flares) {
+              _rect(c, x * kFloorTile + 5, y * kFloorTile + 5, 2, 2, 8);
+            }
           }
         }
     }

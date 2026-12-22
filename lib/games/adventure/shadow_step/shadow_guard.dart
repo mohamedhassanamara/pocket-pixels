@@ -39,6 +39,22 @@ enum GuardKind {
   };
 }
 
+/// How good a guard is at its job; more than 1 is better than usual.
+class GuardSkill {
+  const GuardSkill({this.range = 1, this.ears = 1, this.eye = 1, this.beat = kBeat});
+
+  static const usual = GuardSkill();
+
+  final double range;
+  final double ears;
+
+  /// How quickly it is sure of what it sees.
+  final double eye;
+
+  /// Steps for one tile of its round.
+  final int beat;
+}
+
 enum GuardMood { round, curious, look, chase, back }
 
 double turnBetween(double a, double b) {
@@ -60,7 +76,7 @@ class _Leg {
 }
 
 class Guard {
-  Guard(this.kind, this.homeX, this.homeY, String round) {
+  Guard(this.kind, this.homeX, this.homeY, String round, {this.skill = GuardSkill.usual}) {
     var x = homeX;
     var y = homeY;
     var angle = 0.0;
@@ -89,6 +105,9 @@ class Guard {
   }
 
   final GuardKind kind;
+  final GuardSkill skill;
+  double get range => kind.range * skill.range;
+  double get ears => kind.ears * skill.ears;
   final int homeX;
   final int homeY;
   final List<_Leg> _legs = [];
@@ -122,12 +141,13 @@ class Guard {
 
   /// Puts the guard where its round is at [t].
   void pose(int t) {
-    var left = t % (beats * kBeat);
+    final beat = skill.beat;
+    var left = t % (beats * beat);
     var before = _legs.last.angle;
     for (final l in _legs) {
-      final long = l.beats * kBeat;
+      final long = l.beats * beat;
       if (left < long) {
-        final f = l.dx == 0 && l.dy == 0 ? 0.0 : left / kBeat;
+        final f = l.dx == 0 && l.dy == 0 ? 0.0 : left / beat;
         x = (l.x + 0.5 + l.dx * f) * kFloorTile;
         y = (l.y + 0.5 + l.dy * f) * kFloorTile;
         // Turns in a third of a second, not at once.
@@ -149,7 +169,7 @@ class Guard {
     final d = math.sqrt(dx * dx + dy * dy);
     // Right beside a guard nothing helps.
     if (d < 11 && kind != GuardKind.lamp) return true;
-    if (d > (dark ? 20 : kind.range)) return false;
+    if (d > (dark ? 20 : range)) return false;
     if (turnBetween(angle, math.atan2(dy, dx)).abs() > kind.wide) return false;
     return map.clear(x, y, px, py);
   }

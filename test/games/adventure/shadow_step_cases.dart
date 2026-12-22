@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_boss.dart';
+import 'package:pocket_pixels/games/adventure/shadow_step/shadow_extras.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_guard.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_map.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_sim.dart';
@@ -13,7 +14,7 @@ import '../../helpers/parts.dart';
 
 const _game = ShadowStepGame();
 
-ShadowSim _sim([int stage = 0]) => ShadowSim(runOf(_game, stage));
+ShadowSim _sim([int stage = 0, bool master = false]) => ShadowSim(runOf(_game, stage, master: master));
 
 void _run(ShadowSim s, int steps, [StagePad pad = StagePad.none]) {
   for (var i = 0; i < steps; i++) {
@@ -47,13 +48,29 @@ typedef _Plan = ({(int, int) at, List<(double, double)> lights, double cost, Lis
 
 /// Plays a boss hall: looks ahead a few seconds and takes the way that is
 /// least watched and leads to the next toy.
-class _Thief {
+class Thief {
+  Thief({this.far = 22, this.wide = 50, this.patient = false, this.quick = false});
+
+  /// How many moves it looks ahead when lights follow it, and how many plans
+  /// it keeps in mind.
+  final int far;
+  final int wide;
+
+  /// Waits for the end of a warning before it goes on.
+  final bool patient;
+
+  /// Runs while nobody is looking.
+  final bool quick;
+
   (int, int)? _goal;
 
   StagePad next(ShadowSim s) {
     final b = s.fight!;
+    if (patient && b.mode == HeistMode.tell) return StagePad.none;
     final listens = b.sense == Sense.listen;
-    if (listens && (b.mode == HeistMode.act || (b.mode == HeistMode.tell && b.timer > 40))) return StagePad.none;
+    if (listens && (b.mode == HeistMode.act || (b.mode == HeistMode.tell && b.timer > b.tell - 14))) {
+      return StagePad.none;
+    }
     final goal = _goal;
     if (goal != null) {
       final pad = _to(s, goal);
@@ -67,7 +84,8 @@ class _Thief {
     final dx = (t.$1 + 0.5) * kFloorTile - s.body.cx;
     final dy = (t.$2 + 0.5) * kFloorTile - s.body.cy;
     // Runs once it is noticed.
-    final hurry = s.fight!.sure > 0.1 && s.fight!.sense == Sense.spots;
+    final b = s.fight!;
+    final hurry = (b.sure > 0.1 && b.sense == Sense.spots) || (quick && b.mode != HeistMode.act);
     if (dx.abs() > 0.9 && (dy.abs() <= 0.9 || t.$1 == s.tile.$1)) {
       return StagePad(x: dx.sign, held: hurry && dx.abs() > 2 ? 2 : 0);
     }
@@ -81,13 +99,14 @@ class _Thief {
         p.got > 0 || s.map.loot.isEmpty ? 0 : s.map.loot.map((l) => _far(s, l)[p.at] ?? 99).reduce(math.min).toDouble();
     final spots = b.mode == HeistMode.act && b.sense == Sense.spots;
     final watched = b.mode == HeistMode.act;
-    for (var n = 0; n < (spots ? 22 : 10); n++) {
+    final fidget = watched && b.sense == Sense.fidget;
+    for (var n = 0; n < (spots ? far : 10); n++) {
       final next = <((int, int), int), _Plan>{};
       for (final p in plans) {
         for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final q = (p.at.$1 + dx, p.at.$2 + dy);
           if (s.map.solid(q.$1, q.$2) || q.$2 > 13) continue;
-          var cost = p.cost;
+          var cost = p.cost + (fidget && dx == 0 && dy == 0 ? 100 : 0);
           var lights = p.lights;
           for (final f in watched ? const [0.2, 0.4, 0.6, 0.8, 1.0] : const <double>[]) {
             final x = (p.at.$1 + dx * f + 0.5) * kFloorTile;
@@ -102,9 +121,9 @@ class _Thief {
         }
       }
       plans = next.values.toList();
-      if (plans.length > 50) {
+      if (plans.length > wide) {
         plans.sort((x, y) => (x.cost + toToy(x)).compareTo(y.cost + toToy(y)));
-        plans.length = 50;
+        plans.length = wide;
       }
     }
     plans.sort((x, y) => (x.cost + toToy(x)).compareTo(y.cost + toToy(y)));
@@ -166,6 +185,14 @@ class _Thief {
         return on && ((x / 36).floor() + (y / 36).floor() + half).isEven;
       case Sense.runners:
         return on && ((y / kFloorTile).floor() + half * 2) % 4 == 0;
+      case Sense.fidget:
+        return false;
+      case Sense.curtain:
+        final c = b.curtain + later * b.curtainWay * ShadowBoss.curtainPace;
+        return (x - c).abs() < ShadowBoss.curtainSize + 2;
+      case Sense.flare:
+        const round = ShadowBoss.flareWarn + ShadowBoss.flareOn;
+        return at % round >= ShadowBoss.flareWarn - 4 && s.map.clear(b.x, b.y, x, y);
     }
   }
 }
@@ -345,39 +372,52 @@ void shadowStepCases(Part part) {
       }
     });
 
-    for (var w = 0; w < 6; w++) {
-      final name = kHeists[w].name;
+    for (final (w, master) in [
+      for (var w = 0; w < 6; w++) ...[(w, false), (w, true)],
+    ]) {
+      final name = '${master ? 'Master ' : ''}${kHeists[w].name}';
       test('$name: every sense can be fooled from anywhere, in both phases', () {
         for (final second in [false, true]) {
-          final plan = kHeists[w];
+          final plan = master ? masterHeist(w) : kHeists[w];
           for (final sense in {...second ? plan.second : plan.first}) {
             for (final (x, y) in const [(2, 13), (12, 2), (7, 9), (1, 7), (12, 11)]) {
-              final s = _sim(w * 5 + 4)..toBoss();
-              _run(s, 1);
-              if (second) s.map.loot.removeRange(0, (s.fight!.total + 1) ~/ 2);
-              if (s.map.solid(x, y)) continue;
-              expect(s.fight!.second, second);
-              s.body
-                ..x = (x + 0.5) * kFloorTile - 4
-                ..y = (y + 0.5) * kFloorTile - 4;
-              final b = s.fight!..now(sense);
-              expect(b.exposed(s.body.cx, s.body.cy, moving: true), isFalse, reason: 'a warning first');
-              final thief = _Thief();
-              var n = 0;
-              while (b.mode != HeistMode.wait && b.mode != HeistMode.beaten && n++ < 1200) {
-                _run(s, 1, thief.next(s));
+              /// Hits with one way to play, or null for a place inside a crate.
+              int? hitsOf(Thief thief) {
+                final s = _sim(w * 5 + 4, master)..toBoss();
+                _run(s, 1);
+                if (second) s.map.loot.removeRange(0, (s.fight!.total + 1) ~/ 2);
+                if (s.map.solid(x, y)) return null;
+                expect(s.fight!.second, second);
+                s.body
+                  ..x = (x + 0.5) * kFloorTile - 4
+                  ..y = (y + 0.5) * kFloorTile - 4;
+                final b = s.fight!..now(sense);
+                expect(b.tell, greaterThanOrEqualTo(21));
+                expect(b.exposed(s.body.cx, s.body.cy, moving: true), isFalse, reason: 'a warning first');
+                var n = 0;
+                while (b.mode != HeistMode.wait && b.mode != HeistMode.beaten && n++ < 1200) {
+                  _run(s, 1, thief.next(s));
+                }
+                expect(n, lessThan(1200));
+                return s.hits;
               }
-              expect(n, lessThan(1200));
-              expect(s.hits, 0, reason: '$sense second=$second from $x,$y');
+
+              final ways = [Thief(), Thief(patient: true), Thief(far: 30, wide: 160)];
+              expect(ways.any((t) => (hitsOf(t) ?? 0) == 0), isTrue, reason: '$sense second=$second from $x,$y');
             }
           }
         }
       });
+    }
 
+    for (final (w, master) in [
+      for (var w = 0; w < 6; w++) ...[(w, false), (w, true)],
+    ]) {
+      final name = '${master ? 'Master ' : ''}${kHeists[w].name}';
       test('$name can be robbed without being caught, in time', () {
-        final s = _sim(w * 5 + 4)..toBoss();
+        final s = _sim(w * 5 + 4, master)..toBoss();
         _run(s, 1);
-        final thief = _Thief();
+        final thief = Thief();
         while (!s.won && s.time < 200) {
           _run(s, 1, thief.next(s));
         }

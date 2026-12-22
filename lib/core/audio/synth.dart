@@ -18,6 +18,20 @@ class Note {
     this.vibrato = 0,
   });
 
+  /// The same note, longer by [by] and at [level] of its volume.
+  Note stretched(double by, double level) => Note(
+    freq: freq,
+    toFreq: toFreq,
+    ms: (ms * by).round(),
+    at: (at * by).round(),
+    wave: wave,
+    volume: volume * level,
+    attackMs: attackMs,
+    releaseMs: releaseMs == null ? null : (releaseMs! * by).round(),
+    duty: duty,
+    vibrato: vibrato,
+  );
+
   final double freq;
   final double? toFreq;
   final int ms;

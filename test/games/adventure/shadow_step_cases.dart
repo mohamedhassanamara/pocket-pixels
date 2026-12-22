@@ -9,6 +9,7 @@ import 'package:pocket_pixels/games/adventure/shadow_step/shadow_step_game.dart'
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import '../../helpers/parts.dart';
 
 const _game = ShadowStepGame();
 
@@ -169,7 +170,8 @@ class _Thief {
   }
 }
 
-void main() {
+void shadowStepCases(Part part) {
+  final test = part.test;
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(_game);

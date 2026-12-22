@@ -87,16 +87,12 @@ class NoteOverlay extends StatelessWidget {
 }
 
 class PauseOverlay extends StatelessWidget {
-  const PauseOverlay({
-    required this.onResume,
-    required this.onRestart,
-    required this.onHowTo,
-    required this.onQuit,
-    super.key,
-  });
+  const PauseOverlay({required this.onResume, required this.onHowTo, required this.onQuit, this.onRestart, super.key});
 
   final VoidCallback onResume;
-  final VoidCallback onRestart;
+
+  /// Null inside a run, where a round is played once.
+  final VoidCallback? onRestart;
   final VoidCallback onHowTo;
   final VoidCallback onQuit;
 
@@ -111,8 +107,10 @@ class PauseOverlay extends StatelessWidget {
           const SizedBox(height: 20),
           PixelButton(label: 'RESUME', icon: Sprites.play, onPressed: onResume, color: pc(P.green), expand: true),
           const SizedBox(height: 8),
-          PixelButton(label: 'RESTART', icon: Sprites.restart, onPressed: onRestart, expand: true),
-          const SizedBox(height: 8),
+          if (onRestart != null) ...[
+            PixelButton(label: 'RESTART', icon: Sprites.restart, onPressed: onRestart, expand: true),
+            const SizedBox(height: 8),
+          ],
           PixelButton(
             label: 'HOW TO PLAY',
             icon: Sprites.question,

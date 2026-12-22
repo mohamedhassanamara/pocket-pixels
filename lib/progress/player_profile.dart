@@ -73,7 +73,7 @@ class PlayerProfile {
     bankroll: BankrollState.fromJson(j['bankroll'] as Map<String, dynamic>? ?? {}),
   );
 
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   int xp;
   int coins;

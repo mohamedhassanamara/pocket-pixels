@@ -21,6 +21,7 @@ Future<ProviderContainer> pumpGame(
   bool reduceMotion = false,
   BankrollState? bankroll,
   int casinoSeed = 1234,
+  LevelMode mode = LevelMode.normal,
 }) async {
   tester.view.physicalSize = const Size(1080, 2160);
   tester.view.devicePixelRatio = 3;
@@ -44,7 +45,7 @@ Future<ProviderContainer> pumpGame(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        home: GameShell(game: game, levelIndex: level),
+        home: GameShell(game: game, levelIndex: level, mode: mode),
       ),
     ),
   );

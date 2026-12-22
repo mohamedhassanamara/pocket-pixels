@@ -6,6 +6,7 @@ import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/casino_hub_screen.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_map.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_shell.dart';
@@ -21,6 +22,7 @@ import 'package:pocket_pixels/screens/splash_screen.dart';
 import 'package:pocket_pixels/screens/sprite_gallery_screen.dart';
 import 'package:pocket_pixels/screens/stats_screen.dart';
 import 'package:pocket_pixels/screens/trophy_hall_screen.dart';
+import 'package:pocket_pixels/screens/world_map_screen.dart';
 
 Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   final reduce = ProviderScope.containerOf(context).read(progressProvider).settings.reduceMotion;
@@ -70,6 +72,7 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
       redirect: _casinoGuard,
       pageBuilder: (c, s) => _page(c, s, switch (gameById(s.pathParameters['id']!)!) {
         final CampaignGame g => CampaignMapScreen(game: g),
+        final g when g.hasWorlds => WorldMapScreen(game: g),
         final g => LevelSelectScreen(game: g),
       }),
     ),
@@ -83,6 +86,7 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
           key: ValueKey('${s.pathParameters['id']}/${s.pathParameters['level']}/${s.uri.query}'),
           game: gameById(s.pathParameters['id']!)!,
           levelIndex: int.parse(s.pathParameters['level']!),
+          mode: modeFromCode(s.uri.queryParameters['mode']),
           dailyMix: s.uri.queryParameters['mix'] == '1',
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/palette.dart';
+import 'package:pocket_pixels/core/pixel/view_flip.dart';
 
 const kPixelFont = 'PressStart2P';
 
@@ -29,7 +30,7 @@ class PixelText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final words = Text(
       text,
       textAlign: align,
       maxLines: maxLines,
@@ -39,6 +40,8 @@ class PixelText extends StatelessWidget {
         shadows: shadow ? [Shadow(color: pc(P.navy), offset: Offset(size / 8, size / 8))] : null,
       ),
     );
+    final flip = ViewFlip.maybeOf(context);
+    return flip == null ? words : Transform.flip(flipX: flip.x, flipY: flip.y, child: words);
   }
 }
 

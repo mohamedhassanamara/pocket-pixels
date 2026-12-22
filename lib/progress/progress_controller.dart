@@ -67,6 +67,7 @@ class ProgressController extends Notifier<PlayerProfile> {
       gameId: game.id,
       category: game.category,
       levelIndex: config.levelIndex,
+      mode: config.mode,
       result: result,
       now: _now,
       context: _context,

@@ -38,6 +38,7 @@ Reward applyCasinoResult(
       if (cosmetic != null && p.owned.add(cosmetic)) reward.unlocks.add(CasinoRewards.nameOf(cosmetic));
     }
   }
+  g.refreshTotals();
   aggregateStats(p, gameId, result.stats);
   p.xp += reward.xp;
   reward

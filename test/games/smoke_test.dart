@@ -15,7 +15,14 @@ void main() {
       expect(g.howToPlay.split('\n').length, inInclusiveRange(2, 4), reason: g.id);
       expect(g.iconSprite.length, 16, reason: '${g.id} icon must be 16x16');
       expect(g.iconSprite.every((r) => r.length == 16), isTrue, reason: '${g.id} icon must be 16x16');
-      expect(g.levelCount, g.category == GameCategory.casino ? 6 : 30);
+      expect(
+        g.levelCount,
+        g.hasWorlds
+            ? 200
+            : g.category == GameCategory.casino
+            ? 6
+            : 30,
+      );
     }
   });
 

@@ -7,6 +7,7 @@ import 'package:pocket_pixels/games/adventure/mine_runner/runner_tracks.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import '../../helpers/parts.dart';
 
 /// Every choice a player has: press, hold, let go, slide.
 const List<RunnerInput> _inputs = [
@@ -88,7 +89,8 @@ String _piece(String route, int column) {
   return 'end';
 }
 
-void main() {
+void mineRunnerReachCases(Part part) {
+  final test = part.test;
   test('pieces are well formed', () {
     RunnerTracks.tunnels.forEach((k, rows) {
       for (final r in rows) {

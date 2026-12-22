@@ -5,6 +5,7 @@ import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/overlays.dart';
 import 'package:pocket_pixels/meta/missions.dart';
@@ -19,9 +20,10 @@ class ResultsView extends StatefulWidget {
     required this.reward,
     required this.audio,
     required this.reduceMotion,
-    required this.onRetry,
     required this.onMenu,
     super.key,
+    this.onRetry,
+    this.run,
     this.onNext,
     this.nextLabel = 'NEXT',
     this.askMood = false,
@@ -34,7 +36,10 @@ class ResultsView extends StatefulWidget {
   final Reward reward;
   final AudioService audio;
   final bool reduceMotion;
-  final VoidCallback onRetry;
+
+  /// Null inside a run, where a round is played once.
+  final VoidCallback? onRetry;
+  final RunHost? run;
   final VoidCallback onMenu;
   final VoidCallback? onNext;
   final String nextLabel;
@@ -103,6 +108,7 @@ class _ResultsViewState extends State<ResultsView> {
           const SizedBox(height: 16),
           if (!endless) Center(child: StarRow(earned: _shown, cell: 5)),
           if (!endless) const SizedBox(height: 16),
+          if (widget.run case final run?) ...run.summary(context),
           if (r.stats['goals'] case final num goals when r.cleared) ...[
             _goal('CLEARED', goals.toInt() & 1 != 0),
             _goal('ALL SECRETS', goals.toInt() & 2 != 0),
@@ -183,10 +189,12 @@ class _ResultsViewState extends State<ResultsView> {
           ],
           Row(
             children: [
-              Expanded(
-                child: PixelButton(label: 'RETRY', icon: Sprites.restart, onPressed: widget.onRetry, expand: true),
-              ),
-              const SizedBox(width: 8),
+              if (widget.onRetry != null) ...[
+                Expanded(
+                  child: PixelButton(label: 'RETRY', icon: Sprites.restart, onPressed: widget.onRetry, expand: true),
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: PixelButton(
                   label: 'MENU',

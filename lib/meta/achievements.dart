@@ -32,18 +32,18 @@ class Achievement {
 Iterable<MapEntry<String, GameProgress>> _games(PlayerProfile p, AchievementContext c) =>
     p.games.entries.where((e) => c.categories[e.key] != GameCategory.casino);
 
-int _clears(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.clearedCount);
-int _stars(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.totalStars);
+int _clears(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.cleared).length);
+int _stars(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.careerStars);
 int _perfects(PlayerProfile p, AchievementContext c) =>
-    _games(p, c).fold(0, (a, e) => a + e.value.levels.values.where((l) => l.stars == 3).length);
+    _games(p, c).fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.stars == 3).length);
 
-int _clearsIn(PlayerProfile p, AchievementContext c, GameCategory cat) =>
-    p.games.entries.where((e) => c.categories[e.key] == cat).fold(0, (a, e) => a + e.value.clearedCount);
+int _clearsIn(PlayerProfile p, AchievementContext c, GameCategory cat) => p.games.entries
+    .where((e) => c.categories[e.key] == cat)
+    .fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.cleared).length);
 
-bool _anyGameComplete(PlayerProfile p, AchievementContext c, {GameCategory? only}) => _games(
-  p,
-  c,
-).any((e) => (only == null || c.categories[e.key] == only) && e.value.clearedCount >= (c.levelCounts[e.key] ?? 30));
+bool _anyGameComplete(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).any((e) => e.value.clearedCount >= (c.levelCounts[e.key] ?? 30));
 
 int _tables(PlayerProfile p, AchievementContext c) => _clearsIn(p, c, GameCategory.casino);
 int _cleared(PlayerProfile p, String gameId) => p.peekGame(gameId)?.clearedCount ?? 0;
@@ -109,8 +109,8 @@ abstract final class Achievements {
     Achievement(
       'zen_master',
       'Zen Master',
-      'Clear all levels of a Calm game',
-      (p, c) => _anyGameComplete(p, c, only: GameCategory.calm),
+      'Clear 100 levels of a Calm game',
+      (p, c) => _games(p, c).any((e) => c.categories[e.key] == GameCategory.calm && e.value.clearedCount >= 100),
     ),
     Achievement(
       'shopper',
@@ -133,7 +133,7 @@ abstract final class Achievements {
       (p, c) => p.counter('linesCleared') >= 100,
     ),
     Achievement('bricks_500', 'Wrecking Ball', 'Break 500 bricks', (p, c) => p.counter('bricksBroken') >= 500),
-    Achievement('pipes_30', 'Master Plumber', 'Clear every Pipe Flow level', (p, c) => _cleared(p, 'pipe_flow') >= 30),
+    Achievement('pipes_30', 'Master Plumber', 'Clear 30 levels of Pipe Flow', (p, c) => _cleared(p, 'pipe_flow') >= 30),
     Achievement(
       'derby_outsider',
       'Dark Horse',
@@ -163,18 +163,18 @@ abstract final class Achievements {
       (p, c) => _cleared(p, 'matchday') >= 6,
       casino: true,
     ),
-    // The games of the second season.
+    // The games of the second season. Thirty levels were all they had.
     for (final (id, title, text) in const [
-      ('lantern_drift', 'Night Light', 'Clear every level of Lantern Drift'),
-      ('rain_window', 'Rainy Day', 'Clear every level of Rain Window'),
-      ('signal_watch', 'All Clear', 'Clear every level of Signal Watch'),
-      ('quick_count', 'Count On Me', 'Clear every level of Quick Count'),
-      ('trail_recall', 'Breadcrumbs', 'Clear every level of Trail Recall'),
-      ('tone_pairs', 'Perfect Pitch', 'Clear every level of Tone Pairs'),
-      ('gem_swap', 'Crown Jewels', 'Clear every level of Gem Swap'),
-      ('laser_mirrors', 'Bright Idea', 'Clear every level of Laser Mirrors'),
+      ('lantern_drift', 'Night Light', 'Clear 30 levels of Lantern Drift'),
+      ('rain_window', 'Rainy Day', 'Clear 30 levels of Rain Window'),
+      ('signal_watch', 'All Clear', 'Clear 30 levels of Signal Watch'),
+      ('quick_count', 'Count On Me', 'Clear 30 levels of Quick Count'),
+      ('trail_recall', 'Breadcrumbs', 'Clear 30 levels of Trail Recall'),
+      ('tone_pairs', 'Perfect Pitch', 'Clear 30 levels of Tone Pairs'),
+      ('gem_swap', 'Crown Jewels', 'Clear 30 levels of Gem Swap'),
+      ('laser_mirrors', 'Bright Idea', 'Clear 30 levels of Laser Mirrors'),
     ])
-      Achievement('all_$id', title, text, (p, c) => _cleared(p, id) >= (c.levelCounts[id] ?? 30)),
+      Achievement('all_$id', title, text, (p, c) => _cleared(p, id) >= 30),
     // One for the end of every campaign.
     for (final (id, title, text) in const [
       ('pixel_quest', 'In Full Colour', 'Reach the ending of Pixel Quest'),

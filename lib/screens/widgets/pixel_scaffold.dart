@@ -11,6 +11,7 @@ class PixelScaffold extends StatelessWidget {
     this.accent,
     this.actions = const [],
     this.scroll = true,
+    this.padding = const EdgeInsets.all(16),
   });
 
   final String title;
@@ -18,6 +19,7 @@ class PixelScaffold extends StatelessWidget {
   final Color? accent;
   final List<Widget> actions;
   final bool scroll;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +53,8 @@ class PixelScaffold extends StatelessWidget {
             ),
             Expanded(
               child: scroll
-                  ? SingleChildScrollView(padding: const EdgeInsets.all(16), child: content)
-                  : Padding(padding: const EdgeInsets.all(16), child: content),
+                  ? SingleChildScrollView(padding: padding, child: content)
+                  : Padding(padding: padding, child: content),
             ),
           ],
         ),

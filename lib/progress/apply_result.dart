@@ -78,6 +78,15 @@ void payMissions(PlayerProfile p, Reward reward, MissionEvent event) {
   }
 }
 
+/// Days of Daily Challenge results that are kept.
+const dailyHistoryDays = 90;
+
+void _keepRecentDailies(GameProgress g, DateTime now) {
+  final oldest = dateKey(DateTime(now.year, now.month, now.day - dailyHistoryDays));
+  final daily = g.mode(LevelMode.daily);
+  daily.keys.where((d) => d < oldest).toList().forEach(daily.remove);
+}
+
 /// Applies [result] for level [levelIndex] of [gameId] to [p] in place.
 Reward applyResult(
   PlayerProfile p, {
@@ -87,6 +96,7 @@ Reward applyResult(
   required LevelResult result,
   required DateTime now,
   required AchievementContext context,
+  LevelMode mode = LevelMode.normal,
 }) {
   if (category == GameCategory.casino) {
     return applyCasinoResult(p, gameId: gameId, table: levelIndex, result: result, context: context);
@@ -95,7 +105,14 @@ Reward applyResult(
   ensureMissionsForToday(p, now);
   final g = p.game(gameId)..playTimeMs += result.time.inMilliseconds;
 
-  if (levelIndex >= (context.levelCounts[gameId] ?? 30)) {
+  if (mode == LevelMode.gauntlet || mode == LevelMode.endless && levelIndex >= 0) {
+    // The run keeps the score; a round only pays a little.
+    if (result.cleared) {
+      reward
+        ..xp = Xp.replayClear
+        ..coins = Xp.coinsReplay;
+    }
+  } else if (mode == LevelMode.normal && levelIndex >= (context.levelCounts[gameId] ?? 30)) {
     // Post-game stages keep their own records in the campaign.
     reward
       ..previousBest = (result.stats['previousBest'] ?? 0).toInt()
@@ -111,7 +128,7 @@ Reward applyResult(
       ..newBest = result.score > g.endlessBest;
     g.endlessBest = math.max(g.endlessBest, result.score);
   } else {
-    final rec = g.levels.putIfAbsent(levelIndex, LevelRecord.new)..plays += 1;
+    final rec = g.records.putIfAbsent(LevelKey.of(mode, levelIndex).value, LevelRecord.new)..plays += 1;
     reward
       ..previousBest = rec.bestScore
       ..newBest = result.cleared && result.score > rec.bestScore;
@@ -129,6 +146,9 @@ Reward applyResult(
       if (rec.bestTimeMs == null || t < rec.bestTimeMs!) rec.bestTimeMs = t;
     }
   }
+
+  if (mode == LevelMode.daily) _keepRecentDailies(g, now);
+  g.refreshTotals();
 
   if (result.completed) reward.freezeUsed = StreakLogic.registerPlay(p.streak, now);
   aggregateStats(p, gameId, result.stats);

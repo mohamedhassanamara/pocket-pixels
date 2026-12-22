@@ -10,6 +10,11 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/depth/level_intro.dart';
+import 'package:pocket_pixels/games/depth/modifier_layer.dart';
+import 'package:pocket_pixels/games/depth/modifier_sprites.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
@@ -25,11 +30,26 @@ enum _Phase { tutorial, note, mood, playing, results }
 
 /// Wraps any [MiniGame] level with HUD, pause, tutorial and results.
 class GameShell extends ConsumerStatefulWidget {
-  const GameShell({required this.game, required this.levelIndex, super.key, this.dailyMix = false});
+  const GameShell({
+    required this.game,
+    required this.levelIndex,
+    super.key,
+    this.mode = LevelMode.normal,
+    this.dailyMix = false,
+    this.run,
+  });
+
+  /// One round of a run; [run] says what comes after it.
+  GameShell.round({required this.game, required RunHost this.run, super.key})
+    : levelIndex = run.config.levelIndex,
+      mode = run.config.mode,
+      dailyMix = false;
 
   final MiniGame game;
   final int levelIndex; // -1 = endless
+  final LevelMode mode;
   final bool dailyMix;
+  final RunHost? run;
 
   @override
   ConsumerState<GameShell> createState() => _GameShellState();
@@ -51,7 +71,7 @@ class _GameShellState extends ConsumerState<GameShell> {
   Reward? _reward;
   Timer? _casinoTimer;
   int? _reminderMinutes;
-  late final Track? _track = game.trackFor(_config);
+  late final Track? _track = _config.has(LevelModifier.hush) ? hushed(game.trackFor(_config)) : game.trackFor(_config);
 
   MiniGame get game => widget.game;
   bool get _casino => game.category == GameCategory.casino;
@@ -61,14 +81,14 @@ class _GameShellState extends ConsumerState<GameShell> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onInactive: _pause);
-    _config = widget.levelIndex < 0
-        ? LevelConfig.endless()
-        : LevelConfig.forLevel(game.id, widget.levelIndex, levelCount: game.levelCount);
+    _config = widget.run?.config ?? configFor(game, widget.mode, widget.levelIndex);
     if (_casino) {
       ref.read(bankrollServiceProvider).enterGame(game.id);
       _casinoTimer = Timer.periodic(const Duration(seconds: 1), (_) => _casinoTick());
     }
-    SpriteAtlas.instance.warmUp(game.sprites);
+    SpriteAtlas.instance
+      ..warmUp(game.sprites)
+      ..warmUp(ModifierSprites.all);
     final profile = ref.read(progressProvider);
     final seen = profile.peekGame(game.id)?.tutorialSeen ?? false;
     _phase = !seen ? _Phase.tutorial : _afterTutorial();
@@ -93,7 +113,7 @@ class _GameShellState extends ConsumerState<GameShell> {
   String? get _note => game.preLevelNote(_config);
 
   _Phase _afterTutorial() {
-    if (_note != null) return _Phase.note;
+    if (_note != null || LevelIntro.wanted(_config)) return _Phase.note;
     return _afterNote();
   }
 
@@ -154,11 +174,13 @@ class _GameShellState extends ConsumerState<GameShell> {
     }
   }
 
-  void _onFinish(LevelResult result) {
+  void _onFinish(LevelResult raw) {
     if (_result != null || !mounted) return;
+    final result = adjustResult(_config, raw);
     _clock.stop();
     _paused.value = true;
     final reward = ref.read(progressProvider.notifier).recordResult(game, _config, result);
+    widget.run?.onResult(result);
     final audio = ref.read(audioServiceProvider);
     if (result.cleared || _config.isEndless) {
       audio.play(Sfx.success);
@@ -182,6 +204,8 @@ class _GameShellState extends ConsumerState<GameShell> {
 
   ({String label, VoidCallback action})? _next() {
     final r = _result!;
+    final run = widget.run;
+    if (run != null) return run.onNext == null ? null : (label: run.nextLabel, action: run.onNext!);
     if (widget.dailyMix) {
       if (!r.cleared) return null;
       final mix = dailyMixFor(dateKey(DateTime.now()), gameRegistry);
@@ -193,10 +217,20 @@ class _GameShellState extends ConsumerState<GameShell> {
       final level = dailyMixLevel(nextGame, ref.read(progressProvider), dateKey(DateTime.now()));
       return (label: 'NEXT GAME', action: () => context.pushReplacement('/play/${nextGame.id}/$level?mix=1'));
     }
-    if (_config.isEndless || !r.cleared || widget.levelIndex + 1 >= game.levelCount) return null;
+    if (_config.isEndless || !r.cleared) return null;
+    final next = widget.levelIndex + 1;
+    final open = switch (widget.mode) {
+      LevelMode.normal when !game.hasWorlds => next < game.levelCount,
+      LevelMode.normal || LevelMode.hard =>
+        next < game.levelCount &&
+            WorldRules.levelOpen(ref.read(progressProvider).game(game.id), next, mode: widget.mode),
+      LevelMode.classic => next < (game.bonusWorld?.count ?? 0),
+      _ => false,
+    };
+    if (!open) return null;
     return (
       label: _casino ? 'NEXT TABLE' : 'NEXT',
-      action: () => context.pushReplacement('/play/${game.id}/${widget.levelIndex + 1}'),
+      action: () => context.pushReplacement(playPath(game.id, next, mode: widget.mode)),
     );
   }
 
@@ -220,7 +254,13 @@ class _GameShellState extends ConsumerState<GameShell> {
     final settings = profile.settings;
     final label = _config.isEndless
         ? (_calm ? 'ZEN' : 'ENDLESS')
-        : game.levelLabel(_config) ?? '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}';
+        : game.levelLabel(_config) ??
+              switch (_config.mode) {
+                LevelMode.daily => 'DAILY',
+                LevelMode.endless || LevelMode.gauntlet => 'ROUND ${widget.levelIndex + 1}',
+                LevelMode.hard => 'HARD ${widget.levelIndex + 1}',
+                _ => '${_casino ? 'TABLE' : 'LV'} ${widget.levelIndex + 1}',
+              };
     final next = _phase == _Phase.results ? _next() : null;
 
     Widget overlay() {
@@ -230,7 +270,7 @@ class _GameShellState extends ConsumerState<GameShell> {
       if (_menuOpen) {
         return PauseOverlay(
           onResume: _resume,
-          onRestart: _restart,
+          onRestart: widget.run == null ? _restart : null,
           onHowTo: () => setState(() => _howToOpen = true),
           onQuit: _quit,
         );
@@ -245,7 +285,9 @@ class _GameShellState extends ConsumerState<GameShell> {
             },
           );
         case _Phase.note:
-          return NoteOverlay(title: 'GET READY', text: _note!, onDone: () => _go(_afterNote()));
+          return LevelIntro.wanted(_config)
+              ? LevelIntro(game: game, config: _config, note: _note, onDone: () => _go(_afterNote()))
+              : NoteOverlay(title: 'GET READY', text: _note!, onDone: () => _go(_afterNote()));
         case _Phase.mood:
           return MoodOverlay(
             onPick: (m) {
@@ -263,7 +305,8 @@ class _GameShellState extends ConsumerState<GameShell> {
             reward: _reward!,
             audio: ref.read(audioServiceProvider),
             reduceMotion: settings.reduceMotion,
-            onRetry: _restart,
+            onRetry: widget.run == null ? _restart : null,
+            run: widget.run,
             onMenu: _quit,
             onNext: next?.action,
             nextLabel: next?.label ?? 'NEXT',
@@ -319,7 +362,11 @@ class _GameShellState extends ConsumerState<GameShell> {
                           child: started
                               ? KeyedSubtree(
                                   key: ValueKey(_attempt),
-                                  child: Builder(builder: (ctx) => game.buildLevel(ctx, _config, _onFinish)),
+                                  child: ModifierLayer(
+                                    modifiers: _config.modifiers,
+                                    reduceMotion: settings.reduceMotion,
+                                    child: Builder(builder: (ctx) => game.buildLevel(ctx, _config, _onFinish)),
+                                  ),
                                 )
                               : const SizedBox.expand(),
                         ),

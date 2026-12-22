@@ -48,7 +48,14 @@ void main() {
     final before = raw();
     final after = migrateProfileJson(raw());
     for (final e in before.entries) {
-      if (e.key != 'schemaVersion') expect(after[e.key], e.value, reason: e.key);
+      if (e.key != 'schemaVersion' && e.key != 'games') expect(after[e.key], e.value, reason: e.key);
+    }
+    // Since v5 a level is stored under its mode as well.
+    for (final MapEntry(:key, :value) in (before['games'] as Map<String, dynamic>).entries) {
+      final was = value as Map<String, dynamic>;
+      final now = (after['games'] as Map<String, dynamic>)[key] as Map<String, dynamic>;
+      expect((now['levels'] as Map<String, dynamic>).values, (was['levels'] as Map<String, dynamic>).values);
+      expect({...now}..remove('levels'), {...was}..remove('levels'));
     }
   });
 

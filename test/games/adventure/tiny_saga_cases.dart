@@ -8,6 +8,7 @@ import 'package:pocket_pixels/games/adventure/tiny_saga/saga_sim.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/tiny_saga_game.dart';
 
 import '../../helpers/campaign_harness.dart';
+import '../../helpers/parts.dart';
 import '../../helpers/saga_bot.dart';
 
 const _game = TinySagaGame();
@@ -40,7 +41,8 @@ extension on SagaSim {
   void meetFirst(int band) => meet(bands[band]);
 }
 
-void main() {
+void tinySagaCases(Part part) {
+  final test = part.test;
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(

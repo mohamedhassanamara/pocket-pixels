@@ -68,6 +68,7 @@ class _RoomShiftViewState extends GameLoopState<RoomShiftView> {
       total: level.totalChanges,
       mistakes: logic.mistakes,
       rounds: level.rounds.length,
+      slips: widget.config.difficulty < 0.5 ? 1 : 0,
     );
     widget.onFinish(
       LevelResult(

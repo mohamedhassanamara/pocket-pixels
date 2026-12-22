@@ -41,6 +41,20 @@ class Slide15Game extends MiniGame {
   List<Sprite> get sprites => [...SlidePictures.all, ...SlideDigits.masks];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.reverse,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.reverse => 'Sort from the highest number down',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       Slide15View(config: config, onFinish: onFinish);
 }

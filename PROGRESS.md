@@ -181,10 +181,10 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Number Hunt (`4510761`)
   - [x] Grid Recall (`768dc36`)
   - [x] Echo Tones (`4b7ae58`)
-  - [ ] Tone Pairs
-  - [ ] Trail Recall
-  - [ ] Market List
-  - [ ] Room Shift
+  - [x] Tone Pairs (`5c90fd1`)
+  - [x] Trail Recall (`182a671`)
+  - [x] Market List (`730a021`)
+  - [x] Room Shift (`53639d3`)
   - [ ] N-Back Blocks
   - [ ] Color Clash
   - [ ] Arrow Flanker

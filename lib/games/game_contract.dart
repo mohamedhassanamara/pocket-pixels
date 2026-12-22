@@ -124,6 +124,11 @@ class LevelConfig {
   final LevelMode mode;
   final List<LevelModifier> modifiers;
 
+  /// The first level of the Worlds that reaches [tier]: where something new
+  /// turns up.
+  static int firstAt(int tier) =>
+      Iterable<int>.generate(kDepthLevels).firstWhere((i) => (difficultyFor(i) * 29).round() >= tier);
+
   bool get isEndless => levelIndex == endlessIndex;
   bool has(LevelModifier m) => modifiers.contains(m);
   bool get isGate => (mode == LevelMode.normal || mode == LevelMode.hard) && isGateLevel(levelIndex);

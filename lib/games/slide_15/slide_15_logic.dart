@@ -2,7 +2,16 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class Slide15Level {
-  const Slide15Level({required this.size, required this.tiles, required this.scrambleLength, this.picture});
+  const Slide15Level({
+    required this.size,
+    required this.tiles,
+    required this.scrambleLength,
+    this.picture,
+    this.descending = false,
+  });
+
+  /// Whether the numbers have to run from high to low.
+  final bool descending;
 
   final int size;
 
@@ -49,7 +58,7 @@ abstract final class Slide15Generator {
     final (first, last) = _band(size);
     final t = (level - first) / (last - first);
     final (lo, hi) = switch (size) {
-      3 => (8, 26),
+      3 => (12, 26),
       4 => (20, 46),
       _ => (28, 56),
     };
@@ -59,18 +68,24 @@ abstract final class Slide15Generator {
   /// The last few levels of each band show a picture instead of numbers.
   static bool isPictureLevel(int level) => (level >= 5 && level < 8) || level >= 14 && level < 20 || level >= 25;
 
-  static List<int> solved(int size) => [for (var i = 1; i < size * size; i++) i, 0];
+  static List<int> solved(int size, {bool descending = false}) => [
+    for (var i = 1; i < size * size; i++)
+      if (descending) size * size - i else i,
+    0,
+  ];
 
   static Slide15Level generate(LevelConfig config) {
-    final level = config.isEndless ? 15 : config.levelIndex.clamp(0, 29);
+    final level = config.tier;
+    final descending = config.has(LevelModifier.reverse);
     final size = sizeFor(level);
     final length = scrambleFor(level);
     final rng = SeededRng(config.seed);
-    final tiles = solved(size);
+    final goal = solved(size, descending: descending);
+    final tiles = [...goal];
     var blank = tiles.length - 1;
     var lastDir = -1;
     var applied = 0;
-    while (applied < length || Slide15Logic.isSolved(tiles)) {
+    while (applied < length || Slide15Logic.isSolved(tiles, descending: descending)) {
       final options = <int>[];
       for (var d = 0; d < 4; d++) {
         // Never undo the previous move immediately.
@@ -93,7 +108,8 @@ abstract final class Slide15Generator {
       size: size,
       tiles: tiles,
       scrambleLength: applied,
-      picture: isPictureLevel(level) ? level % pictureCount : null,
+      picture: isPictureLevel(level) && !descending ? rng.nextInt(pictureCount) : null,
+      descending: descending,
     );
   }
 }
@@ -108,12 +124,12 @@ class Slide15Logic {
 
   int get size => level.size;
   int get blank => tiles.indexOf(0);
-  bool get solved => isSolved(tiles);
+  bool get solved => isSolved(tiles, descending: level.descending);
 
   int get correctCount {
     var n = 0;
     for (var i = 0; i < tiles.length - 1; i++) {
-      if (tiles[i] == i + 1) n++;
+      if (tiles[i] == (level.descending ? tiles.length - 1 - i : i + 1)) n++;
     }
     return n;
   }
@@ -159,9 +175,9 @@ class Slide15Logic {
     return tapCell(y * size + x);
   }
 
-  static bool isSolved(List<int> tiles) {
+  static bool isSolved(List<int> tiles, {bool descending = false}) {
     for (var i = 0; i < tiles.length - 1; i++) {
-      if (tiles[i] != i + 1) return false;
+      if (tiles[i] != (descending ? tiles.length - 1 - i : i + 1)) return false;
     }
     return tiles.last == 0;
   }
@@ -181,10 +197,12 @@ class Slide15Logic {
   }
 
   /// Generous thresholds: human strategies need more moves than the scramble.
-  static (int three, int two) thresholds(int scramble) => (scramble * 3 ~/ 2 + 10, scramble * 3 + 20);
+  /// [tight] lowers both in later Worlds.
+  static (int three, int two) thresholds(int scramble, {double tight = 1}) =>
+      (((scramble * 3 ~/ 2 + 10) * tight).round(), ((scramble * 3 + 20) * tight).round());
 
-  static int stars(int moves, int scramble) {
-    final (three, two) = thresholds(scramble);
+  static int stars(int moves, int scramble, {double tight = 1}) {
+    final (three, two) = thresholds(scramble, tight: tight);
     return starsLowerBetter(moves, three, two);
   }
 

@@ -38,18 +38,19 @@ class SteadyLevel {
 
 abstract final class SteadyGenerator {
   /// Corridor width: 20 px at level 1 down to 13 px at level 30.
-  static int cellFor(double difficulty) => (20 - 7 * difficulty).round();
+  static int cellFor(double difficulty) => math.max(12, 20 - 7 * difficulty).round();
 
   static SteadyLevel generate(LevelConfig config) {
-    final d = config.isEndless ? 0.5 : config.difficulty;
+    final d = config.difficulty;
     final rng = SeededRng(config.seed);
     final cell = cellFor(d);
     final cols = 180 ~/ cell;
     final rows = SteadyLevel.areaHeight ~/ cell;
     final minDown = d < 0.5 ? 3 : 2;
     final maxDown = (5 - 3 * d).round().clamp(minDown, 5);
+    final reach = math.min(1, d);
     final minRun = (1 + 2 * d).round();
-    final maxRun = math.max(minRun, (3 + (cols - 4) * d).round());
+    final maxRun = math.max(minRun, (3 + (cols - 4) * reach).round());
 
     var c = rng.nextInt(cols);
     var r = 0;
@@ -186,8 +187,9 @@ class SteadyLogic {
   static double parSeconds(int pathCells) => 3 + pathCells * 0.45;
 
   /// 3★: no wall touches and within par; 2★: at most 2 touches; else 1★.
-  static int stars(int touches, Duration time, int pathCells) {
-    if (touches == 0 && time.inMilliseconds / 1000 <= parSeconds(pathCells)) return 3;
+  /// [tight] shortens the par.
+  static int stars(int touches, Duration time, int pathCells, {double tight = 1}) {
+    if (touches == 0 && time.inMilliseconds / 1000 <= parSeconds(pathCells) * tight) return 3;
     return touches <= 2 ? 2 : 1;
   }
 

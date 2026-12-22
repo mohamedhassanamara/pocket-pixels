@@ -38,6 +38,21 @@ class SteadyPathGame extends MiniGame {
   ];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.swift,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.upsideDown => 'The way leads up, not down',
+    LevelModifier.swift => 'Less time for three stars',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       SteadyPathView(config: config, onFinish: onFinish);
 }

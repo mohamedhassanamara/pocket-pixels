@@ -18,3 +18,8 @@ yellow/orange flag without touching the walls.
 - **Stars:** 3★ no wall touches and time ≤ 3 s + 0.45 s per corridor cell;
   2★ at most 2 touches; otherwise 1★.
 - **Stats:** `touches`, `timeMs`.
+
+**Difficulty mapping:** the numbers above follow the difficulty; the corridor never gets narrower
+than 12 px. The par for three stars shrinks to 70% at the end.
+
+**Modifiers:** upside down (the way leads up), swift (shorter par), fog, sharp, negative.

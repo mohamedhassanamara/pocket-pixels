@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/core/pixel/view_flip.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/game_loop.dart';
 import 'package:pocket_pixels/games/steady_path/steady_path_logic.dart';
@@ -95,7 +96,7 @@ class _SteadyPathViewState extends GameLoopState<SteadyPathView> {
     widget.onFinish(
       LevelResult(
         completed: true,
-        stars: SteadyLogic.stars(logic.touches, time, cells),
+        stars: SteadyLogic.stars(logic.touches, time, cells, tight: widget.config.tight(0.3) * widget.config.pace),
         score: SteadyLogic.score(logic.touches, time, cells),
         time: time,
         stats: {'touches': logic.touches, 'timeMs': time.inMilliseconds},
@@ -166,6 +167,7 @@ class _SteadyPathViewState extends GameLoopState<SteadyPathView> {
           logic: logic,
           maze: _maze,
           banner: banner,
+          upside: ViewFlip.maybeOf(context)?.y ?? false,
           wallFlash: _wallTimer > 0,
           blink: (loopTime * 3).floor().isEven,
           shake: shakeOffset,
@@ -180,6 +182,7 @@ class _SteadyPainter extends CustomPainter {
     required this.logic,
     required this.maze,
     required this.banner,
+    required this.upside,
     required this.wallFlash,
     required this.blink,
     required this.shake,
@@ -188,6 +191,9 @@ class _SteadyPainter extends CustomPainter {
   final SteadyLogic logic;
   final ui.Picture maze;
   final TextPainter banner;
+
+  /// The board is shown upside down, so the words turn back.
+  final bool upside;
   final bool wallFlash;
   final bool blink;
   final Offset shake;
@@ -196,7 +202,14 @@ class _SteadyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (upside) {
+      canvas
+        ..translate(0, 24 + banner.height)
+        ..scale(1, -1);
+    }
     banner.paint(canvas, Offset((90 - banner.width / 2).roundToDouble(), 12));
+    canvas.restore();
     canvas.translate(shake.dx, shake.dy);
     canvas.drawPicture(maze);
     final level = logic.level;

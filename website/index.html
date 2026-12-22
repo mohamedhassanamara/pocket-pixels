@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Pocket Pixels: 48 little games in one pocket</title>
+    <meta name="description" content="48 small pixel-art games for your phone: calm, focus, memory, puzzles, adventures and a play-chip casino. No ads, no account, no internet needed." />
+    <meta name="theme-color" content="#1a1c2c" />
+    <meta property="og:title" content="Pocket Pixels" />
+    <meta property="og:description" content="48 little games in one pocket. No ads, no account, no internet needed." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="%VITE_SITE_URL%icon.png" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./icon.png" />
+    <script>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <a class="skip" href="#games">Skip to the games</a>
+    <canvas id="back" aria-hidden="true"></canvas>
+
+    <header class="hud">
+      <a class="hud__home" href="#top">Pocket Pixels</a>
+      <div class="hud__bar" aria-hidden="true"><i></i></div>
+      <nav aria-label="Page">
+        <a href="#games">Games</a>
+        <a href="#levels">Levels</a>
+        <a href="#try">Try one</a>
+      </nav>
+      <div class="hud__coins" aria-hidden="true"><canvas data-thing="coin"></canvas><b>0</b>/48</div>
+    </header>
+
+    <main>
+      <section class="hero" id="top" data-look="0">
+        <div class="hero__text">
+          <h1 aria-label="Pocket Pixels"><span aria-hidden="true">Pocket</span><span aria-hidden="true">Pixels</span></h1>
+          <div class="panel hero__card">
+            <p>48 little games in one pocket. No ads, no account, no internet needed.</p>
+            <div class="row"><a class="btn" href="#games">See the games</a><!--stores--></div>
+          </div>
+        </div>
+        <div class="phone hero__phone"><img src="./shots/pixel_quest.png" width="180" height="320" alt="Pixel Quest, one of the adventures, running on a phone" /></div>
+        <p class="hero__hint" aria-hidden="true">Scroll to run</p>
+      </section>
+
+      <section class="games" id="games" aria-labelledby="games-title">
+        <h2 class="games__title" id="games-title">Six shelves, eight games each</h2>
+        <div class="games__pin"><div class="games__track"><!--worlds--></div></div>
+      </section>
+
+      <section class="levels" id="levels" data-look="3" aria-labelledby="levels-title">
+        <div class="levels__pin">
+          <div class="panel levels__panel">
+            <h2 id="levels-title">200 levels, with room to breathe</h2>
+            <div class="levels__read" aria-hidden="true"><b>Level <span id="level">1</span></b><span id="level-note"></span></div>
+            <canvas id="curve" role="img" aria-label="Difficulty of the 200 levels: it rises in ten Worlds, drops a little after each one, and has an easier level now and then."></canvas>
+            <p>This is the real difficulty curve of every Calm, Focus, Memory and Play game. Each World gets harder, slips in a breather, and closes with a Gate.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="more" data-look="4" aria-labelledby="more-title">
+        <div class="panel">
+          <h2 id="more-title">Other ways to play</h2>
+          <dl>
+            <div><dt>Endless Run</dt><dd>Three hearts. How many rounds?</dd></div>
+            <div><dt>Daily Challenge</dt><dd>One new level a day for each of those 32 games.</dd></div>
+            <div><dt>Weekly Gauntlet</dt><dd>Five games in a row, scored as one.</dd></div>
+            <div><dt>Hard Mode</dt><dd>Every finished World again, with less mercy.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="bosses" id="bosses" data-look="5" aria-labelledby="bosses-title">
+        <div class="bosses__pin">
+          <div class="wrap">
+            <h2 id="bosses-title">48 bosses, and every one has something to say first</h2>
+          </div>
+          <!--bosses-->
+          <div class="wrap">
+            <p>Eight adventures, 30 stages each. After the ending comes a mirrored Master Quest, a time trial for every stage and 20 challenge rooms per game.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="try" id="try" data-look="1" aria-labelledby="try-title">
+        <div class="wrap try__grid">
+          <div>
+            <h2 id="try-title">Play one right here</h2>
+            <p>This is Light Flip. A tap switches a light and its neighbours. Turn them all off.</p>
+            <p class="try__count"><span>Moves <b id="moves">0</b></span><span>Par <b id="par">0</b></span></p>
+            <p id="try-say" class="try__say" role="status"></p>
+            <button type="button" class="btn" id="again">Start over</button>
+          </div>
+          <div class="board" id="board" role="group" aria-label="Light Flip board, four by four"></div>
+        </div>
+      </section>
+
+      <section class="promise" data-look="7" aria-labelledby="promise-title">
+        <div class="wrap">
+          <h2 id="promise-title">Left out on purpose</h2>
+          <div class="promise__grid">
+          <ul class="struck">
+            <li>Ads</li>
+            <li>Accounts</li>
+            <li>Tracking</li>
+            <li>Purchases</li>
+            <li>Internet</li>
+          </ul>
+          <div class="promise__notes">
+            <p>Your progress stays on your phone. The Casino runs on play chips that cannot be bought, sold or cashed in. Every casino game shows its real odds, and one switch hides the whole shelf.</p>
+            <p>Settings also has shapes next to colours, a high-contrast palette and reduced motion.</p>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="end" data-look="0" aria-labelledby="end-title">
+        <div class="wrap">
+          <h2 id="end-title">Stage clear!</h2>
+          <div class="panel">
+            <p id="end-say">You picked up 48 coins on the way, one for every game in the app.</p>
+            <div class="row"><!--stores--><a class="btn" href="#top">Run it again</a></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <canvas id="front" aria-hidden="true"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

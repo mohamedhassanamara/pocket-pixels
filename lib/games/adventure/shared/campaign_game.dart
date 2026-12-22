@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_page.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_shop.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/fx.dart';
 import 'package:pocket_pixels/games/adventure/shared/pad.dart';
@@ -40,6 +41,9 @@ abstract class CampaignGame extends MiniGame {
 
   /// People and things named in the credits, besides the bosses.
   List<String> get cast => const [];
+
+  /// Cosmetics sold on the map, if the game has any.
+  CampaignShop? get shop => null;
 
   @override
   GameCategory get category => GameCategory.adventure;

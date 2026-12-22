@@ -8,6 +8,7 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_shop.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -239,6 +240,10 @@ class _CampaignMapScreenState extends ConsumerState<CampaignMapScreen> {
               record: c?.records[s.mode!.recordKey(s.variant)],
               onTap: () => context.push('/play/${widget.game.id}/${s.index}'),
             ),
+          if (widget.game.shop case final shop?) ...[
+            SectionTitle(shop.title),
+            ShopPanel(gameId: widget.game.id, shop: shop),
+          ],
           const SectionTitle('STORY'),
           Row(
             children: [

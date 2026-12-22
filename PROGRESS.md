@@ -131,8 +131,8 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - [x] Pixel Quest (`28b43b8`)
 - [x] Hollow Blade (`8993b08`)
 - [x] Star Courier (`d7da432`)
-- [x] Knight Brawl
-- [ ] Mine Runner
+- [x] Knight Brawl (`97544b9`)
+- [x] Mine Runner
 - [ ] Pixel Rally
 - [ ] Shadow Step
 - [ ] Tiny Saga

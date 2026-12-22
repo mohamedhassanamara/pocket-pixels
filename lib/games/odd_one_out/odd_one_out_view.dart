@@ -110,7 +110,12 @@ class _OddOneOutViewState extends GameLoopState<OddOneOutView> {
     widget.onFinish(
       LevelResult(
         completed: true,
-        stars: OddOneOutLogic.stars(logic.level, time, logic.wrong),
+        stars: OddOneOutLogic.stars(
+          logic.level,
+          time,
+          logic.wrong,
+          tight: widget.config.tight(0.25) * widget.config.pace,
+        ),
         score: OddOneOutLogic.score(logic.level, time, logic.wrong),
         time: time,
         stats: {'wrong': logic.wrong, 'boards': logic.level.boards.length},

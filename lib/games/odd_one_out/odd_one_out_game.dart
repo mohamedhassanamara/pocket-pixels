@@ -38,6 +38,21 @@ class OddOneOutGame extends MiniGame {
   ];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.sway,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Less time for two and three stars',
+    LevelModifier.marathon => 'Two more boards',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       OddOneOutView(config: config, onFinish: onFinish);
 }

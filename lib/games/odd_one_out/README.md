@@ -18,3 +18,11 @@ small detail only.
 
 **Stars:** star time = play time + 5 s per wrong tap. The par is the sum over
 boards of 4.5 s + 0.15 s per cell. Within par: 3, within 2 x par: 2, otherwise 1.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above. Pictures come
+mirrored half the time and from tier 6 in new colours. The par shrinks to 75% at the end.
+
+**Valid by construction:** exactly one cell differs; turns and flips differ in at least 8 cells
+of the outline.
+
+**Modifiers:** swift (shorter par), marathon (two more boards), sway, fog, sharp.

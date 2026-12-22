@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_boss.dart';
+import 'package:pocket_pixels/games/adventure/hollow_blade/blade_extras.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_map.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_sim.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/hollow_blade_game.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/tile_world.dart';
 
@@ -16,7 +18,7 @@ const _b = 2;
 const _c = 4;
 const _d = 8;
 
-BladeSim _sim([int stage = 0]) => BladeSim(runOf(_game, stage));
+BladeSim _sim([int stage = 0, bool master = false]) => BladeSim(runOf(_game, stage, master: master));
 
 StagePad _pad({num x = 0, num y = 0, int held = 0, int pressed = 0}) =>
     StagePad(x: x.toDouble(), y: y.toDouble(), held: held, pressed: pressed);
@@ -117,8 +119,10 @@ void main() {
   );
 
   test('every wing can be walked from the stairs to its end, with every key and shard', () {
-    for (final stage in _game.spec.stages) {
-      final s = BladeSim(StageRun(stage));
+    for (final (stage, kind) in [
+      for (final s in _game.spec.stages) ...[(s, PlayKind.campaign), (s, PlayKind.master)],
+    ]) {
+      final s = BladeSim(StageRun(stage, kind: kind));
       final done = <BladeRoom>{};
       for (var hop = 0; hop < 200 && !s.won && s.fight == null; hop++) {
         _ease(s);
@@ -367,8 +371,15 @@ void main() {
   });
 
   group('bosses', () {
-    BladeSim arena(int world, BladeAttack attack, {double x = 90, double y = 118, bool second = false}) {
-      final s = _sim(world * 5 + 4)..visit('Z', x: x, y: y);
+    BladeSim arena(
+      int world,
+      BladeAttack attack, {
+      double x = 90,
+      double y = 118,
+      bool second = false,
+      bool master = false,
+    }) {
+      final s = _sim(world * 5 + 4, master)..visit('Z', x: x, y: y);
       _run(s, 1);
       s.fight!.only = attack;
       if (second) s.fight!.hp = s.fight!.plan.hp ~/ 2;
@@ -396,16 +407,21 @@ void main() {
           final b = BladeBoss(_sim(w * 5 + 4), w);
           if (second) b.hp = 1;
           expect(b.tellSteps, greaterThanOrEqualTo(30));
+          final m = BladeBoss(_sim(w * 5 + 4, true), w);
+          if (second) m.hp = 1;
+          expect(m.tellSteps, inInclusiveRange(21, b.tellSteps - 5));
         }
       }
     });
 
-    for (final (w, plan) in kBladePlans.indexed) {
-      test('${BladeBoss.names[w]}: every attack can be dodged from three places', () {
+    for (final (w, plan, master) in [
+      for (var w = 0; w < 6; w++) ...[(w, kBladePlans[w], false), (w, masterPlan(w), true)],
+    ]) {
+      test('${master ? 'Master ' : ''}${BladeBoss.names[w]}: every attack can be dodged from three places', () {
         for (final (second, list) in [(false, plan.first), (true, plan.second)]) {
           for (final attack in list.toSet()) {
             for (final (x, y) in [(90.0, 118.0), (40.0, 80.0), (140.0, 100.0)]) {
-              StageSim fresh() => arena(w, attack, x: x, y: y, second: second);
+              StageSim fresh() => arena(w, attack, x: x, y: y, second: second, master: master);
               final tactics = <Tactic>[
                 (_) => StagePad.none,
                 for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)])
@@ -414,16 +430,24 @@ void main() {
                       (i) => i < wait
                           ? StagePad.none
                           : _pad(x: dx, y: dy, held: dash ? _c : 0, pressed: dash && i == wait ? _c : 0),
-                // Two dashes, there and back or on.
+                // Two dashes, there and back or on, with the direction held.
                 for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)])
                   for (final back in [1, -1])
                     for (var wait = 60; wait < 180; wait += 6)
                       for (final gap in [44, 54, 64])
-                        (i) => i == wait
-                            ? _pad(x: dx, y: dy, held: _c, pressed: _c)
-                            : i == wait + gap
-                            ? _pad(x: dx * back, y: dy * back, held: _c, pressed: _c)
+                        (i) => i >= wait && i < wait + BladeSim.dashSteps
+                            ? _pad(x: dx, y: dy, held: _c, pressed: i == wait ? _c : 0)
+                            : i >= wait + gap && i < wait + gap + BladeSim.dashSteps
+                            ? _pad(x: dx * back, y: dy * back, held: _c, pressed: i == wait + gap ? _c : 0)
                             : StagePad.none,
+                // To and fro between two shelves.
+                for (final first in [1, -1])
+                  for (var wait = 150; wait < 210; wait += 6)
+                    (i) {
+                      final n = i - wait;
+                      if (n < 0 || n % BladeBoss.shelfBeat > 20) return StagePad.none;
+                      return _pad(y: (n ~/ BladeBoss.shelfBeat).isEven ? first : -first);
+                    },
                 // Circles around the room.
                 for (final turn in [1, -1])
                   for (final pace in [20, 34])

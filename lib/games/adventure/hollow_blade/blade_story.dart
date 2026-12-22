@@ -1,3 +1,4 @@
+import 'package:pocket_pixels/games/adventure/hollow_blade/blade_extras.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
@@ -125,6 +126,33 @@ final CampaignSpec bladeSpec = CampaignSpec(
         Line('', 'The blade rang once, and six keeps answered.'),
         Line(_bram, 'More soup, your majesty?'),
         Line(_echo, 'Full at last. Shall we meet the six of them again, all in a row?'),
+      ],
+    ),
+  ],
+  trialGold: kBladeGold,
+  rooms: kBladeRooms,
+  masterEnding: [
+    Scene(
+      _places[5].plus([
+        ArtPiece(BladeSprites.king, 126, 166, scale: 3),
+        ArtPiece(BladeSprites.wren, 50, 168, scale: 4),
+      ]),
+      const [
+        Line('The Hollow King', 'You came back. And you came in by the wrong side.'),
+        Line(_wren, 'The whole valley was the wrong way round.'),
+        Line(_echo, 'That was me. I wanted to see the backs of things.'),
+      ],
+    ),
+    Scene(
+      _places[0].plus([
+        ArtPiece(BladeSprites.wren, 40, 168, scale: 4, bob: 3),
+        ArtPiece(BladeSprites.beasts[1][2], 86, 166, scale: 3, bob: 2),
+        ArtPiece(BladeSprites.king, 138, 170, scale: 2, bob: 2),
+      ]),
+      const [
+        Line('', 'All six keepers came to supper. Gloom brought a book, Grumm brought his gate.'),
+        Line(_bram, 'We need more chairs. And a bigger pot.'),
+        Line(_echo, 'Hear that? Spoons, gossip, somebody humming. My favourite song.'),
       ],
     ),
   ],

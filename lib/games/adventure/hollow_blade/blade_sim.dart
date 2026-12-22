@@ -4,6 +4,7 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_boss.dart';
+import 'package:pocket_pixels/games/adventure/hollow_blade/blade_extras.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_map.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_rooms.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
@@ -50,7 +51,7 @@ const List<List<BeastKind>> kBeasts = [
 ];
 
 class Beast {
-  Beast(this.type, this.kind, this.body, this.hp, {this.captain = false, this.small = false});
+  Beast(this.type, this.kind, this.body, this.hp, {this.captain = false, this.small = false, this.upgrade});
 
   /// 0-3, picks the picture.
   final int type;
@@ -59,6 +60,9 @@ class Beast {
   int hp;
   final bool captain;
   final bool small;
+
+  /// Set in the Master Quest.
+  final BeastUpgrade? upgrade;
   int dir = 2;
   int timer = 0;
 
@@ -120,7 +124,12 @@ class Push {
 }
 
 class BladeSim extends StageSim {
-  BladeSim(super.run) : map = BladeMap(layoutFor(run.stage)) {
+  BladeSim(super.run)
+    : map = BladeMap(
+        layoutFor(run.stage),
+        spikes: run.master ? masterSpikes(run.stage.world) : 0,
+        seed: run.stage.index,
+      ) {
     world = stage.isPost ? 0 : stage.world;
     final known = (run.data['tools'] as List<dynamic>? ?? []).map((t) => (t as num).toInt());
     tools
@@ -128,10 +137,18 @@ class BladeSim extends StageSim {
       ..addAll([for (var t = 0; t < world; t++) t, if (stage.slot > 0) world])
       ..addAll([if (stage.isPost) ...List.generate(6, (i) => i)]);
     final won = (run.data['hearts'] as List<dynamic>? ?? []).length;
-    maxHearts = 4 + math.max(won, stage.isPost ? 6 : world);
+    maxHearts = run.options['hearts']?.toInt() ?? 4 + math.max(won, stage.isPost ? 6 : world);
     _hearts = maxHearts;
     tool = Tool.values[stage.slot > 0 || stage.isPost ? world : math.max(0, world - 1)];
-    room = map.start
+    // A room may leave the hero a single tool.
+    final only = run.options['tool']?.toInt();
+    if (only != null) {
+      tools
+        ..clear()
+        ..add(only);
+      tool = Tool.values[only];
+    }
+    room = (run.from == 1 ? _passTo('P') : null) ?? map.start
       ..seen = true
       ..solved = true;
     checkRoom = room;
@@ -139,6 +156,41 @@ class BladeSim extends StageSim {
   }
 
   static List<String> layoutFor(StageSpec s) => s.isPost ? const ['S-P-Z'] : BladeStages.all[s.index];
+
+  /// Marks the way to a room as done, with its keys taken and used, and
+  /// returns the room. For rooms that start at the shrine.
+  BladeRoom? _passTo(String letter) {
+    final goal = map.rooms.where((r) => r.letter == letter).firstOrNull;
+    if (goal == null) return null;
+    final from = <BladeRoom, Door>{};
+    for (final r in map.fromStart) {
+      for (final d in r.doors) {
+        if (d == null) continue;
+        final o = d.other(r);
+        if (!identical(o, map.start) && !from.containsKey(o)) from[o] = d;
+      }
+    }
+    BladeRoom? at = goal;
+    while (at != null) {
+      at
+        ..seen = true
+        ..solved = true
+        ..cleared = true;
+      for (final (x, y) in at.find('Kk')) {
+        at.taken.add((x, y));
+        keys++;
+      }
+      at.reset();
+      final door = from[at];
+      if (door != null && !door.isOpen) {
+        door.isOpen = true;
+        if (door.kind == DoorKind.locked) keys--;
+      }
+      at = door?.other(at);
+    }
+    keys = math.max(0, keys);
+    return goal;
+  }
 
   final BladeMap map;
   late int world;
@@ -182,6 +234,21 @@ class BladeSim extends StageSim {
   /// Boss Rush: fights left after this one.
   int rush = 0;
 
+  /// Counters for the rules of challenge rooms.
+  int swings = 0;
+  int toolUses = 0;
+  int dashes = 0;
+  int beaten = 0;
+
+  @override
+  Map<String, int> get counts => {
+    'swings': swings,
+    'tools': toolUses,
+    'dashes': dashes,
+    'beaten': beaten,
+    'rooms': map.rooms.where((r) => r.seen).length,
+  };
+
   @override
   int get hearts => _hearts;
   @override
@@ -195,7 +262,8 @@ class BladeSim extends StageSim {
   static const int dashSteps = 13;
   static const int leapSteps = 26;
 
-  bool get dark => world == 3 && !room.solved && room.has('h');
+  bool get dark =>
+      world == 3 && !room.solved && room.has('h') || run.options.containsKey('dark') && !'SP'.contains(room.letter);
   String at(int x, int y) => x < 0 || y < 0 || x >= BladeRoom.w || y >= BladeRoom.h ? '.' : room.tiles[y][x];
 
   bool _gateOpen(int x, int y) {
@@ -263,16 +331,19 @@ class BladeSim extends StageSim {
   };
 
   void _spawn(int type, double x, double y, {bool captain = false, bool small = false}) {
-    final kind = kBeasts[world][type];
+    final usual = kBeasts[world][type];
+    final up = run.master ? kBeastUpgrades[usual] : null;
+    final kind = up?.to ?? usual;
     final size = captain ? 16.0 : (small ? 7.0 : 10.0);
     beasts.add(
       Beast(
         type,
         kind,
         Body(x - size / 2, y - size / 2, size, size),
-        captain ? 8 + world : (small ? 1 : _strength[kind]!),
+        captain ? 8 + world + (up == null ? 0 : kMasterCaptain) : (small ? 1 : _strength[kind]! + (up?.hp ?? 0)),
         captain: captain,
         small: small,
+        upgrade: up,
       )..timer = rng.nextInt(50),
     );
   }
@@ -292,6 +363,7 @@ class BladeSim extends StageSim {
       _moveHero(pad);
       if (pad.aDown && swing == 0 && dash == 0 && leap == 0) {
         swing = swingSteps + 4;
+        swings++;
         cue(Sfx.whoosh);
       }
       if (pad.dDown) _useTool();
@@ -330,6 +402,7 @@ class BladeSim extends StageSim {
   void _moveHero(StagePad pad) {
     if (pad.cDown && dashWait == 0 && leap == 0) {
       dash = dashSteps;
+      dashes++;
       dashWait = 36;
       cue(Sfx.whoosh, haptic: Haptic.light);
     }
@@ -447,11 +520,12 @@ class BladeSim extends StageSim {
     if (to != '.' && to != 'T') return;
     if (bx + dx <= 0 || by + dy <= 0 || bx + dx >= BladeRoom.w - 1 || by + dy >= BladeRoom.h - 1) return;
     push = Push(bx, by, way);
-    room.tiles[by][bx] = _plates.contains((bx, by)) ? 'T' : '.';
+    room.tiles[by][bx] = plates.contains((bx, by)) ? 'T' : '.';
     cue(Sfx.bump);
   }
 
-  Set<(int, int)> get _plates => {
+  /// Where the blocks of this room belong.
+  Set<(int, int)> get plates => {
     for (final (y, r) in BladeRooms.all[room.letter]!.indexed)
       for (var x = 0; x < r.length; x++)
         if (r[x] == 'T') (x + 1, y + 1),
@@ -464,11 +538,10 @@ class BladeSim extends StageSim {
     final (dx, dy) = kDirs[p.dir];
     room.tiles[p.y + dy][p.x + dx] = 'B';
     push = null;
-    if (_plates.contains((p.x + dx, p.y + dy))) cue(Sfx.chime3);
+    if (plates.contains((p.x + dx, p.y + dy))) cue(Sfx.chime3);
   }
 
   bool _puzzleDone() {
-    final plates = _plates;
     if (plates.any((t) => at(t.$1, t.$2) != 'B')) return false;
     return room.find('smh').every(room.lit.contains);
   }
@@ -537,17 +610,21 @@ class BladeSim extends StageSim {
       case Tool.boomerang:
         if (thrown != null) return;
         thrown = Boomerang(body.cx, body.cy, dx.toDouble(), dy.toDouble());
+        toolUses++;
         cue(Sfx.whoosh);
       case Tool.bombs:
         if (bombs.isNotEmpty) return;
         bombs.add(Bomb(body.cx + dx * 9, body.cy + dy * 9));
+        toolUses++;
         cue(Sfx.tick);
       case Tool.grapple:
         if (hook != null) return;
         hook = (body.cx, body.cy);
+        toolUses++;
         cue(Sfx.whoosh);
       case Tool.lantern:
         flame = 16;
+        toolUses++;
         final f = Body(body.cx + dx * 13 - 7, body.cy + dy * 13 - 7, 14, 14);
         _hitTiles(f, fire: true);
         for (final e in beasts.toList()) {
@@ -557,10 +634,12 @@ class BladeSim extends StageSim {
         cue(Sfx.pop);
       case Tool.boots:
         leap = leapSteps;
+        toolUses++;
         cue(Sfx.select);
       case Tool.rod:
         if (bolts.where((b) => b.friendly).length > 1) return;
         bolts.add(Bolt(body.cx, body.cy, dx * 170, dy * 170, life: 60, magic: true, friendly: true));
+        toolUses++;
         cue(Sfx.chime4);
     }
   }
@@ -658,7 +737,7 @@ class BladeSim extends StageSim {
   }
 
   void _moveBombs() {
-    for (final b in bombs) {
+    for (final b in bombs.toList()) {
       if (--b.fuse > 0) continue;
       blasts.add((b.x, b.y, 16));
       cue(Sfx.bump, shake: 3, haptic: Haptic.heavy);
@@ -696,7 +775,8 @@ class BladeSim extends StageSim {
   }
 
   void _moveBolts() {
-    for (final s in bolts) {
+    // A copy: a last heart lost, or a beaten boss, clears the list.
+    for (final s in bolts.toList()) {
       s
         ..x += s.vx * kStep
         ..y += s.vy * kStep
@@ -768,7 +848,10 @@ class BladeSim extends StageSim {
       final dy = body.cy - b.cy;
       final dist = math.max(1, math.sqrt(dx * dx + dy * dy));
       final toward = dx.abs() > dy.abs() ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
-      final fast = e.captain ? 1.2 : 1.0;
+      final up = e.upgrade;
+      final fast = (e.captain ? 1.2 : 1.0) * (up?.speed ?? 1);
+      final warn = up?.warn ?? 1;
+      final shots = up?.shots ?? 1;
       switch (e.kind) {
         case BeastKind.wander || BeastKind.split || BeastKind.guard:
           if (e.timer % 60 == 0 || e.timer == 1) e.dir = rng.nextInt(3) == 0 ? rng.nextInt(4) : toward;
@@ -781,8 +864,14 @@ class BladeSim extends StageSim {
         case BeastKind.spit:
           e.dir = toward;
           final beat = e.timer % 130;
-          e.mode = beat > 100 ? 1 : 0;
-          if (beat == 129) _spit(b.cx, b.cy, dx / dist * 74, dy / dist * 74);
+          e.mode = beat > 129 - 29 * warn ? 1 : 0;
+          if (beat == 129) {
+            if (shots == 1) _spit(b.cx, b.cy, dx / dist * 74, dy / dist * 74);
+            for (var i = 0; shots > 1 && i < shots; i++) {
+              final way = math.atan2(dy, dx) + (i - shots ~/ 2) * 0.4;
+              _spit(b.cx, b.cy, math.cos(way) * 74, math.sin(way) * 74);
+            }
+          }
         case BeastKind.rush:
           switch (e.mode) {
             case 0:
@@ -795,7 +884,7 @@ class BladeSim extends StageSim {
                   ..timer = 0;
               }
             case 1:
-              if (e.timer > 28) e.mode = 2;
+              if (e.timer > 28 * warn) e.mode = 2;
             default:
               final v = 128 * fast * kStep;
               if (_go(e, kDirs[e.dir].$1 * v, kDirs[e.dir].$2 * v)) {
@@ -839,9 +928,9 @@ class BladeSim extends StageSim {
                 ..y = y * kBladeTile + 1;
             }
           }
-          e.mode = beat < 100 ? (beat > 30 && beat < 60 ? 1 : 0) : (beat < 130 ? 3 : 0);
+          e.mode = beat < 100 ? (beat > 60 - 30 * warn && beat < 60 ? 1 : 0) : (beat < 130 ? 3 : 0);
           if (beat == 60) {
-            for (final a in const [-0.35, 0.0, 0.35]) {
+            for (final a in shots > 1 ? const [-0.7, -0.35, 0.0, 0.35, 0.7] : const [-0.35, 0.0, 0.35]) {
               final way = math.atan2(dy, dx) + a;
               _spit(b.cx, b.cy, math.cos(way) * 66, math.sin(way) * 66);
             }
@@ -887,6 +976,7 @@ class BladeSim extends StageSim {
     cue(Sfx.bump, freeze: 3);
     if (e.hp > 0) return;
     beasts.remove(e);
+    beaten++;
     score += e.captain ? 200 : 40;
     puff(e.body.cx, e.body.cy, 4, count: 12, sfx: Sfx.pop, freeze: 3);
     if (e.kind == BeastKind.split && !e.small) {
@@ -1079,6 +1169,14 @@ class BladeSim extends StageSim {
       run.data['hearts'] = won.toList()..sort();
     }
     won = true;
+  }
+
+  /// Wind or water moves the hero, unless it dashes or leaps.
+  void drift(double dx, double dy) {
+    if (dash > 0 || leap > 0 || hooked) return;
+    _walls
+      ..moveX(body, dx)
+      ..moveY(body, dy);
   }
 
   /// Test hook: goes straight to a room.

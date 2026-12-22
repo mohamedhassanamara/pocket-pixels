@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
+import 'package:pocket_pixels/games/adventure/hollow_blade/blade_extras.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/tile_world.dart';
@@ -33,6 +34,26 @@ enum BladeAttack {
 
   /// Slow lights that follow for a while.
   wisps,
+
+  // --- only in the Master Quest ---
+
+  /// A row of shots comes down the room, with one gap.
+  hedge,
+
+  /// Hops onto the hero's place, three times or four.
+  slam,
+
+  /// Pulls the hero closer, then splashes.
+  tide,
+
+  /// Shelves light up, every other one, and burn in turn.
+  shelves,
+
+  /// Wind pushes to one side and brings feathers along.
+  gust,
+
+  /// A ring of shots that stops, and comes back.
+  echo,
 }
 
 class BladePlan {
@@ -87,7 +108,9 @@ const List<BladePlan> kBladePlans = [
 enum BladeMode { enter, wait, tell, act, open, beaten }
 
 class BladeBoss {
-  BladeBoss(this.sim, this.world) : plan = kBladePlans[world], hp = kBladePlans[world].hp;
+  BladeBoss(this.sim, this.world) : plan = sim.run.master ? masterPlan(world) : kBladePlans[world] {
+    hp = plan.hp;
+  }
 
   static const List<String> names = [
     'Mother Thornroot', 'Gatekeeper Grumm', 'The Tidecoil', 'Madame Gloom', 'Sir Weathervane', 'The Hollow King', //
@@ -96,7 +119,7 @@ class BladeBoss {
   final BladeSim sim;
   final int world;
   final BladePlan plan;
-  int hp;
+  late int hp;
   double x = 90;
   double y = 52;
   BladeMode mode = BladeMode.enter;
@@ -118,16 +141,39 @@ class BladeBoss {
   double _vx = 0;
   double _vy = 0;
   int _count = 0;
+
+  /// Direction of the wind, 1 to the right, -1 to the left, 0 for none.
+  int wind = 0;
+
+  /// Which half of the shelves is next.
+  int shelf = 0;
+  final List<Bolt> _echoes = [];
   double _goalX = 90;
   double _goalY = 52;
+
+  /// Where it goes before its next attack.
+  (double, double) get goal => (_goalX, _goalY);
 
   static const double half = 13;
   bool get second => hp * 2 <= plan.hp;
   bool get weak => mode == BladeMode.open;
   bool get hidden => mode == BladeMode.act && attack == BladeAttack.dig && timer < _digUp;
   double get _pace => second ? 0.8 : 1;
-  int get tellSteps => (44 * _pace).round();
+  int get tellSteps => (44 * _pace * (sim.run.master ? kMasterTell : 1)).round();
   int get _digUp => (74 * _pace).round();
+
+  /// In the air: harmless until it lands.
+  bool get aloft => mode == BladeMode.act && attack == BladeAttack.slam && _hop > 0 && _hop < slamFall;
+  int get _hop => timer % slamBeat;
+  static const int slamBeat = 56;
+  static const int slamFall = 36;
+  static const double slamSize = 34;
+  static const double splash = 38;
+  static const double shelfHeight = 22;
+  static const int shelfWarn = 44;
+  static const int shelfBeat = 62;
+  bool get shelfHot => mode == BladeMode.act && attack == BladeAttack.shelves && timer % shelfBeat >= shelfWarn;
+  bool onShelf(double py) => (((py - kBladeTile) / shelfHeight).floor() + shelf).isEven;
   int get openSteps => second ? 96 : 120;
   (String, double) get bar => (names[world], hp / plan.hp);
 
@@ -170,6 +216,7 @@ class BladeBoss {
       case BladeMode.open:
         marks.clear();
         cross = null;
+        wind = 0;
         if (timer > openSteps) _to(BladeMode.wait);
       case BladeMode.beaten:
         if (timer % 8 == 0) {
@@ -185,9 +232,9 @@ class BladeBoss {
         if (timer > 100) sim.bossBeaten();
         return;
     }
-    if (hidden || mode == BladeMode.enter) return;
+    if (hidden || aloft || mode == BladeMode.enter) return;
     if (!sim.body.touches(x - half + 3, y - half + 3, half * 2 - 6, half * 2 - 6)) return;
-    if (mode == BladeMode.act && attack != BladeAttack.quake) {
+    if (mode == BladeMode.act && attack != BladeAttack.quake && attack != BladeAttack.shelves) {
       _touchHero();
     } else {
       // Shoves the hero out without harm.
@@ -206,8 +253,12 @@ class BladeBoss {
     final left = sim.body.cx < 90;
     final (double gx, double gy) = switch (attack) {
       BladeAttack.rush => (left ? 144.0 : 36.0, sim.body.cy.clamp(34.0, 122.0)),
-      BladeAttack.quake || BladeAttack.spiral => (90.0, 72.0),
-      BladeAttack.cross || BladeAttack.marks => (90.0, 40.0),
+      BladeAttack.quake || BladeAttack.spiral || BladeAttack.tide || BladeAttack.echo => (90.0, 72.0),
+      BladeAttack.cross ||
+      BladeAttack.marks ||
+      BladeAttack.hedge ||
+      BladeAttack.shelves ||
+      BladeAttack.gust => (90.0, 40.0),
       _ => (left ? 120.0 : 60.0, 48.0),
     };
     _goalX = gx;
@@ -251,6 +302,15 @@ class BladeBoss {
         sim.puff(x, y, 14, count: 16, sfx: Sfx.whoosh);
       case BladeAttack.rush:
         sim.cue(Sfx.whoosh);
+      case BladeAttack.gust:
+        wind = sim.body.cx < 90 ? 1 : -1;
+        sim.cue(Sfx.whoosh);
+      case BladeAttack.shelves:
+        // Starts with the shelf the hero is not on.
+        shelf = 0;
+        if (onShelf(sim.body.cy)) shelf = 1;
+      case BladeAttack.echo:
+        _echoes.clear();
       case _:
         break;
     }
@@ -353,10 +413,107 @@ class BladeBoss {
           sim.bolts.removeWhere((b) => !b.friendly);
           _to(BladeMode.open);
         }
+      case BladeAttack.hedge:
+        if (timer == 1 || (second && timer == 66)) {
+          // The gap is never far, and never where the hero stands.
+          final at = (hero.cx / kBladeTile).floor().clamp(2, 12);
+          final side = at < 5 || (at < 10 && sim.rng.nextInt(2) == 0) ? 1 : -1;
+          final gap = at + side * (3 + sim.rng.nextInt(2));
+          for (var i = 1; i < 14; i++) {
+            if ((i - gap).abs() < 2) continue;
+            sim.bolts.add(Bolt((i + 0.5) * kBladeTile, 17, 0, 62, size: 7));
+          }
+          sim.cue(Sfx.pop);
+        }
+        if (timer > (second ? 195 : 130)) _to(BladeMode.open);
+      case BladeAttack.slam:
+        if (_hop == 1) {
+          _goalX = hero.cx.clamp(27, 153);
+          _goalY = hero.cy.clamp(27, 129);
+          marks
+            ..clear()
+            ..add((_goalX, _goalY));
+          sim.cue(Sfx.whoosh);
+        }
+        if (aloft) {
+          final left = slamFall - _hop;
+          x += (_goalX - x) / left;
+          y += (_goalY - y) / left;
+        }
+        if (_hop == slamFall) {
+          marksHot = 8;
+          sim.cue(Sfx.bump, shake: 3, haptic: Haptic.heavy);
+          if (hero.touches(x - slamSize / 2, y - slamSize / 2, slamSize, slamSize)) _touchHero();
+        }
+        if (_hop == slamFall + 8) marks.clear();
+        if (_hop == slamBeat - 1 && ++_count >= (second ? 4 : 3)) _to(BladeMode.open);
+      case BladeAttack.tide:
+        final dx = x - hero.cx;
+        final dy = y - hero.cy;
+        final d = math.max(1, math.sqrt(dx * dx + dy * dy));
+        if (timer < 110) {
+          final pull = (second ? 38 : 30) * kStep;
+          sim.drift(dx / d * pull, dy / d * pull);
+          if (timer % 20 == 1) sim.cue(Sfx.tick);
+        }
+        if (timer == 110) {
+          sim.puff(x, y, 11, count: 30, sfx: Sfx.bump, shake: 3);
+          if (d < splash) _touchHero();
+        }
+        if (timer > 124) _to(BladeMode.open);
+      case BladeAttack.shelves:
+        final beat = timer % shelfBeat;
+        if (beat == shelfWarn) sim.cue(Sfx.bump, shake: 1);
+        if (shelfHot && onShelf(hero.cy)) _touchHero();
+        if (beat == shelfBeat - 1) {
+          shelf++;
+          if (++_count >= (second ? 5 : 3)) _to(BladeMode.open);
+        }
+      case BladeAttack.gust:
+        if (timer < 170) sim.drift(wind * (second ? 34 : 26) * kStep, 0);
+        if (timer % (second ? 26 : 34) == 1 && timer < 150) {
+          sim.bolts.add(Bolt(wind > 0 ? 17 : 163, hero.cy, wind * 96.0, 0, size: 7));
+          sim.cue(Sfx.pop);
+        }
+        if (timer > 190) {
+          wind = 0;
+          _to(BladeMode.open);
+        }
+      case BladeAttack.echo:
+        if (timer == 1) {
+          final n = second ? 11 : 8;
+          for (var i = 0; i < n; i++) {
+            final a = i * 2 * math.pi / n + 0.2;
+            _echoes.add(Bolt(x, y, math.cos(a) * 72, math.sin(a) * 72, size: 7));
+          }
+          sim.bolts.addAll(_echoes);
+          sim.cue(Sfx.chime3);
+        }
+        if (timer == 44 || timer == 72) {
+          for (final b in _echoes) {
+            final a = math.atan2(y - b.y, x - b.x);
+            final v = timer == 44 ? 0 : 72;
+            b
+              ..vx = math.cos(a) * v
+              ..vy = math.sin(a) * v;
+          }
+          if (timer == 72) sim.cue(Sfx.chime2);
+        }
+        if (timer > 72) {
+          for (final b in _echoes) {
+            if ((b.x - x).abs() + (b.y - y).abs() < 6) b.life = 0;
+          }
+        }
+        if (timer > 120) {
+          for (final b in _echoes) {
+            b.life = 0;
+          }
+          _to(BladeMode.open);
+        }
     }
   }
 
-  bool _over(Body b) => !hidden && b.touches(x - half, y - half, half * 2, half * 2);
+  bool _over(Body b) => !hidden && !aloft && b.touches(x - half, y - half, half * 2, half * 2);
 
   /// The sword meets the boss.
   void struck(Body b, int damage) {
@@ -388,6 +545,7 @@ class BladeBoss {
     if (hp == 0) {
       sim.bolts.clear();
       quakeR = -1;
+      wind = 0;
       marks.clear();
       cross = null;
       sim.cue(Sfx.chime5, shake: 3, freeze: 10);

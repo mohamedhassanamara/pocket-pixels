@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_boss.dart';
@@ -385,6 +386,12 @@ class BladeArtist extends StageArtist {
     for (final (x, y) in b.marks) {
       final hot = b.marksHot > 0;
       if (!hot && !blink) continue;
+      if (b.attack == BladeAttack.slam) {
+        // The shadow of what is about to land.
+        const r = BladeBoss.slamSize / 2;
+        _rect(c, x.roundToDouble() - r, y.roundToDouble() - r, r * 2, r * 2, hot ? k.shot : 5, hot ? 0.8 : 0.45);
+        continue;
+      }
       _rect(c, x.roundToDouble() - 7, y.roundToDouble() - 7, 14, 14, hot ? k.shot : 5, hot ? 1 : 0.55);
       if (hot) _rect(c, x.roundToDouble() - 3, y.roundToDouble() - 9, 6, 14, 4);
     }
@@ -400,6 +407,7 @@ class BladeArtist extends StageArtist {
         _rect(c, t, cross.$2.roundToDouble() - 2, BladeSim.roomW - t * 2, 4, 4);
       }
     }
+    if (b.mode == BladeMode.act) _masterUnder(c, b, k);
     if (b.quakeR >= 0) {
       const n = 40;
       for (var i = 0; i < n; i++) {
@@ -413,6 +421,49 @@ class BladeArtist extends StageArtist {
     }
   }
 
+  void _masterUnder(Canvas c, BladeBoss b, BladeLook k) {
+    switch (b.attack) {
+      case BladeAttack.shelves:
+        for (var y = t; y < BladeSim.roomH - t; y += BladeBoss.shelfHeight) {
+          if (!b.onShelf(y + 1)) continue;
+          final hot = b.shelfHot;
+          final blink = sim.frame % 10 < 6;
+          _rect(c, t, y, BladeSim.roomW - t * 2, BladeBoss.shelfHeight, hot ? 6 : 5, hot ? 0.85 : (blink ? 0.4 : 0.2));
+          if (!hot) continue;
+          for (var x = t + 3; x < BladeSim.roomW - t - 4; x += 10) {
+            _rect(c, x, y + 4 + (x + b.timer) % 3, 5, 12, 7);
+          }
+        }
+      case BladeAttack.tide:
+        // The splash reaches as far as the outer ring, the drops run inwards.
+        for (var i = 0; i < 24; i++) {
+          final a = i * math.pi / 12;
+          final r = b.timer < 110 ? BladeBoss.splash + (i * 7 + 110 - b.timer) % 34 : BladeBoss.splash;
+          final x = b.x + math.cos(a) * r;
+          final y = b.y + math.sin(a) * r;
+          _rect(c, x.roundToDouble() - 1, y.roundToDouble() - 1, 3, 3, b.timer < 110 ? 4 : k.shot, 0.8);
+          _rect(
+            c,
+            (b.x + math.cos(a) * BladeBoss.splash).roundToDouble(),
+            (b.y + math.sin(a) * BladeBoss.splash).roundToDouble(),
+            2,
+            2,
+            5,
+            0.8,
+          );
+        }
+      case BladeAttack.gust:
+        if (b.wind == 0) return;
+        for (var i = 0; i < 9; i++) {
+          final run = (i * 47 + b.timer * 3.0) % 150;
+          final x = b.wind > 0 ? 13 + run : 157 - run;
+          _rect(c, x, 20.0 + i * 13, 10, 1, 4, 0.6);
+        }
+      case _:
+        break;
+    }
+  }
+
   void _boss(Canvas c, BladeBoss b, StageLook s) {
     if (b.hidden || (b.flash > 0 && b.flash % 6 < 3)) return;
     final spr = BladeSprites.bosses[b.world];
@@ -422,6 +473,7 @@ class BladeArtist extends StageArtist {
     if (b.mode == BladeMode.enter) y -= math.max(0, 60 - b.timer) * 1.5;
     if (telling || b.mode == BladeMode.beaten) x += b.timer % 4 < 2 ? -1 : 1;
     if (b.weak) y += (b.timer ~/ 10).isEven ? 1 : 2;
+    if (b.aloft) y -= math.sin(b.timer % BladeBoss.slamBeat / BladeBoss.slamFall * math.pi) * 26;
     _shadow(c, b.x, b.y + 12, 22);
     SpriteAtlas.instance.draw(c, spr, x.roundToDouble(), y.roundToDouble());
     if (telling) _bang(c, b.x, y - 9);
@@ -495,7 +547,14 @@ class BladeArtist extends StageArtist {
     // The tool in hand; tap to change it.
     _rect(c, 78, 234, 24, 24, 2);
     _rect(c, 79, 235, 22, 22, 0);
-    if (sim.hasTool) SpriteAtlas.instance.draw(c, BladeSprites.tools[sim.tool.index], 82, 238, scale: 2);
+    if (sim.hasTool) {
+      Mirror.upright(
+        c,
+        78,
+        24,
+        () => SpriteAtlas.instance.draw(c, BladeSprites.tools[sim.tool.index], 82, 238, scale: 2),
+      );
+    }
     final own = sim.tools.length;
     for (var i = 0; i < own; i++) {
       final sorted = sim.tools.toList()..sort();

@@ -1,3 +1,4 @@
+import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_rooms.dart';
 
 enum DoorKind { open, locked, shut, cracked }
@@ -43,6 +44,9 @@ class BladeRoom {
   final Set<(int, int)> lit = {};
   final Set<(int, int)> taken = {};
 
+  /// Spikes added by the Master Quest.
+  final Set<(int, int)> spikes = {};
+
   static const int w = BladeRooms.width + 2;
   static const int h = BladeRooms.height + 2;
 
@@ -66,6 +70,35 @@ class BladeRoom {
     for (final (x, y) in taken) {
       tiles[y][x] = '.';
     }
+    for (final (x, y) in spikes) {
+      tiles[y][x] = '^';
+    }
+  }
+
+  /// Puts up to [count] spikes on free floor. Each keeps a ring of plain floor
+  /// around it and stays off the lines between the doors, so there is always a
+  /// way around it, whatever the room.
+  void addSpikes(SeededRng rng, int count) {
+    final spots = [
+      for (var y = 2; y < h - 2; y++)
+        for (var x = 2; x < w - 2; x++)
+          if ((x - w ~/ 2).abs() > 1 && (y - h ~/ 2).abs() > 1 && _plain(x, y)) (x, y),
+    ];
+    rng.shuffle(spots);
+    for (final (x, y) in spots) {
+      if (spikes.length == count) break;
+      if (spikes.every((s) => (s.$1 - x).abs() > 2 || (s.$2 - y).abs() > 2)) spikes.add((x, y));
+    }
+    reset();
+  }
+
+  bool _plain(int x, int y) {
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        if (tiles[y + dy][x + dx] != '.') return false;
+      }
+    }
+    return true;
   }
 
   bool has(String glyphs) => tiles.any((r) => r.any(glyphs.contains));
@@ -82,7 +115,8 @@ class BladeRoom {
 
 /// A wing: rooms on a grid, joined by doors.
 class BladeMap {
-  BladeMap(List<String> layout) {
+  /// [spikes] is how many a Master wing adds per room, [seed] where they go.
+  BladeMap(List<String> layout, {int spikes = 0, int seed = 0}) {
     final cells = <(int, int), BladeRoom>{};
     for (var y = 0; y < layout.length; y += 2) {
       for (var x = 0; x < layout[y].length; x += 2) {
@@ -124,6 +158,10 @@ class BladeMap {
       }
     }
     fromStart = order;
+    for (final (i, r) in order.indexed) {
+      // Places of rest, the boss and block puzzles stay as they are.
+      if (spikes > 0 && !'SPZ'.contains(r.letter) && !r.has('B')) r.addSpikes(SeededRng(seed * 131 + i), spikes);
+    }
     shards = [
       for (final r in fromStart)
         for (final (x, y) in r.find('*')) (r, x, y),

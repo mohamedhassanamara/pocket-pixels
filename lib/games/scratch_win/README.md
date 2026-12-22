@@ -24,4 +24,4 @@ shows exactly that prize.
 
 Prizes are whole card prices, so the RTP is the same for 10, 25 and 50 chips.
 
-**Tables:** 6 to 20 cards. Tags: `win_<theme>`, `x5plus`, `x8plus`.
+**Tables:** 6 to 25 cards. Tags: `win_<theme>`, `x5plus`, `x8plus`.

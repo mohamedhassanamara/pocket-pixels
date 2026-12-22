@@ -34,5 +34,5 @@ Many line prizes are smaller than the bet. They are shown as plain "PAYS n" and 
 counted or coloured as wins. The odds screen shows the lowest RTP per line count and
 lists all nine.
 
-**Tables:** 8 to 30 spins of about 2 seconds. Tags: `four` (4 or 5 in a row), `wild`,
+**Tables:** 8 to 40 spins of about 2 seconds. Tags: `four` (4 or 5 in a row), `wild`,
 `free`. SPEED: FAST runs everything three times as fast.

@@ -99,10 +99,23 @@ void main() {
       (s) => [DiceSpot.totals[6]],
       (s) => [DiceSpot.singles.first],
       (s) => [DiceSpot.small, DiceSpot.big, DiceSpot.anyDouble],
+      (s) => [DiceSpot.small],
+      (s) => [DiceSpot.anyDouble],
+      (s) => [DiceSpot.small],
+      (s) => [DiceSpot.totals[6]],
+      (s) => [DiceSpot.small, DiceSpot.totals[6]],
+      (s) => [DiceSpot.singles.first],
+      (s) => [DiceSpot.anyDouble],
+      (s) => [DiceSpot.big],
+      (s) => [DiceSpot.big, DiceSpot.anyDouble, DiceSpot.totals[7], DiceSpot.singles.first],
     ];
+    expect(DiceTables.all, hasLength(15));
     for (var i = 1; i < DiceTables.all.length; i++) {
       final rate = passRate(DiceTables.all[i], picks[i]);
-      expect(rate, inInclusiveRange(0.2, 0.96), reason: '${DiceTables.all[i].goal}: $rate');
+      final sure = i == 6;
+      // ignore: avoid_print, records the observed value in the test log
+      print('dice_duel table ${i + 1}: $rate');
+      expect(rate, sure ? 1 : inInclusiveRange(0.2, 0.96), reason: '${DiceTables.all[i].goal}: $rate');
     }
   });
 

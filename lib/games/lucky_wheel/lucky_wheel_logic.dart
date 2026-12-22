@@ -131,5 +131,16 @@ abstract final class WheelTables {
     TableMission.count('Win 2 bets on a colour', 'win_color', need: 2, rounds: 12),
     TableMission.collect('See all 5 colours come up', [for (final c in WheelColor.values) 'see_${c.name}'], rounds: 12),
     TableMission.streak('Win 3 spins in a row', need: 3, rounds: 15),
+    TableMission.play('Spin the wheel 20 times', rounds: 20),
+    TableMission.wins('Win 6 spins', need: 6, rounds: 14),
+    TableMission.count('Win on x3 three times', 'win_x3', need: 3, rounds: 10),
+    TableMission.count('Win on x6 twice', 'win_x6', need: 2, rounds: 12),
+    TableMission.count('Win 4 bets on a colour', 'win_color', need: 4, rounds: 20),
+    TableMission.collect('Win on a colour and on x6', const ['win_color', 'win_x6'], rounds: 10),
+    TableMission.collect('See all 5 colours in 8 spins', [
+      for (final c in WheelColor.values) 'see_${c.name}',
+    ], rounds: 8),
+    TableMission.streak('Win 4 spins in a row', need: 4, rounds: 25),
+    TableMission.net('Be 10 chips up after 12 spins', need: 10, rounds: 12),
   ];
 }

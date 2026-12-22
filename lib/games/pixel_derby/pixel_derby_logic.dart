@@ -192,5 +192,16 @@ abstract final class DerbyTables {
       for (final b in DerbyBet.values) 'won_${b.name}',
     ], rounds: 7),
     TableMission.count('Win a WIN bet at 6/1 or longer', 'won_outsider', need: 1, rounds: 7),
+    TableMission.play('Bet on 6 races', rounds: 6),
+    TableMission.count('Win 2 WIN bets', 'won_win', need: 2, rounds: 6),
+    TableMission.tagRun('Win 3 SHOW bets in a row', 'won_show', need: 3, rounds: 6),
+    TableMission.count('Win 4 PLACE bets', 'won_place', need: 4, rounds: 7),
+    TableMission.wins('Finish ahead on 5 races', need: 5, rounds: 8),
+    TableMission.tagRun('Win 2 WIN bets in a row', 'won_win', need: 2, rounds: 8),
+    TableMission.collect('Win a WIN, a PLACE and a SHOW bet in 5 races', [
+      for (final b in DerbyBet.values) 'won_${b.name}',
+    ], rounds: 5),
+    TableMission.count('Win 6 SHOW bets', 'won_show', need: 6, rounds: 8),
+    TableMission.count('Win 2 WIN bets at 6/1 or longer', 'won_outsider', need: 2, rounds: 14),
   ];
 }

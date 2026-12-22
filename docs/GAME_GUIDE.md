@@ -160,7 +160,7 @@ and calls `onFinish`.
 - **RTP must be 90–97% for every bet size and every option** (risk level, bet type, card
   theme, line count). `odds` must be computed from the same tables the game draws from,
   never typed in by hand.
-- `tables`: exactly 6 `TableMission`s using the factories in
+- `tables`: exactly 15 `TableMission`s using the factories in
   `lib/casino/table_session.dart`, easiest first. Text in the goal must match the rule and
   fit two lines of 21 characters. The first table is `TableMission.play`. No goal may
   need large bets or reward losing. Each table takes under 5 minutes.

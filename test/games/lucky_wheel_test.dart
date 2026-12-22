@@ -104,9 +104,9 @@ void main() {
     }
   });
 
-  test('six tables, each reachable but not certain', () {
+  test('fifteen tables, each reachable but not certain', () {
     const tables = LuckyWheelGame();
-    expect(tables.tables, hasLength(6));
+    expect(tables.tables, hasLength(15));
     final x2 = WheelBet.multipliers.first;
     final picks = <WheelBet Function(TableStats)>[
       (_) => x2,
@@ -115,12 +115,21 @@ void main() {
       (_) => WheelBet.colors[2],
       (_) => x2,
       (_) => x2,
+      (_) => x2,
+      (_) => x2,
+      (_) => WheelBet.multipliers[1],
+      (_) => WheelBet.multipliers[2],
+      (_) => WheelBet.colors.first,
+      (s) => s.tag('win_x6') == 0 ? WheelBet.multipliers[2] : WheelBet.colors.first,
+      (_) => x2,
+      (_) => x2,
+      (_) => x2,
     ];
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 15; i++) {
       final rate = passRate(tables.tables[i], picks[i]);
       // ignore: avoid_print, records the observed value in the test log
       print('lucky_wheel table ${i + 1}: $rate');
-      expect(rate, i == 0 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
+      expect(rate, i == 0 || i == 6 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
     }
   });
 

@@ -263,5 +263,18 @@ abstract final class MatchdayTables {
       'win_both',
     ], rounds: 1),
     TableMission.count('Win an exact score bet', 'win_score', need: 1, rounds: 5),
+    TableMission.play('Bet on 6 matchdays', rounds: 6),
+    TableMission.count('Win a both-score bet on 3 matchdays', 'win_both', need: 3, rounds: 4),
+    TableMission.count('Predict a draw on 2 matchdays', 'win_draw', need: 2, rounds: 5),
+    TableMission.tagRun('Pick a winning team 3 matchdays in a row', 'win_side', need: 3, rounds: 5),
+    TableMission.tagRun('Win both-score bets 4 matchdays in a row', 'win_both', need: 4, rounds: 7),
+    TableMission.collect('Predict a draw and an exact score', const ['win_draw', 'win_score'], rounds: 4),
+    TableMission.count('Win an exact score bet on 2 matchdays', 'win_score', need: 2, rounds: 7),
+    TableMission.collect('Win a side, a draw and a goals bet at once', const [
+      'win_side',
+      'win_draw',
+      'win_goals',
+    ], rounds: 1),
+    TableMission.tagRun('Win over/under bets 5 matchdays in a row', 'win_goals', need: 5, rounds: 9),
   ];
 }

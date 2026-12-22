@@ -211,7 +211,7 @@ Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was c
   - [x] Block Drop (`a3262c8`)
 - [x] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode (`3592803`)
 - [ ] 5. Adventure: Master Quest, Time Trials, ghosts, Challenge Rooms, daily
-  - [ ] Shared modes, rules, mirror, ghosts
+  - [x] Shared modes, rules, mirror, ghosts (`6531dbf`)
   - [ ] Quest: Pixel Quest
   - [ ] Blade: Hollow Blade
   - [ ] Star: Star Courier

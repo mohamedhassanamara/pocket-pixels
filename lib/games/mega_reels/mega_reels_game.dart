@@ -37,6 +37,19 @@ class MegaReelsGame extends CasinoGame {
     TableMission.count('Use a wild in a line on 3 of 15 spins', 'wild', need: 3, rounds: 15),
     TableMission.count('Start free spins within 30 spins', 'free', need: 1, rounds: 30),
     TableMission.net('Be level or ahead after 15 spins', need: 0, rounds: 15),
+    TableMission.play('Play 15 spins', rounds: 15),
+    TableMission.count('Use a wild in a line on 5 of 25 spins', 'wild', need: 5, rounds: 25),
+    TableMission.count('Line up 4 or more twice within 20 spins', 'four', need: 2, rounds: 20),
+    TableMission.collect('Line up 4 and use a wild within 12 spins', const ['four', 'wild'], rounds: 12),
+    TableMission.wins('Win more than the bet 4 times in 25 spins', need: 4, rounds: 25),
+    TableMission.net('Be level or ahead after 25 spins', need: 0, rounds: 25),
+    TableMission.count('Line up 4 or more 3 times within 30 spins', 'four', need: 3, rounds: 30),
+    TableMission.collect('Get a wild line, 4 in a line and free spins within 40 spins', const [
+      'wild',
+      'four',
+      'free',
+    ], rounds: 40),
+    TableMission.net('Be 50 chips up after 20 spins', need: 50, rounds: 20),
   ];
 
   @override

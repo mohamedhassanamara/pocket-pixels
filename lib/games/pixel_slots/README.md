@@ -21,4 +21,4 @@ missions or past spins.
 **RTP:** 92.675%, exact over all 8,000 results. Pays are whole bets, so it is the same
 for 10, 25 and 50 chips. 23.65% of spins win.
 
-**Tables:** 10 to 30 spins of about 2 seconds. Tags: `triple`, `cherries` (2 or 3).
+**Tables:** 10 to 40 spins of about 2 seconds. Tags: `triple`, `cherries` (2 or 3).

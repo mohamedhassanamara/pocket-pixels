@@ -194,5 +194,20 @@ abstract final class PlinkoTables {
       for (final r in PlinkoRisk.values) 'win_${r.name}',
     ], rounds: 25),
     TableMission.streak('Win 2 drops in a row', need: 2, rounds: 12),
+    TableMission.play('Drop 20 chips', rounds: 20),
+    TableMission.wins('Win 6 drops', need: 6, rounds: 20),
+    TableMission.count('Land in the middle slot 4 times', 'slot_4', need: 4, rounds: 14),
+    TableMission.collect('Land in slot 3 and in slot 7', const ['slot_2', 'slot_6'], rounds: 12),
+    TableMission.streak('Win 3 drops in a row', need: 3, rounds: 25),
+    TableMission.count('Win 2 drops at high risk', 'win_high', need: 2, rounds: 20),
+    TableMission.count('Land in or next to an edge slot twice', 'outer', need: 2, rounds: 25),
+    TableMission.collect('Land in each of the 5 middle slots', const [
+      'slot_2',
+      'slot_3',
+      'slot_4',
+      'slot_5',
+      'slot_6',
+    ], rounds: 14),
+    TableMission.net('Be level or ahead after 12 drops', need: 0, rounds: 12),
   ];
 }

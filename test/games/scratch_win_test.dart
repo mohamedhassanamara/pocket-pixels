@@ -104,10 +104,10 @@ void main() {
   });
 
   test('table goals are fair in every theme', () {
-    expect(game.tables.length, 6);
+    expect(game.tables.length, 15);
     for (final (i, m) in game.tables.indexed) {
       // The three-theme table is played by moving on after each win.
-      final tour = i == 2;
+      final tour = i == 2 || i == 11;
       for (final t in tour ? [ScratchTheme.garden] : ScratchTheme.values) {
         final rng = SeededRng(40 + i);
         var met = 0;
@@ -123,7 +123,7 @@ void main() {
         // Shown in the test log so the pass rate can be compared.
         // ignore: avoid_print
         print('scratch_win table ${i + 1} ${tour ? 'ALL' : t.label}: ${met / tries}');
-        expect(met / tries, i == 0 ? 1 : inInclusiveRange(0.20, 0.95), reason: '${m.goal} ${t.label}');
+        expect(met / tries, i == 0 || i == 6 ? 1 : inInclusiveRange(0.20, 0.95), reason: '${m.goal} ${t.label}');
       }
     }
   });

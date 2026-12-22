@@ -131,5 +131,19 @@ abstract final class DiceTables {
     TableMission.count('Hit an exact total', 'win_total', need: 1, rounds: 12),
     TableMission.count('Win on a number that shows twice', 'win_single_twice', need: 1, rounds: 15),
     TableMission.collect('Win Small, Big and Any double', const ['win_small', 'win_big', 'win_anyDouble'], rounds: 5),
+    TableMission.play('Roll the dice 20 times', rounds: 20),
+    TableMission.count('Win 5 bets on Any double', 'win_anyDouble', need: 5, rounds: 12),
+    TableMission.tagRun('Win 4 Small bets in a row', 'win_small', need: 4, rounds: 30),
+    TableMission.count('Hit 2 exact totals', 'win_total', need: 2, rounds: 18),
+    TableMission.collect('Win Small and an exact total', const ['win_small', 'win_total'], rounds: 10),
+    TableMission.count('Win on a number that shows twice, 2 times', 'win_single_twice', need: 2, rounds: 25),
+    TableMission.tagRun('Win Any double twice in a row', 'win_anyDouble', need: 2, rounds: 12),
+    TableMission.count('Win 7 Big bets', 'win_big', need: 7, rounds: 14),
+    TableMission.collect('Win Big, a double, a total and a single', const [
+      'win_big',
+      'win_anyDouble',
+      'win_total',
+      'win_single',
+    ], rounds: 7),
   ];
 }

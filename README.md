@@ -104,7 +104,7 @@ The full checklist is in [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md). Pixel Pairs
 
 ## Adding a casino game
 
-1. Extend `CasinoGame` (six `tables` and `odds`) and `CasinoTableState` (the shared
+1. Extend `CasinoGame` (fifteen `tables` and `odds`) and `CasinoTableState` (the shared
    chip header, bet picker, odds button and out-of-chips panel).
 2. Draw the outcome from `rng` first and animate it afterwards. Calculate `odds` from
    the same numbers the game draws from.

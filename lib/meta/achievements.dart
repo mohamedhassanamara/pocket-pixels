@@ -175,7 +175,7 @@ abstract final class Achievements {
     Achievement(
       'slots_all',
       'Fruit Salad',
-      'Complete all 6 tables of Pixel Slots',
+      'Complete 6 tables of Pixel Slots',
       (p, c) => _cleared(p, 'pixel_slots') >= 6,
       casino: true,
     ),
@@ -183,14 +183,14 @@ abstract final class Achievements {
     Achievement(
       'dice_all',
       'High Five',
-      'Complete all 6 tables of Dice Duel',
+      'Complete 6 tables of Dice Duel',
       (p, c) => _cleared(p, 'dice_duel') >= 6,
       casino: true,
     ),
     Achievement(
       'matchday_all',
       'Season Ticket',
-      'Complete all 6 tables of Matchday',
+      'Complete 6 tables of Matchday',
       (p, c) => _cleared(p, 'matchday') >= 6,
       casino: true,
     ),

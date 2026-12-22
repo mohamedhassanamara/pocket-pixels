@@ -21,7 +21,7 @@ void main() {
         g.hasWorlds
             ? 200
             : g.category == GameCategory.casino
-            ? 6
+            ? 15
             : 30,
       );
     }

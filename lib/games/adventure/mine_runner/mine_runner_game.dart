@@ -48,5 +48,5 @@ class MineRunnerGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => RunnerArtist(sim as RunnerSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.none, ['A', 'B']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.none, ['A', 'B'], words: ['JUMP', 'SLIDE']);
 }

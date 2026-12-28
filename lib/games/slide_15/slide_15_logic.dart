@@ -8,7 +8,11 @@ class Slide15Level {
     required this.scrambleLength,
     this.picture,
     this.descending = false,
+    this.route = SlideRoute.rows,
   });
+
+  /// The way the numbers run over the solved board.
+  final SlideRoute route;
 
   /// Whether the numbers have to run from high to low.
   final bool descending;
@@ -33,6 +37,49 @@ class SlideMove {
   final int from;
   final int to;
 }
+
+/// Ways through the board that the numbers may follow when it is solved. All
+/// of them leave the gap at the end of the way.
+enum SlideRoute {
+  rows('ROW BY ROW'),
+  columns('COLUMN BY COLUMN'),
+  snake('FOLLOW THE SNAKE'),
+  spiral('AROUND TO THE MIDDLE');
+
+  SlideRoute(this.label);
+
+  final String label;
+
+  /// The cells of a board of [size] in the order the numbers take.
+  List<int> cells(int size) => switch (this) {
+    rows => [for (var i = 0; i < size * size; i++) i],
+    columns => [for (var i = 0; i < size * size; i++) i % size * size + i ~/ size],
+    snake => [
+      for (var r = 0; r < size; r++)
+        for (var c = 0; c < size; c++) r * size + (r.isEven ? c : size - 1 - c),
+    ],
+    spiral => _spiral(size),
+  };
+
+  static List<int> _spiral(int size) {
+    final out = <int>[0];
+    var (x, y, d) = (0, 0, 1);
+    while (out.length < size * size) {
+      final (dx, dy) = _dirs[d];
+      final (nx, ny) = (x + dx, y + dy);
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size || out.contains(ny * size + nx)) {
+        d = (d + 1) % 4;
+        continue;
+      }
+      (x, y) = (nx, ny);
+      out.add(y * size + x);
+    }
+    return out;
+  }
+}
+
+/// What a board looks like: numbers along a route, or a picture.
+enum SlideFace { rows, columns, snake, spiral, picture }
 
 const _dirs = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
@@ -65,14 +112,17 @@ abstract final class Slide15Generator {
     return (lo + (hi - lo) * t).round();
   }
 
-  /// The last few levels of each band show a picture instead of numbers.
-  static bool isPictureLevel(int level) => (level >= 5 && level < 8) || level >= 14 && level < 20 || level >= 25;
+  /// The first two levels keep to plain rows, so the rules are clear.
+  static SlideFace faceFor(LevelConfig c) => c.tier < 1 ? SlideFace.rows : c.vary(SlideFace.values);
 
-  static List<int> solved(int size, {bool descending = false}) => [
-    for (var i = 1; i < size * size; i++)
-      if (descending) size * size - i else i,
-    0,
-  ];
+  static List<int> solved(int size, {bool descending = false, SlideRoute route = SlideRoute.rows}) {
+    final n = size * size;
+    final out = List.filled(n, 0);
+    for (final (i, cell) in route.cells(size).take(n - 1).indexed) {
+      out[cell] = descending ? n - 1 - i : i + 1;
+    }
+    return out;
+  }
 
   static Slide15Level generate(LevelConfig config) {
     final level = config.tier;
@@ -80,12 +130,17 @@ abstract final class Slide15Generator {
     final size = sizeFor(level);
     final length = scrambleFor(level);
     final rng = SeededRng(config.seed);
-    final goal = solved(size, descending: descending);
+    final face = faceFor(config);
+    final picture = face == SlideFace.picture && !descending
+        ? config.vary([for (var i = 0; i < pictureCount; i++) i], salt: 1)
+        : null;
+    final route = face == SlideFace.picture ? SlideRoute.rows : SlideRoute.values[face.index];
+    final goal = solved(size, descending: descending, route: route);
     final tiles = [...goal];
-    var blank = tiles.length - 1;
+    var blank = tiles.indexOf(0);
     var lastDir = -1;
     var applied = 0;
-    while (applied < length || Slide15Logic.isSolved(tiles, descending: descending)) {
+    while (applied < length || Slide15Logic.isSolved(tiles, descending: descending, route: route)) {
       final options = <int>[];
       for (var d = 0; d < 4; d++) {
         // Never undo the previous move immediately.
@@ -108,8 +163,9 @@ abstract final class Slide15Generator {
       size: size,
       tiles: tiles,
       scrambleLength: applied,
-      picture: isPictureLevel(level) && !descending ? rng.nextInt(pictureCount) : null,
+      picture: picture,
       descending: descending,
+      route: route,
     );
   }
 }
@@ -120,16 +176,19 @@ class Slide15Logic {
 
   final Slide15Level level;
   final List<int> tiles;
+
+  /// The board as it should be.
+  late final List<int> goal = Slide15Generator.solved(level.size, descending: level.descending, route: level.route);
   int moves = 0;
 
   int get size => level.size;
   int get blank => tiles.indexOf(0);
-  bool get solved => isSolved(tiles, descending: level.descending);
+  bool get solved => isSolved(tiles, descending: level.descending, route: level.route);
 
   int get correctCount {
     var n = 0;
-    for (var i = 0; i < tiles.length - 1; i++) {
-      if (tiles[i] == (level.descending ? tiles.length - 1 - i : i + 1)) n++;
+    for (var i = 0; i < tiles.length; i++) {
+      if (tiles[i] != 0 && tiles[i] == goal[i]) n++;
     }
     return n;
   }
@@ -175,11 +234,17 @@ class Slide15Logic {
     return tapCell(y * size + x);
   }
 
-  static bool isSolved(List<int> tiles, {bool descending = false}) {
-    for (var i = 0; i < tiles.length - 1; i++) {
-      if (tiles[i] != (descending ? tiles.length - 1 - i : i + 1)) return false;
+  static bool isSolved(List<int> tiles, {bool descending = false, SlideRoute route = SlideRoute.rows}) {
+    final n = tiles.length;
+    var size = 1;
+    while (size * size < n) {
+      size++;
     }
-    return tiles.last == 0;
+    final goal = Slide15Generator.solved(size, descending: descending, route: route);
+    for (var i = 0; i < n; i++) {
+      if (tiles[i] != goal[i]) return false;
+    }
+    return true;
   }
 
   /// Standard solvability test (inversions + blank row parity).

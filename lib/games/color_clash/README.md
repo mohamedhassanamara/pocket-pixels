@@ -23,3 +23,7 @@ right answer.
 
 **Modifiers:** swift (shorter window), marathon (eight more words), reverse (always the word),
 sharp, sway.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): four rhythms
+(`games/depth/rhythm.dart`) for the clashing words, and the rule changes every card or holds for
+three or five.

@@ -26,6 +26,9 @@ class LockPick {
   }
 
   bool get good => (mark - 0.5).abs() < 0.16;
+
+  /// A press by a person may be a little off.
+  bool get nearly => (mark - 0.5).abs() < 0.24;
 }
 
 /// A pebble on its way.
@@ -252,7 +255,7 @@ class ShadowSim extends StageSim {
       return;
     }
     if (!pad.aDown) return;
-    if (l.good) {
+    if (l.good || pad.thumbs && l.nearly) {
       l.pins++;
       cue(l.pins == 1 ? Sfx.chime1 : (l.pins == 2 ? Sfx.chime2 : Sfx.chime4), haptic: Haptic.light);
       if (l.pins < LockPick.allPins) return;
@@ -492,7 +495,7 @@ class ShadowSim extends StageSim {
     body
       ..x = _safeX
       ..y = _safeY;
-    safeSteps = 80;
+    safeSteps = mercy(80);
     fight?.calm();
     for (final g in map.guards) {
       g

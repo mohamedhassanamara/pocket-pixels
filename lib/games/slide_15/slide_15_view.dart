@@ -128,11 +128,19 @@ class _Slide15ViewState extends GameLoopState<Slide15View> {
             right: 0,
             top: _layout.top + _layout.board + 14,
             child: PixelText(
-              logic.level.descending ? 'SORT FROM HIGH TO LOW' : 'TAP OR SWIPE TILES',
+              logic.level.descending
+                  ? 'SORT FROM HIGH TO LOW'
+                  : (logic.level.picture == null ? logic.level.route.label : 'TAP OR SWIPE TILES'),
               color: pc(P.grey),
               align: TextAlign.center,
             ),
           ),
+          if (logic.level.picture == null)
+            Positioned(
+              left: (kGameSize.width - 40) / 2,
+              top: _layout.top + _layout.board + 30,
+              child: CustomPaint(size: const Size(40, 40), painter: _RoutePainter(logic.level.route, logic.size)),
+            ),
         ],
       ),
     );
@@ -164,6 +172,38 @@ class _Layout {
   }
 }
 
+/// The way the numbers run: a dot where they start, a line to the gap.
+class _RoutePainter extends CustomPainter {
+  _RoutePainter(this.route, this.size);
+
+  final SlideRoute route;
+  final int size;
+
+  @override
+  void paint(Canvas canvas, Size area) {
+    final step = 40 ~/ size;
+    final edge = (40 - step * size) ~/ 2;
+    Offset at(int i) =>
+        Offset((edge + i % size * step + step ~/ 2).toDouble(), (edge + i ~/ size * step + step ~/ 2).toDouble());
+    final p = pixelPaint(pc(P.slate));
+    strokeRectPx(canvas, Offset.zero & area, p);
+    final cells = route.cells(size);
+    p.color = pc(P.teal);
+    for (var i = 1; i < cells.length; i++) {
+      final (a, b) = (at(cells[i - 1]), at(cells[i]));
+      // Rows and columns start again at the edge: no line back.
+      if (a.dx != b.dx && a.dy != b.dy) continue;
+      canvas.drawRect(Rect.fromPoints(a, b).inflate(0.5).shift(const Offset(0.5, 0.5)), p);
+    }
+    canvas
+      ..drawRect(at(cells.first) - const Offset(2, 2) & const Size(5, 5), p..color = pc(P.yellow))
+      ..drawRect(at(cells.last) - const Offset(1, 1) & const Size(3, 3), p..color = pc(P.white));
+  }
+
+  @override
+  bool shouldRepaint(_RoutePainter old) => old.route != route || old.size != size;
+}
+
 class _SlidePainter extends CustomPainter {
   _SlidePainter(this.logic, this.layout, this.moving, this.animT, this.flashing);
 
@@ -193,7 +233,7 @@ class _SlidePainter extends CustomPainter {
     for (var i = 0; i < logic.tiles.length; i++) {
       final t = logic.tiles[i];
       if (t == 0 && !(solved && sprite != null)) continue;
-      final target = t == 0 ? logic.tiles.length - 1 : t - 1;
+      final target = logic.goal.indexOf(t);
       var pos = layout.cellPos(i);
       final m = moving[t];
       if (m != null && animT > 0) {
@@ -215,14 +255,19 @@ class _SlidePainter extends CustomPainter {
           _number(canvas, t, r.left + 1, r.top + 1, 1, pc(P.white), box: true);
         }
       } else {
-        final row = target ~/ logic.size;
-        canvas.drawRect(r, _fill..color = pc(_rowColors[row % _rowColors.length]));
+        // Tiles that belong next to each other share a colour.
+        final group = switch (logic.level.route) {
+          SlideRoute.columns => target % logic.size,
+          SlideRoute.spiral => logic.level.route.cells(logic.size).indexOf(target) ~/ logic.size,
+          SlideRoute.rows || SlideRoute.snake => target ~/ logic.size,
+        };
+        canvas.drawRect(r, _fill..color = pc(_rowColors[group % _rowColors.length]));
         canvas.drawRect(Rect.fromLTWH(r.left, r.top, r.width, 2), _fill..color = pc(P.white));
         canvas.drawRect(Rect.fromLTWH(r.left, r.bottom - 2, r.width, 2), _fill..color = pc(P.ink));
         final scale = layout.tile >= 36 ? 3.0 : 2.0;
         final w = (t >= 10 ? 7 : 3) * scale;
         _number(canvas, t, r.center.dx - w / 2, r.center.dy - 2.5 * scale, scale, pc(P.ink));
-        if (t - 1 == i && m == null) {
+        if (target == i && m == null) {
           // Correct-place marker that doesn't rely on colour.
           canvas.drawRect(Rect.fromLTWH(r.right - 5, r.top + 4, 2, 2), _fill..color = pc(P.ink));
         }

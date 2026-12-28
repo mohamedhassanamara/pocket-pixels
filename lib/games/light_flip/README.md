@@ -20,3 +20,8 @@ stars always ask for a perfect solution.
 
 **Modifiers:** reverse (a tap flips the four corners instead of the sides; the solver works with
 the same pattern), fog, sway, sharp, time bonus.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): six board outlines
+(`FlipBoard`: whole, corners off, window, notches, slant, waist) from 4x4 on, and five ways to lay
+out the scramble (`FlipScramble`). 3x3 scrambles are dealt from a shuffled pack, so none repeats
+early. The 4x4 band takes 4 to 6 presses.

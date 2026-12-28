@@ -34,3 +34,6 @@ Endless reach 16 things and 5 changes. From difficulty 0.5 (World 5) three stars
 
 **Modifiers:** swift (less time to look), decoys (three more things), marathon (one more room),
 sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five cases (`RoomCase`:
+mixed, movers, thief, traders, removal) and rooms with bare walls, bare floors or neither.

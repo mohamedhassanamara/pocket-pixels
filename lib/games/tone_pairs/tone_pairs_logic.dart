@@ -57,7 +57,8 @@ abstract final class TonePairsGenerator {
     final notes = pairs + singles;
     final pitches = <int>[];
     final span = gap * (notes - 1) + pairs ~/ 2;
-    var note = 72 - span ~/ 2 + rng.range(-2, 2);
+    // Deep bells, middle ones or small ones.
+    var note = 72 + c.vary<int>(const [-5, 0, 5]) - span ~/ 2 + rng.range(-2, 2);
     var spare = pairs ~/ 2;
     for (var i = 0; i < notes; i++) {
       pitches.add(note);
@@ -76,8 +77,8 @@ abstract final class TonePairsGenerator {
     rng.shuffle(cards);
     return ToneLevel(
       columns: switch (notes) {
-        3 || 4 => 2,
-        5 || 6 => 3,
+        3 || 4 => c.vary(const [2, 3], salt: 1),
+        5 || 6 => c.vary(const [3, 4], salt: 1),
         _ => 4,
       },
       pitches: pitches,

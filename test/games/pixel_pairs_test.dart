@@ -8,14 +8,13 @@ void main() {
     for (var l = 0; l < 30; l++) {
       final level = PixelPairsGenerator.generate(LevelConfig.forLevel('pixel_pairs', l));
       expect(level.cards.length, level.cols * level.rows);
-      expect(level.cards.length.isEven, isTrue);
       final counts = <int, int>{};
-      for (final c in level.cards) {
+      for (final c in level.cards.where((c) => c >= 0)) {
         counts[c] = (counts[c] ?? 0) + 1;
       }
       expect(counts.values.every((v) => v == 2), isTrue);
-      expect(level.cards.length, greaterThanOrEqualTo(lastCells));
-      lastCells = level.cards.length;
+      expect(level.pairs, greaterThanOrEqualTo(lastCells));
+      lastCells = level.pairs;
     }
     expect(PixelPairsGenerator.sizeFor(0), (2, 3));
     expect(PixelPairsGenerator.sizeFor(29), (6, 6));

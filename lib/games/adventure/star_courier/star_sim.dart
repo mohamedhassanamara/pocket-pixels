@@ -706,7 +706,7 @@ class StarSim extends StageSim {
     if (safeSteps > 0 || won || _leaving > 0) return;
     hits++;
     _hearts--;
-    safeSteps = 90;
+    safeSteps = mercy(90);
     chain ~/= 2;
     power = math.max(1, power - 1);
     puff(x, y, 5, count: 16, sfx: Sfx.fail, shake: 3, freeze: 6);
@@ -732,7 +732,7 @@ class StarSim extends StageSim {
     _toNext = kCell * 3;
     x = 90;
     y = 250;
-    safeSteps = 120;
+    safeSteps = mercy(120);
   }
 
   void bossBeaten() {

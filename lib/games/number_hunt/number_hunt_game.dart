@@ -13,7 +13,7 @@ class NumberHuntGame extends MiniGame {
   @override
   String get tagline => 'Find every number in order, fast.';
   @override
-  String get howToPlay => 'Tap the numbers from 1 upward.\nWrong taps add 2 seconds.\nIgnore the tile colours.';
+  String get howToPlay => 'Tap the numbers in order.\nThe next one is on top.\nWrong taps add 2 seconds.\nIgnore the tile colours.';
   @override
   GameCategory get category => GameCategory.focus;
   @override

@@ -20,3 +20,6 @@ notes and 0.24 s per note.
 
 **Modifiers:** swift (faster playback), marathon (starts three notes shorter, so more rounds),
 reverse (tap from the last note to the first, with a quarter fewer notes), sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five kinds of melody
+(`EchoTune`: free, steps, refrain, mirror, duet).

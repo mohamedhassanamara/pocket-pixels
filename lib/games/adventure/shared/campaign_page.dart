@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
+import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/shared/adventure_daily.dart';
@@ -205,6 +207,12 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Only the controls may leave the picture.
+    if (_part == _Part.play) return StageView(game: widget.game, sim: sim, onOver: _stageOver);
+    return ClipRect(child: _story(context));
+  }
+
+  Widget _story(BuildContext context) {
     final scope = GameScope.of(context);
     final still = scope.reduceMotion;
     switch (_part) {
@@ -254,7 +262,24 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
       : GhostTape.tryDecode(ref.read(progressRepositoryProvider).ghost(_ghostKey));
   final GhostTape _tape = GhostTape();
   late final StageArtist _artist = widget.game.createArtist(sim);
-  late final PadInput pad = PadInput(PadGeometry(widget.game.padFor(sim.stage), ref.read(progressProvider).settings));
+  late final PadInput pad = PadInput(_geometry(null))..onPress = () => scope.haptic(Haptic.light);
+
+  PadGeometry _geometry(ViewportRoom? v) {
+    final layout = widget.game.padFor(sim.stage);
+    final settings = ref.read(progressProvider).settings;
+    return v == null ? PadGeometry(layout, settings) : PadGeometry(layout, settings, room: v.room, unit: v.scale);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final v = ViewportRoom.maybeOf(context);
+    if (v == null || (v.room == pad.geometry.room && v.scale == pad.geometry.unit)) return;
+    pad
+      ..release()
+      ..geometry = _geometry(v);
+  }
+
   late final PadPainter _padPainter = PadPainter(pad);
   final StageFx _fx = StageFx();
   final ValueNotifier<int> _frame = ValueNotifier(0);
@@ -267,6 +292,7 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_key);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_outside);
     startLoop();
     if (pad.geometry.layout.kind == PadKind.wheel && ref.read(progressProvider).settings.tilt) {
       _tilt = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen(
@@ -283,6 +309,7 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
   void dispose() {
     unawaited(_tilt?.cancel());
     HardwareKeyboard.instance.removeHandler(_key);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_outside);
     _artist.dispose();
     _padPainter.dispose();
     _fx.dispose();
@@ -290,7 +317,40 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
     super.dispose();
   }
 
-  bool _key(KeyEvent e) => !scope.paused.value && pad.key(e);
+  bool _key(KeyEvent e) {
+    if (!scope.paused.value) return pad.key(e);
+    // A key let go during a pause must not stay down.
+    if (e is KeyUpEvent) pad.key(e);
+    return false;
+  }
+
+  /// Fingers that landed beside or below the picture, and where they are.
+  final Map<int, Offset> _strays = {};
+
+  /// Thumbs often rest on the empty border around the lower half of the
+  /// picture; they count as well.
+  void _outside(PointerEvent e) {
+    if (e is PointerDownEvent) {
+      if (scope.paused.value || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final p = box.globalToLocal(e.position);
+      if (p.dy < kGameSize.height / 2 || (Offset.zero & kGameSize).contains(p)) return;
+      _strays[e.pointer] = p;
+      pad.down(e.pointer, p);
+      return;
+    }
+    final last = _strays[e.pointer];
+    if (last == null) return;
+    if (e is PointerMoveEvent) {
+      final p = (context.findRenderObject()! as RenderBox).globalToLocal(e.position);
+      _strays[e.pointer] = p;
+      pad.move(e.pointer, p, p - last);
+    } else if (e is PointerUpEvent || e is PointerCancelEvent) {
+      _strays.remove(e.pointer);
+      pad.up(e.pointer, e is PointerUpEvent ? last : const Offset(-99, -99));
+    }
+  }
 
   @override
   void tick(double dt) {
@@ -337,6 +397,7 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
     drag: Offset(-p.drag.dx, p.drag.dy),
     taps: [for (final t in p.taps) Offset(kGameSize.width - t.dx, t.dy)],
     touching: p.touching,
+    thumbs: p.thumbs,
   );
 
   void _play() {
@@ -371,6 +432,7 @@ class _StagePainter extends CustomPainter {
     final o = v.shakeOffset;
     canvas
       ..save()
+      ..clipRect(Offset.zero & size)
       ..translate(o.dx, o.dy);
     final look = StageLook(
       time: v.loopTime,

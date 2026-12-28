@@ -15,7 +15,7 @@ class MarketListGame extends MiniGame {
   String get tagline => 'Memorise the shopping list, then fill the basket.';
   @override
   String get howToPlay =>
-      'Remember the foods on the list.\nTap them on the shelf, skip the decoys.\nLater lists must be picked in order.';
+      'Remember the foods on the list.\nTap them on the shelf, skip the decoys.\nSome lists must be picked in order.';
   @override
   GameCategory get category => GameCategory.memory;
   @override

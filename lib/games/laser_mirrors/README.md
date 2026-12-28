@@ -20,3 +20,7 @@ mirrors past the last World. The tap limits shrink to 65% at the end, but never 
 than the best solution.
 
 **Modifiers:** upside down, fog, sharp, time bonus, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): fields are square, tall
+or taller (one or two rows more than columns), bricks stand in five ways (`LaserWalls`), and each
+level has a little more of one thing (`LaserMix`).

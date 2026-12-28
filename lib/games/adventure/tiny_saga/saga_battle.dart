@@ -109,6 +109,9 @@ class Strike {
   int timer = 0;
   int? pressed;
 
+  /// Steps a press may be off on top, for people.
+  int grace = 0;
+
   static const int late = 5;
 
   /// Where a feint waits, and where the ring of a hush is lost from sight.
@@ -135,7 +138,7 @@ class Strike {
     final p = pressed;
     if (p == null) return Timing.none;
     final off = (p - ring).abs();
-    return off <= 3 ? Timing.perfect : (off <= 9 ? Timing.good : Timing.none);
+    return off <= 3 + grace ~/ 2 ? Timing.perfect : (off <= 9 + grace ? Timing.good : Timing.none);
   }
 }
 
@@ -476,6 +479,7 @@ class SagaBattle {
 
   void _strike(StagePad pad) {
     final s = strike!..timer += 1;
+    if (pad.thumbs) s.grace = 4;
     // Only the first press counts, so mashing does not help.
     if (s.pressed == null && s.timer > 8 && (pad.aDown || pad.taps.isNotEmpty)) {
       s.pressed = s.timer;

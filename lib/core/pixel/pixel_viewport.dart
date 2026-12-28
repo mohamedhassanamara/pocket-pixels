@@ -12,11 +12,21 @@ const kGameSize = Size(180, 320);
 /// Inside, one logical unit is one art pixel; pointer positions are in
 /// logical units too.
 class PixelViewport extends StatelessWidget {
-  const PixelViewport({required this.child, super.key, this.logicalSize = kGameSize, this.background});
+  const PixelViewport({
+    required this.child,
+    super.key,
+    this.logicalSize = kGameSize,
+    this.background,
+    this.roomy = false,
+  });
 
   final Widget child;
   final Size logicalSize;
   final Color? background;
+
+  /// Puts the picture at the top and lets [child] paint on the empty screen
+  /// around it, whose size it finds in [ViewportRoom].
+  final bool roomy;
 
   /// Dp per art pixel: the largest size that fits where every art pixel covers
   /// a whole number of device pixels ([dpr] device pixels per dp).
@@ -32,11 +42,15 @@ class PixelViewport extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final scale = scaleFor(c.biggest, logicalSize, MediaQuery.devicePixelRatioOf(context));
-          return Center(
+          final spareX = (c.maxWidth / scale - logicalSize.width) / 2;
+          final room = Rect.fromLTRB(-spareX, 0, logicalSize.width + spareX, c.maxHeight / scale);
+          return Align(
+            alignment: roomy ? Alignment.topCenter : Alignment.center,
             child: SizedBox(
               width: logicalSize.width * scale,
               height: logicalSize.height * scale,
               child: ClipRect(
+                clipBehavior: roomy ? Clip.none : Clip.hardEdge,
                 child: FittedBox(
                   // Exact scale, so FittedBox is a pure scale.
                   fit: BoxFit.fill,
@@ -45,7 +59,7 @@ class PixelViewport extends StatelessWidget {
                     size: logicalSize,
                     child: MediaQuery(
                       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-                      child: child,
+                      child: roomy ? ViewportRoom(room: room, scale: scale, child: child) : child,
                     ),
                   ),
                 ),
@@ -56,6 +70,21 @@ class PixelViewport extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The screen a roomy [PixelViewport] has, in art pixels of its picture.
+class ViewportRoom extends InheritedWidget {
+  const ViewportRoom({required this.room, required this.scale, required super.child, super.key});
+
+  final Rect room;
+
+  /// Dp per art pixel.
+  final double scale;
+
+  static ViewportRoom? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ViewportRoom>();
+
+  @override
+  bool updateShouldNotify(ViewportRoom old) => old.room != room || old.scale != scale;
 }
 
 /// Paint helper with antialiasing off.

@@ -168,6 +168,7 @@ class _PairsPainter extends CustomPainter {
     final face = pixelPaint(pc(P.ink));
     final done = pixelPaint(pc(P.forest));
     for (var i = 0; i < logic.level.cards.length; i++) {
+      if (logic.level.cards[i] < 0) continue;
       var r = layout.rect(i);
       final moving = swapped != null && (i == swapped!.$1 || i == swapped!.$2);
       if (moving) {

@@ -19,3 +19,6 @@ grows to 5 rows at tier 10.
 **Modifiers:** only gentle ones: dawn, dusk or moonlight over the scene, rain, snow, or quieter music.
 
 **Stars (gentle):** misdrops ≤ max(2, items/2) → 3, ≤ 2 × items → 2, otherwise 1.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five themes (`TidyTheme`:
+mixed, flat, upright, chunky, twins).

@@ -19,3 +19,6 @@ hollow cells are never lit ones.
 
 **Modifiers:** swift (shorter flash), decoys (two more hollow cells), marathon (five rounds),
 reverse (the pattern has to be tapped as if the board was turned upside down), sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): six shapes of the lit
+cells (`RecallShape`: loose, mirrored, spun, patch, lines, frame).

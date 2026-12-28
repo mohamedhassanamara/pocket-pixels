@@ -43,5 +43,5 @@ class TinySagaGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => SagaArtist(sim as SagaSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B'], words: ['OK', 'BACK']);
 }

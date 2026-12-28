@@ -4,6 +4,58 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/pipe_flow/pipe_flow_logic.dart';
 
+/// How a network likes to grow.
+enum PipeStyle {
+  /// Some of everything.
+  mixed(newest: 0.7, straight: 0),
+
+  /// One long pipe winding over the board, few flowers.
+  river(newest: 0.98, straight: 0),
+
+  /// Long straight runs.
+  grid(newest: 0.85, straight: 0.8),
+
+  /// Branches everywhere, many flowers.
+  bush(newest: 0.2, straight: 0),
+
+  /// Straight main pipes with short side arms.
+  comb(newest: 0.45, straight: 0.75);
+
+  PipeStyle({required this.newest, required this.straight});
+
+  /// Chances to go on from the newest pipe, and to keep its direction.
+  final double newest;
+  final double straight;
+}
+
+/// Beds of stone that the water has to get around.
+enum PipeGround {
+  open,
+  pond,
+  corners,
+  islands,
+  gate,
+  slant;
+
+  Set<int> stones(int size) {
+    if (size < 5) return const {};
+    final last = size - 1;
+    final mid = size ~/ 2;
+    int at(int r, int c) => r * size + c;
+    return switch (this) {
+      open => const {},
+      pond => {
+        for (final r in {(size - 1) ~/ 2, mid})
+          for (final c in {(size - 1) ~/ 2, mid}) at(r, c),
+      },
+      corners => {at(0, 0), at(0, last), at(last, 0), at(last, last)},
+      islands => {at(1, 1), at(1, last - 1), at(last - 1, 1), at(last - 1, last - 1)},
+      gate => {at(mid, 0), at(mid, 1), at(mid, last), at(mid, last - 1)},
+      slant => {for (var i = 1; i < last; i += 2) at(i, i)},
+    };
+  }
+}
+
 /// Grows a network from the source(s) until the board is full, then turns the
 /// tiles at random. The grown network is always a solution.
 abstract final class PipeFlowGenerator {
@@ -30,12 +82,14 @@ abstract final class PipeFlowGenerator {
   static PipeFlowLevel generate(LevelConfig config) {
     final level = config.tier;
     final rng = SeededRng(config.seed);
+    final style = config.vary(PipeStyle.values);
+    final ground = config.vary(PipeGround.values, salt: 1);
     while (true) {
       final size = sizeFor(level);
       final colors = colorsFor(level);
-      final net = _Network(rng, size, colors, bridgesFor(level))..grow();
+      final net = _Network(rng, size, colors, bridgesFor(level), style, ground.stones(size))..grow();
       if (!net.isGood) continue;
-      final tiles = net.tiles(boltedFor(level));
+      final tiles = net.tiles(math.max(0, boltedFor(level) - ground.stones(size).length / (size * size)));
       for (var tries = 0; tries < 20; tries++) {
         final start = scramblePipes(rng, tiles);
         final result = PipeFlowLevel(
@@ -54,11 +108,19 @@ abstract final class PipeFlowGenerator {
 }
 
 class _Network {
-  _Network(this.rng, this.size, this.colors, this.wantedBridges)
+  _Network(this.rng, this.size, this.colors, this.wantedBridges, this.style, this.stones)
     : mask = List.filled(size * size, 0),
-      owner = List.filled(size * size, -1),
+      came = List.filled(size * size, -1),
+      owner = List.generate(size * size, (i) => stones.contains(i) ? _stone : -1),
       bridge = List.filled(size * size, false);
 
+  static const _stone = -2;
+
+  final PipeStyle style;
+  final Set<int> stones;
+
+  /// Direction in which the pipe reached each cell.
+  final List<int> came;
   final SeededRng rng;
   final int size;
   final int colors;
@@ -76,7 +138,10 @@ class _Network {
     for (var c = 0; c < colors; c++) {
       final half = size ~/ 2;
       final row = colors == 1 ? rng.range(1, size - 2) : (c == 0 ? rng.range(1, half - 1) : rng.range(half, size - 2));
-      final s = row * size + rng.range(1, size - 2);
+      var s = row * size + rng.range(1, size - 2);
+      while (stones.contains(s)) {
+        s = row * size + rng.range(0, size - 1);
+      }
       sources.add(s);
       owner[s] = c;
     }
@@ -89,7 +154,7 @@ class _Network {
       final mine = tips[color];
       if (mine.isEmpty) continue;
       // Mostly continue the newest pipe, sometimes branch off an older one.
-      final from = rng.chance(0.7) ? mine.last : rng.pick(mine);
+      final from = rng.chance(style.newest) ? mine.last : rng.pick(mine);
       if (!_extend(from, color, mine)) mine.remove(from);
     }
   }
@@ -101,6 +166,7 @@ class _Network {
     for (var dir = 0; dir < 4; dir++) {
       final next = PipeFlowLevel.neighbourIn(size, from, dir);
       if (next < 0) continue;
+      if (owner[next] == _stone) continue;
       if (owner[next] < 0) {
         steps.add(dir);
       } else if (bridges < wantedBridges && _canCross(next, dir)) {
@@ -118,7 +184,8 @@ class _Network {
       return true;
     }
     if (steps.isEmpty) return false;
-    final dir = rng.pick(steps);
+    final ahead = came[from];
+    final dir = steps.contains(ahead) && rng.chance(style.straight) ? ahead : rng.pick(steps);
     _join(from, PipeFlowLevel.neighbourIn(size, from, dir), dir, color, tips);
     return true;
   }
@@ -128,22 +195,23 @@ class _Network {
     if (bridge[cell] || sources.contains(cell)) return false;
     if (mask[cell] != (dir.isEven ? PipeMask.ew : PipeMask.ns)) return false;
     final behind = PipeFlowLevel.neighbourIn(size, cell, dir);
-    return behind >= 0 && owner[behind] < 0;
+    return behind >= 0 && owner[behind] == -1;
   }
 
   void _join(int from, int to, int dir, int color, List<int> tips) {
     mask[from] |= PipeMask.bit(dir);
     mask[to] |= PipeMask.bit(dir + 2);
     owner[to] = color;
+    came[to] = dir;
     tips.add(to);
   }
 
   bool get isGood {
     if (bridges < wantedBridges) return false;
     if (sources.any((s) => mask[s] == 0)) return false;
-    if (owner.where((o) => o < 0).length > cells ~/ 16) return false;
+    if (owner.where((o) => o == -1).length > cells ~/ 16) return false;
     for (var c = 0; c < colors; c++) {
-      if (owner.where((o) => o == c).length * colors * 3 < cells * 2) return false;
+      if (owner.where((o) => o == c).length * colors * 3 < (cells - stones.length) * 2) return false;
       if (!_outlets.any((i) => owner[i] == c)) return false;
     }
     return _outlets.length >= 2;

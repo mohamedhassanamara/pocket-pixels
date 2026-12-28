@@ -43,5 +43,5 @@ class PixelQuestGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => QuestArtist(sim as QuestSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.sides, ['A', 'B']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.sides, ['A', 'B'], words: ['JUMP', 'SPARK'], wide: true);
 }

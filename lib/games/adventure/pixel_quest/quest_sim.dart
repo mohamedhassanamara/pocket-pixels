@@ -731,7 +731,7 @@ class QuestSim extends StageSim {
   void hurt() {
     if (safe || won || bellRung >= 0) return;
     hits++;
-    safeSteps = 80;
+    safeSteps = mercy(80);
     puff(body.cx, body.cy, 5, count: 10, sfx: Sfx.fail, shake: 2, freeze: 5);
     if (power != QuestPower.small) {
       power = QuestPower.small;
@@ -755,7 +755,7 @@ class QuestSim extends StageSim {
   void _toCheckpoint() {
     falls++;
     _hearts = maxHearts;
-    safeSteps = 90;
+    safeSteps = mercy(90);
     shots.clear();
     hero.place(checkX, checkY);
     riding = null;

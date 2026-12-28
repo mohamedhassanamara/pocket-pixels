@@ -6,6 +6,7 @@ import 'package:pocket_pixels/games/slide_15/slide_15_logic.dart';
 import 'package:pocket_pixels/games/slide_15/slide_15_pictures.dart';
 
 import '../helpers/game_harness.dart';
+import '../helpers/slide_parity.dart';
 
 void main() {
   test('every level is a solvable, unsolved permutation and difficulty rises', () {
@@ -16,8 +17,10 @@ void main() {
       final n = level.size * level.size;
       expect(level.tiles.length, n);
       expect(level.tiles.toSet(), {for (var i = 0; i < n; i++) i}, reason: 'level $l is a permutation');
-      expect(Slide15Logic.isSolvable(level.tiles, level.size), isTrue, reason: 'level $l');
-      expect(Slide15Logic.isSolved(level.tiles), isFalse, reason: 'level $l');
+      // Read along the route, a board without its gap is an even shuffle of
+      // the goal exactly when the gap sits an even way from home.
+      expect(evenShuffle(level), isTrue, reason: 'level $l');
+      expect(Slide15Logic(level).solved, isFalse, reason: 'level $l');
       expect(level.size, greaterThanOrEqualTo(lastSize));
       if (level.size == lastSize) expect(level.scrambleLength, greaterThanOrEqualTo(lastScramble));
       lastSize = level.size;

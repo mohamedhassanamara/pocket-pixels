@@ -4,10 +4,12 @@ import 'package:pocket_pixels/games/adventure/pixel_quest/quest_boss.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_hero.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_map.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_sim.dart';
+import 'package:pocket_pixels/games/adventure/shared/campaign_page.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import '../../helpers/game_harness.dart';
 import 'pixel_quest_bot.dart';
 
 const _game = PixelQuestGame();
@@ -44,6 +46,32 @@ void main() {
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(_game);
+
+  testWidgets('thumbs on the border below the picture play too, but not during a pause', (t) async {
+    await pumpGame(t, _game);
+    await skipScenes(t);
+    final view = t.state<StageViewState>(find.byType(StageView));
+    final box = t.getRect(find.byType(StageView));
+    final scale = box.width / 180;
+    final g = view.pad.geometry;
+    Offset below(double x) => Offset(box.left + x * scale, box.bottom + 6);
+
+    final walk = await t.startGesture(below(g.padCenter.dx + 14), pointer: 7);
+    final jump = await t.startGesture(below(g.button(0).dx), pointer: 8);
+    expect(view.pad.direction, (1, 0));
+    expect(view.pad.held, 1);
+    await walk.up();
+    await jump.up();
+    expect(view.pad.direction, (0, 0));
+    expect(view.pad.held, 0);
+
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(view.scope.paused.value, isTrue);
+    final late = await t.startGesture(below(g.button(0).dx), pointer: 9);
+    expect(view.pad.held, 0);
+    await late.up();
+  });
 
   group('movement', () {
     test('jump height depends on how long A is held', () {

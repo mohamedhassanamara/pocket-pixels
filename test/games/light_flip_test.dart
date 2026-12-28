@@ -14,7 +14,7 @@ void main() {
       expect(level.size, greaterThanOrEqualTo(lastSize));
       lastSize = level.size;
       expect(level.lights.contains(true), isTrue, reason: 'level $l is already solved');
-      final solution = LightFlipSolver.solve(level.size, level.lights);
+      final solution = LightFlipSolver.solve(level.size, level.lights, gaps: level.gaps);
       expect(solution, isNotNull, reason: 'level $l');
       expect(solution!.length, level.optimal);
       expect(level.optimal, lessThanOrEqualTo(level.scramble.length));

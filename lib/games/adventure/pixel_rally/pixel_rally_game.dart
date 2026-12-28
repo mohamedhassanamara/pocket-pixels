@@ -43,5 +43,6 @@ class PixelRallyGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => RallyArtist(sim as RallySim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.wheel, ['A', 'B', 'C']);
+  PadLayout padFor(StageSpec stage) =>
+      const PadLayout(PadKind.wheel, ['A', 'B', 'C'], words: ['DRIFT', 'TURBO', 'ITEM']);
 }

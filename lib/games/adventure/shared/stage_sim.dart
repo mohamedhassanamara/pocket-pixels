@@ -20,6 +20,7 @@ class StagePad {
     this.drag = Offset.zero,
     this.taps = const [],
     this.touching = false,
+    this.thumbs = false,
   });
 
   static const none = StagePad();
@@ -42,6 +43,10 @@ class StagePad {
 
   /// Whether a finger rests on the play area.
   final bool touching;
+
+  /// Whether a person plays. The rules then forgive what thumbs cannot do to
+  /// the frame; the bots that prove the stages get no such help.
+  final bool thumbs;
 
   bool get a => held & 1 != 0;
   bool get b => held & 2 != 0;
@@ -188,8 +193,15 @@ abstract class StageSim {
   /// Advances one step. Call [frame]++ through [advance] instead.
   void step(StagePad pad);
 
+  /// Whether a person plays, see [StagePad.thumbs].
+  bool person = false;
+
+  /// How long the hero is safe after a hit; a person needs longer to recover.
+  int mercy(int steps) => person ? steps * 3 ~/ 2 : steps;
+
   void advance(StagePad pad) {
     if (won || failed) return;
+    person = pad.thumbs;
     frame++;
     final rule = run.rule;
     step(
@@ -203,6 +215,7 @@ abstract class StageSim {
               drag: pad.drag,
               taps: pad.taps,
               touching: pad.touching,
+              thumbs: pad.thumbs,
             ),
     );
     if (run.kind != PlayKind.campaign && !identical(rule, StageRule.none)) _check(rule);

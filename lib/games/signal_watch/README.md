@@ -17,3 +17,7 @@ wanted one; the top bar shows it.
 **Valid by construction:** one target in each equal stretch, one blip at a time.
 
 **Modifiers:** swift (shorter window), decoys (all four other shapes), sway, sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five tracks for the blips
+(`SignalTrack`), other decoys from level to level, and the wanted shape changes at every level from
+tier 10.

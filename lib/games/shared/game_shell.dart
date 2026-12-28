@@ -360,6 +360,8 @@ class _GameShellState extends ConsumerState<GameShell> {
                         shapeMode: settings.shapeMode,
                         bankroll: _casino ? ref.read(bankrollServiceProvider) : null,
                         child: PixelViewport(
+                          // The controls use the screen below the picture.
+                          roomy: game.category == GameCategory.adventure,
                           child: started
                               ? KeyedSubtree(
                                   key: ValueKey(_attempt),

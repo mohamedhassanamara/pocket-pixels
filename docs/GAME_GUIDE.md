@@ -28,7 +28,7 @@ Register with one import + one line in `lib/games/game_registry.dart`.
 - `LevelConfig`: `seed`, `difficulty` (0..1 in the 200 levels, up to 1.25 in Hard and Endless),
   `tier` (difficulty × 29), helpers `lerp(a,b)` / `lerpInt(a,b)`, `modifiers`. Use
   `SeededRng(config.seed)` for all randomness in generation so levels are deterministic.
-  Generate from the difficulty and the modifiers, never from `levelIndex`. See "Depth" below.
+  Generate from the difficulty, the modifiers and `config.vary`, never from `levelIndex`. See "Depth" below.
 - Call `onFinish(LevelResult(...))` **exactly once** with `completed`, `stars`
   (0..3; clearing needs ≥1), `score`, `time: scope.elapsed`, and `stats`.
   Star helpers: `starsLowerBetter`, `starsHigherBetter` in `game_contract.dart`.
@@ -50,6 +50,12 @@ A game in Calm, Focus, Memory or Play gets all of this from its generator alone:
   The shell applies view and result modifiers. The game itself must read the rule modifiers it lists
   (`config.has(LevelModifier.swift)` and so on).
 - Text the player has to read must stay legible under every modifier the game lists.
+
+**Variety.** About seven levels in a row share a tier, so difficulty and random numbers alone make levels that
+feel the same. Give every generator styles a player can see (outlines, floor plans, routes, rhythms) and take
+one with `config.vary(MyStyle.values)`. The rota deals each style once a round and never twice in a row; pass
+another `salt` for a second, independent choice. A style must not change the difficulty much. Add the game to
+`looks` in `test/depth/variety_test.dart`, which fails when neighbouring levels look alike.
 
 Never store levels. A level must be valid by construction or checked in the generator, within 50 ms.
 

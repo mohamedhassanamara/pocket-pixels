@@ -260,6 +260,11 @@ class BladeSim extends StageSim {
   static const double roomH = BladeRoom.h * kBladeTile;
   static const int swingSteps = 11;
   static const int dashSteps = 13;
+
+  /// A press this shortly before it is possible still counts.
+  static const int bufferSteps = 8;
+  int _wantSwing = 0;
+  int _wantDash = 0;
   static const int leapSteps = 26;
 
   bool get dark =>
@@ -357,11 +362,15 @@ class BladeSim extends StageSim {
     if (swing > 0) swing--;
     if (flame > 0) flame--;
     if (pad.taps.any((t) => (t.dx - 90).abs() < 16 && (t.dy - 246).abs() < 16)) nextTool();
+    _wantSwing = pad.aDown ? bufferSteps : math.max(0, _wantSwing - 1);
+    _wantDash = pad.cDown ? bufferSteps : math.max(0, _wantDash - 1);
     if (hooked) {
       _pull();
     } else {
       _moveHero(pad);
-      if (pad.aDown && swing == 0 && dash == 0 && leap == 0) {
+      if (_wantSwing > 0 && swing == 0 && dash == 0 && leap == 0) {
+        _wantSwing = 0;
+        if (pad.thumbs) _faceNearest();
         swing = swingSteps + 4;
         swings++;
         cue(Sfx.whoosh);
@@ -373,8 +382,11 @@ class BladeSim extends StageSim {
     _moveHook();
     _moveBoomerang();
     _moveBombs();
-    _moveBolts();
-    _moveBeasts();
+    // A fifth slower for a person.
+    if (!person || frame % 5 != 0) {
+      _moveBolts();
+      _moveBeasts();
+    }
     _touch();
     if (room.letter == 'Z') _boss();
     if (!room.cleared && beasts.isEmpty) {
@@ -383,6 +395,20 @@ class BladeSim extends StageSim {
     }
     if (!room.solved && room.isPuzzle && _puzzleDone()) _solve();
     _leave();
+  }
+
+  /// Turns to a creature within reach when none is in front.
+  void _faceNearest() {
+    final near = [
+      for (final e in beasts)
+        if (!e.hidden && (e.body.cx - body.cx).abs() < 26 && (e.body.cy - body.cy).abs() < 26)
+          (e.body.cx - body.cx, e.body.cy - body.cy),
+    ];
+    if (near.isEmpty) return;
+    int way((double, double) d) => d.$1.abs() > d.$2.abs() ? (d.$1 > 0 ? 1 : 3) : (d.$2 > 0 ? 2 : 0);
+    if (near.any((d) => way(d) == dir)) return;
+    near.sort((a, b) => (a.$1 * a.$1 + a.$2 * a.$2).compareTo(b.$1 * b.$1 + b.$2 * b.$2));
+    dir = way(near.first);
   }
 
   void nextTool() {
@@ -400,7 +426,8 @@ class BladeSim extends StageSim {
   TileCollider get _walls => TileCollider(kBladeTile, solid: blocked);
 
   void _moveHero(StagePad pad) {
-    if (pad.cDown && dashWait == 0 && leap == 0) {
+    if (_wantDash > 0 && dashWait == 0 && leap == 0) {
+      _wantDash = 0;
       dash = dashSteps;
       dashes++;
       dashWait = 36;
@@ -452,7 +479,15 @@ class BladeSim extends StageSim {
     final tx = (body.cx / kBladeTile).floor();
     final ty = (body.cy / kBladeTile).floor();
     if (leap == 0 && _gap(tx, ty)) {
-      if (dash > 0 || shield) {
+      bool dry(double x, double y) =>
+          !_gap(((x + body.w / 2) / kBladeTile).floor(), ((y + body.h / 2) / kBladeTile).floor());
+      if (pad.thumbs && dash == 0 && dry(ox, oy)) {
+        // A person stops at the edge, or walks along it.
+        final (nx, ny) = (body.x, body.y);
+        body
+          ..x = dry(nx, oy) ? nx : ox
+          ..y = !dry(nx, oy) && dry(ox, ny) ? ny : oy;
+      } else if (dash > 0 || shield) {
         body
           ..x = ox
           ..y = oy;
@@ -1109,7 +1144,7 @@ class BladeSim extends StageSim {
     if (safeSteps > 0 || won) return;
     hits++;
     _hearts--;
-    safeSteps = 66;
+    safeSteps = mercy(66);
     puff(body.cx, body.cy, 5, count: 10, sfx: Sfx.fail, shake: 2, freeze: 5);
     if (push && fromX != null && fromY != null) {
       final dx = body.cx - fromX;
@@ -1124,7 +1159,7 @@ class BladeSim extends StageSim {
   void _toCheckpoint() {
     falls++;
     _hearts = maxHearts;
-    safeSteps = 90;
+    safeSteps = mercy(90);
     if (fight != null) {
       for (final d in room.doors) {
         d?.isOpen = true;

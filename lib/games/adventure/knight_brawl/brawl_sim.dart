@@ -289,9 +289,14 @@ class BrawlSim extends StageSim {
   double get progress => survival ? math.min(1, round / 20) : (x / length).clamp(0, 1);
 
   double get speed => hero == 0 ? 74 : 64;
-  double get strength => hero == 0 ? 1 : 1.4;
+  double get strength => (hero == 0 ? 1 : 1.4) * (person ? 1.5 : 1);
   static const int lightSteps = 15;
   static const int heavySteps = 32;
+
+  /// A press this shortly before the hero is free again still counts.
+  static const int bufferSteps = 8;
+  int _early = 0;
+  int _earlyFor = 0;
   static const int specialSteps = 42;
 
   @override
@@ -349,8 +354,18 @@ class BrawlSim extends StageSim {
       _to(Move.special);
       cue(Sfx.levelUp, shake: 2, haptic: Haptic.medium);
     }
+    // The last of punch, heavy and jump is remembered while the hero is busy.
+    if (pad.pressed & 7 != 0) {
+      _early = pad.pressed & 7;
+      _earlyFor = bufferSteps;
+    } else if (_earlyFor > 0 && --_earlyFor == 0) {
+      _early = 0;
+    }
     switch (move) {
       case Move.free:
+        final punch = _early & 1 != 0;
+        final heavy = _early & 2 != 0;
+        final jump = _early & 4 != 0;
         final v = speed * kStep;
         if (pad.x != 0) {
           face = pad.x > 0 ? 1 : -1;
@@ -358,20 +373,26 @@ class BrawlSim extends StageSim {
           walked++;
         }
         if (pad.y != 0 && _laneWait == 0 && z == 0) _changeLane(pad.y > 0 ? 1 : 0);
-        if (pad.cDown && z == 0) {
+        if (jump && z == 0) {
+          _early = 0;
           _count('jumps');
           _vz = 215;
           z = 0.1;
           cue(Sfx.whoosh);
-        } else if (pad.aDown && z > 6) {
+        } else if (punch && z > 6) {
+          _early = 0;
           _count('kicks');
           _to(Move.airKick);
           cue(Sfx.whoosh);
-        } else if (pad.aDown && z == 0) {
+        } else if (punch && z == 0) {
+          _early = 0;
           combo = 0;
+          if (pad.thumbs) _faceNearest(pad);
           _count('punches');
           _to(Move.light);
-        } else if (pad.bDown && z == 0) {
+        } else if (heavy && z == 0) {
+          _early = 0;
+          if (pad.thumbs) _faceNearest(pad);
           _count('heavies');
           _to(Move.heavy);
         } else if (pad.x != 0 && z == 0) {
@@ -386,6 +407,7 @@ class BrawlSim extends StageSim {
           _queued = false;
           if (on) {
             combo++;
+            _early = 0;
             _count('punches');
             if (pad.x != 0) face = pad.x > 0 ? 1 : -1;
             _to(Move.light);
@@ -422,6 +444,24 @@ class BrawlSim extends StageSim {
     x = x.clamp(camera + 10, camera + kView - 10);
   }
 
+  /// Turns to a rascal within reach when none is in front; without one in this
+  /// lane, steps over to one right beside in the other.
+  void _faceNearest(StagePad pad) {
+    final near = [
+      for (final f in foes)
+        if (f.state != FoeState.down && f.state != FoeState.thrown && (f.x - x).abs() < 32) f,
+    ];
+    if (near.isEmpty) return;
+    var here = near.where((f) => f.lane == lane).toList();
+    if (here.isEmpty) {
+      if (pad.y != 0) return;
+      here = near;
+      _changeLane(near.first.lane);
+    }
+    if (here.any((f) => (f.x - x) * face > -8)) return;
+    face = -face;
+  }
+
   void _changeLane(int to) {
     if (to == lane) return;
     lane = to;
@@ -445,6 +485,7 @@ class BrawlSim extends StageSim {
   }
 
   void _hold(StagePad pad) {
+    _early = 0;
     final f = holding;
     if (f == null || !foes.contains(f)) {
       holding = null;
@@ -657,7 +698,8 @@ class BrawlSim extends StageSim {
         case FoeState.walk:
           _walk(f, d);
         case FoeState.windup:
-          if (f.timer >= r.windup) {
+          // People need a moment longer to see it coming.
+          if (f.timer >= (person ? r.windup * 1.6 : r.windup)) {
             f.to(FoeState.strike);
             _strike(f, d);
           }
@@ -685,7 +727,7 @@ class BrawlSim extends StageSim {
           if (f.timer > (f.kind == BruiserKind.brute ? 60 : 40)) {
             f
               ..to(FoeState.walk)
-              ..wait = 40 + rng.nextInt(70);
+              ..wait = mercy(40 + rng.nextInt(70));
           }
         case FoeState.dazed:
           f
@@ -730,7 +772,7 @@ class BrawlSim extends StageSim {
       BruiserKind.lancer => (24.0, 38.0),
       _ => (12.0, r.reach - 4),
     };
-    final room = _busy < (world == 0 && !run.master ? 1 : 2);
+    final room = _busy < (person || world == 0 && !run.master ? 1 : 2);
     // Without a turn to strike, keeps a little more distance.
     final far = room && f.wait == 0 ? 0.0 : 16.0;
     final v = r.speed * kStep;
@@ -857,7 +899,7 @@ class BrawlSim extends StageSim {
     if (safeSteps > 0 || won || move == Move.special) return;
     hits++;
     _hearts--;
-    safeSteps = 80;
+    safeSteps = mercy(80);
     _release();
     _to(Move.hurt);
     _vx = (x >= from ? 1 : -1) * 130;
@@ -869,7 +911,7 @@ class BrawlSim extends StageSim {
     }
     falls++;
     _hearts = maxHearts;
-    safeSteps = 110;
+    safeSteps = mercy(110);
     foes.clear();
     missiles.clear();
     _queue.clear();

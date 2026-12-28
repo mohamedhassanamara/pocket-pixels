@@ -32,3 +32,8 @@ most four bridges. The turn limits shrink to 75% at the end, never below the par
 
 **Modifiers:** reverse (a tap turns against the clock; par and hints count that way), fog, sharp,
 time bonus, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five ways to grow
+(`PipeStyle`: mixed, river, grid, bush, comb) on six grounds (`PipeGround`), where up to four stones
+stand in the way from 5x5 on. Stones lower the share of bolted pipes, so the number of turns stays
+the same.

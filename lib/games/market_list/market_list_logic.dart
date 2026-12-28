@@ -34,22 +34,29 @@ class MarketLevel {
 }
 
 abstract final class MarketGenerator {
-  /// Levels from this index on require ordered recall.
-  static const orderedFrom = 15;
+  /// The first lists may be picked in any order. From here on one in three has
+  /// to be picked in order, and from [mostlyOrderedFrom] on two in three.
+  static const orderedFrom = 2;
+  static const mostlyOrderedFrom = 15;
 
-  /// Shelf grid: 3x3, then 4x3, then 4x4.
-  static (int cols, int rows) shelfFor(int level) {
-    if (level < 8) return (3, 3);
-    if (level < 18) return (4, 3);
-    return (4, 4);
+  /// Shelf grids that take turns: about 9, then 12, then 16 places.
+  static List<(int cols, int rows)> shelvesFor(int level) {
+    if (level < 8) return const [(3, 3), (4, 2), (2, 4)];
+    if (level < 18) return const [(4, 3), (3, 4)];
+    return const [(4, 4), (3, 5)];
   }
 
   static MarketLevel generate(LevelConfig config, {required int foodCount}) {
     final rng = SeededRng(config.seed);
     final level = config.tier;
-    final (cols, rows) = shelfFor(level);
+    final (cols, rows) = config.vary(shelvesFor(level), salt: 1);
     final listLen = config.lerpInt(3, 8).clamp(3, 8);
     final backwards = config.has(LevelModifier.reverse);
+    final late = level >= mostlyOrderedFrom;
+    final ordered =
+        backwards || level >= orderedFrom && config.vary(late ? const [true, true, false] : const [true, false, false]);
+    // A little more time for the order early on, a little less without it later.
+    final time = ordered && !late ? 1.15 : (!ordered && late ? 0.85 : 1.0);
     final shelf = rng.sample(List.generate(foodCount, (i) => i), cols * rows);
     // The first listLen sampled ids form the list; the rest are decoys.
     final list = shelf.take(listLen).toList();
@@ -58,9 +65,9 @@ abstract final class MarketGenerator {
       list: list,
       shelf: shelf,
       cols: cols,
-      ordered: level >= orderedFrom || backwards,
+      ordered: ordered,
       backwards: backwards,
-      memoTime: (1.5 + listLen * config.lerp(1.6, 1.1)) * config.pace,
+      memoTime: (1.5 + listLen * config.lerp(1.6, 1.1) * time) * config.pace,
     );
   }
 }

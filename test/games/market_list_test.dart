@@ -31,8 +31,8 @@ void main() {
       expect(level.list.toSet().length, level.list.length);
       expect(level.shelf.length - level.list.length, greaterThanOrEqualTo(4)); // decoys
       expect(level.list.length, greaterThanOrEqualTo(lastLen));
-      expect(level.shelf.length, greaterThanOrEqualTo(lastShelf));
-      expect(level.ordered, l >= MarketGenerator.orderedFrom);
+      expect(level.shelf.length, greaterThanOrEqualTo(lastShelf - 1));
+      if (l < MarketGenerator.orderedFrom) expect(level.ordered, isFalse);
       lastLen = level.list.length;
       lastShelf = level.shelf.length;
     }

@@ -28,3 +28,8 @@ AABB push-out reflection, paddle-angle bounce with small seeded jitter.
 
 **Modifiers:** upside down (the wall stands at the bottom), swift (ball 12% faster), marathon (20%
 more hits), fog, sharp.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): eighteen patterns, five
+ways to colour them (`BrickPaint`) and five places where steel begins (`BrickArmour`) take turns;
+every fifth wall is hand-made. Thin shapes get a plain background, walls never stand in the middle,
+and the cell above a wall stays clear so no brick is out of reach.

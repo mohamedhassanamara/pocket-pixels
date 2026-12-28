@@ -32,6 +32,61 @@ class EchoLevel {
   int get target => sequence.length;
 }
 
+/// Kinds of melody.
+enum EchoTune {
+  /// Any pad may follow any other.
+  free,
+
+  /// Steps from one pad to the next.
+  steps,
+
+  /// A short phrase that comes back, now and then with another ending.
+  refrain,
+
+  /// Runs there and the same way back.
+  mirror,
+
+  /// Two pads talk, then two others.
+  duet;
+
+  List<int> write(SeededRng rng, int length) {
+    const pads = EchoGenerator.pads;
+    final out = <int>[];
+    switch (this) {
+      case free:
+        out.addAll([for (var i = 0; i < length; i++) rng.nextInt(pads)]);
+      case steps:
+        out.add(rng.nextInt(pads));
+        while (out.length < length) {
+          out.add((out.last + (rng.chance(0.5) ? 1 : pads - 1)) % pads);
+        }
+      case refrain:
+        final phrase = [for (var i = rng.range(3, 4); i > 0; i--) rng.nextInt(pads)];
+        while (out.length < length) {
+          out
+            ..addAll(phrase.take(phrase.length - 1))
+            ..add(rng.chance(0.6) ? phrase.last : rng.nextInt(pads));
+        }
+      case mirror:
+        final half = [for (var i = 0; i < (length + 1) ~/ 2; i++) rng.nextInt(pads)];
+        out
+          ..addAll(half)
+          ..addAll(half.reversed.skip(length.isOdd ? 1 : 0));
+      case duet:
+        while (out.length < length) {
+          final two = rng.sample([for (var i = 0; i < pads; i++) i], 2);
+          out.addAll([for (var i = rng.range(3, 5); i > 0; i--) rng.pick(two)]);
+        }
+    }
+    final seq = out.take(length).toList();
+    // Three of the same pad in a row read as a glitch.
+    for (var i = 2; i < length; i++) {
+      if (seq[i] == seq[i - 1] && seq[i] == seq[i - 2]) seq[i] = (seq[i] + 1 + rng.nextInt(pads - 1)) % pads;
+    }
+    return seq;
+  }
+}
+
 abstract final class EchoGenerator {
   static const pads = 4;
 
@@ -44,15 +99,7 @@ abstract final class EchoGenerator {
   static EchoLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
     final target = targetFor(config);
-    final seq = <int>[];
-    for (var i = 0; i < target; i++) {
-      // Avoid three of the same pad in a row; it reads as a glitch.
-      var p = rng.nextInt(pads);
-      while (i >= 2 && seq[i - 1] == p && seq[i - 2] == p) {
-        p = rng.nextInt(pads);
-      }
-      seq.add(p);
-    }
+    final seq = config.vary(EchoTune.values).write(rng, target);
     return EchoLevel(
       sequence: seq,
       startLength: math.max(2, target - (config.longer ? 10 : 7)),

@@ -48,6 +48,23 @@ class SignalLevel {
   int get targets => blips.where((b) => b.isTarget).length;
 }
 
+/// How far from the middle the blips turn up.
+enum SignalTrack {
+  anywhere,
+  spiral,
+  rings,
+  wave,
+  close;
+
+  double radius(SeededRng rng, int i) => switch (this) {
+    anywhere => rng.range(24, 66),
+    spiral => 24 + i * 5 % 43,
+    rings => const [26, 46, 66][rng.nextInt(3)],
+    wave => 45 + math.sin(i * 0.7) * 20,
+    close => rng.range(24, 42),
+  }.toDouble();
+}
+
 abstract final class SignalWatchGenerator {
   /// Tier from which the wanted shape changes from level to level.
   static const wantedFrom = 10;
@@ -72,11 +89,14 @@ abstract final class SignalWatchGenerator {
       slots.add(s);
     }
     // Later any shape can be the wanted one, so yesterday's target is a decoy.
-    final wanted = c.tier < wantedFrom ? BlipKind.target : rng.pick(BlipKind.values);
+    final wanted = c.tier < wantedFrom ? BlipKind.target : c.vary(BlipKind.values, salt: 1);
     final others = [
       for (final k in BlipKind.values)
         if (k != wanted) k,
     ];
+    // Other decoys from level to level, too.
+    if (c.tier >= 3) rng.shuffle(others);
+    final track = c.vary(SignalTrack.values);
     final decoys = others.take(c.has(LevelModifier.decoys) ? 4 : (1 + (d * 3.9).floor()).clamp(1, 4)).toList();
     return SignalLevel(
       window: window,
@@ -89,7 +109,7 @@ abstract final class SignalWatchGenerator {
             slots.contains(i) ? wanted : rng.pick(decoys),
             1.4 + i * step,
             ((1.4 + i * step) / turn) % 1,
-            rng.range(24, 66).toDouble(),
+            track.radius(rng, i),
             wanted: wanted,
           ),
       ],

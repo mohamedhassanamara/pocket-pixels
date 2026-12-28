@@ -29,12 +29,15 @@ class GhostTape {
     drag: Offset((p.drag.dx * 8).round() / 8, (p.drag.dy * 8).round() / 8),
     taps: [for (final t in p.taps) Offset(t.dx.roundToDouble(), t.dy.roundToDouble())],
     touching: p.touching,
+    thumbs: p.thumbs,
   );
 
   /// Notes one step: the input it got, and the place after it.
   void add(StagePad p, GhostPose at) {
     final row = [
-      (p.x * 64).round(), (p.y * 64).round(), p.held | p.pressed << 4 | (p.touching ? 256 : 0), //
+      (p.x * 64).round(),
+      (p.y * 64).round(),
+      p.held | p.pressed << 4 | (p.touching ? 256 : 0) | (p.thumbs ? 512 : 0), //
       (p.drag.dx * 8).round(), (p.drag.dy * 8).round(), p.taps.length,
       for (final t in p.taps) ...[t.dx.round(), t.dy.round()],
     ];
@@ -75,6 +78,7 @@ class GhostTape {
         held: bits & 15,
         pressed: bits >> 4 & 15,
         touching: bits & 256 != 0,
+        thumbs: bits & 512 != 0,
         drag: Offset(_inputs[i + 4] / 8, _inputs[i + 5] / 8),
         taps: [
           for (var t = 0; t < taps; t++) Offset(_inputs[i + 7 + t * 2].toDouble(), _inputs[i + 8 + t * 2].toDouble()),

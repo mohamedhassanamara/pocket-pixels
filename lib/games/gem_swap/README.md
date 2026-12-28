@@ -26,3 +26,6 @@ from 18, three acorns from 15; the amounts follow the difficulty (24 to 45 gems 
 **Modifiers:** upside down (gems fall upwards), swift (12% fewer moves), fog, sharp, time bonus.
 
 **Stars:** 3 with a quarter of the moves left, 2 with a tenth, 1 for reaching the goal.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): ice lies in eight fields
+(`IceField`: patches, frame, diamond, columns, rows, checker, floor, cross).

@@ -43,5 +43,5 @@ class ShadowStepGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => ShadowArtist(sim as ShadowSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B'], words: ['TOSS', 'RUN']);
 }

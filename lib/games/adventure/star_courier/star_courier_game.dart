@@ -43,5 +43,5 @@ class StarCourierGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => StarArtist(sim as StarSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.none, ['B']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.none, ['B'], words: ['BOMB'], exact: true);
 }

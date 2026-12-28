@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
+import 'package:pocket_pixels/games/crate_push/crate_push_levels.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_sprites.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_view.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
@@ -39,7 +40,18 @@ class CratePushGame extends MiniGame {
     '2222222222222222',
   ];
   @override
+  BonusWorld get bonusWorld => BonusWorld('Classic', crateLevels.length);
+  @override
   List<Sprite> get sprites => [...CrateSprites.all, Symbols.masks[1]];
+
+  @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+    LevelModifier.negative,
+  ];
 
   @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>

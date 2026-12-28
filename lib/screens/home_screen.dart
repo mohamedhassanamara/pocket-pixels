@@ -7,88 +7,140 @@ import 'package:pocket_pixels/casino/casino_widgets.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
 import 'package:pocket_pixels/meta/pets.dart';
+import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/meta/streak.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
 import 'package:pocket_pixels/progress/xp.dart';
 import 'package:pocket_pixels/screens/widgets/card_grid.dart';
+import 'package:pocket_pixels/screens/widgets/daily_tab.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
 
-class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key, this.daily = false});
+
+  /// Opens on the Daily tab.
+  final bool daily;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late bool _daily = widget.daily;
+
+  @override
+  Widget build(BuildContext context) {
     final p = ref.watch(progressProvider);
     final reduce = p.settings.reduceMotion;
+    final badge = Shop.byId(p.badge)?.preview;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
+              key: ValueKey(_daily),
               padding: const EdgeInsets.all(16),
               children: [
                 Row(
                   children: [
                     Expanded(child: PixelText('POCKET PIXELS', size: 14, color: pc(P.yellow), shadow: true)),
+                    if (badge != null) ...[_WornBadge(profile: p, sprite: badge), const SizedBox(width: 8)],
                     AnimatedSprite(frames: Pets.byId(p.pet).frames, cell: 4, frameMs: 400, animate: !reduce),
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (p.adventureGift > 0) ...[_RebuiltNotice(coins: p.adventureGift), const SizedBox(height: 12)],
-                _PlayerCard(profile: p),
+                Row(
+                  children: [
+                    for (final (daily, label, icon) in [
+                      (false, 'GAMES', Sprites.home),
+                      (true, 'DAILY', Sprites.calendar),
+                    ]) ...[
+                      if (daily) const SizedBox(width: 8),
+                      Expanded(
+                        child: PixelButton(
+                          label: label,
+                          icon: icon,
+                          expand: true,
+                          color: pc(_daily == daily ? P.blue : P.ink),
+                          onPressed: () => setState(() => _daily = daily),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 12),
-                _DailyMixButton(profile: p),
-                const SectionTitle("TODAY'S MISSIONS"),
-                for (final m in p.missions)
-                  _MissionTile(templateId: m.templateId, progress: m.progress, target: m.target),
-                const SectionTitle('GAMES'),
-                CardGrid(
-                  columns: MediaQuery.sizeOf(context).width > 560 ? 3 : 2,
-                  fixed: 110,
-                  text: 68,
-                  children: [
-                    for (final c in GameCategory.values)
-                      if (c != GameCategory.casino || !p.settings.hideCasino) _CategoryTile(category: c, profile: p),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    PixelButton(label: 'STATS', icon: Sprites.person, onPressed: () => context.push('/stats')),
-                    PixelButton(
-                      label: 'SHOP',
-                      icon: Sprites.cart,
-                      color: pc(P.orange),
-                      onPressed: () => context.push('/shop'),
-                    ),
-                    PixelButton(
-                      label: 'AWARDS',
-                      icon: Sprites.trophy,
-                      color: pc(P.forest),
-                      onPressed: () => context.push('/achievements'),
-                    ),
-                    PixelIconButton(
-                      icon: Sprites.gear,
-                      semanticLabel: 'Settings',
-                      onPressed: () => context.push('/settings'),
-                    ),
-                  ],
-                ),
+                if (_daily) const DailyTab() else ..._games(p),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _games(PlayerProfile p) => [
+    if (p.adventureGift > 0) ...[_RebuiltNotice(coins: p.adventureGift), const SizedBox(height: 12)],
+    _PlayerCard(profile: p),
+    const SizedBox(height: 12),
+    _DailyMixButton(profile: p),
+    const SectionTitle("TODAY'S MISSIONS"),
+    for (final m in p.missions) _MissionTile(templateId: m.templateId, progress: m.progress, target: m.target),
+    const SectionTitle('GAMES'),
+    CardGrid(
+      columns: MediaQuery.sizeOf(context).width > 560 ? 3 : 2,
+      fixed: 110,
+      text: 68,
+      children: [
+        for (final c in GameCategory.values)
+          if (c != GameCategory.casino || !p.settings.hideCasino) _CategoryTile(category: c, profile: p),
+      ],
+    ),
+    const SizedBox(height: 16),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        PixelButton(label: 'STATS', icon: Sprites.person, onPressed: () => context.push('/stats')),
+        PixelButton(label: 'SHOP', icon: Sprites.cart, color: pc(P.orange), onPressed: () => context.push('/shop')),
+        PixelButton(
+          label: 'AWARDS',
+          icon: Sprites.trophy,
+          color: pc(P.forest),
+          onPressed: () => context.push('/achievements'),
+        ),
+        PixelIconButton(icon: Sprites.gear, semanticLabel: 'Settings', onPressed: () => context.push('/settings')),
+      ],
+    ),
+  ];
+}
+
+/// The badge of a game, framed in the colour of the rank reached there.
+class _WornBadge extends StatelessWidget {
+  const _WornBadge({required this.profile, required this.sprite});
+
+  final PlayerProfile profile;
+  final Sprite sprite;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = profile.peekGame(profile.badge.replaceFirst(Shop.badgeId(''), ''));
+    final rank = Mastery.forStars(game?.totals.total ?? 0);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: pc(P.ink),
+        border: Border.all(color: pc(rank.color), width: kPx),
+      ),
+      child: SpriteView(sprite, cell: 2),
     );
   }
 }

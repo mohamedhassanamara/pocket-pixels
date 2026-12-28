@@ -19,9 +19,9 @@ import '../helpers/test_app.dart';
 void main() {
   final games = gamesIn(GameCategory.casino).cast<CasinoGame>();
 
-  test('every casino game lists fair odds and six tables', () {
+  test('every casino game lists fair odds and fifteen tables', () {
     for (final g in games) {
-      expect(g.tables, hasLength(6), reason: g.id);
+      expect(g.tables, hasLength(15), reason: g.id);
       expect(g.odds.sections, isNotEmpty, reason: g.id);
       for (final s in g.odds.sections) {
         expect(s.rtp, inInclusiveRange(0.90, 0.97), reason: '${g.id} ${s.title}');

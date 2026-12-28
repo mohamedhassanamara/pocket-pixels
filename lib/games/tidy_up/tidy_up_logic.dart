@@ -23,8 +23,13 @@ class TidyShape {
   static const bar = TidyShape('bar', [(0, 0), (1, 0), (2, 0)]);
   static const tee = TidyShape('tee', [(0, 0), (1, 0), (2, 0), (1, 1)]);
 
+  static const pole = TidyShape('pole', [(0, 0), (0, 1), (0, 2)]);
+  static const zig = TidyShape('zig', [(0, 0), (1, 0), (1, 1), (2, 1)]);
+  static const cup = TidyShape('cup', [(0, 0), (2, 0), (0, 1), (1, 1), (2, 1)]);
+  static const plus = TidyShape('plus', [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)]);
+
   /// Shapes unlocked in order as levels advance.
-  static const List<TidyShape> unlockOrder = [dot, wide, tall, square, ell, bar, jay, tee];
+  static const List<TidyShape> unlockOrder = [dot, wide, tall, square, ell, bar, jay, tee, pole, zig, cup, plus];
 }
 
 /// Item kinds: palette colour + symbol id, so kinds never rely on colour alone.
@@ -81,26 +86,40 @@ abstract final class TidyUpGenerator {
   static const pileCols = 8;
   static const pileRows = 7;
 
-  static int itemCount(int level) => 3 + (level * 7 / 29).round();
-  static int shapeCount(int level) => math.min(TidyShape.unlockOrder.length, 1 + level ~/ 4);
-  static int kindCount(int level) => math.min(kTidyKinds.length, 2 + level ~/ 6);
-  static int shelfRows(int level) => level < 10 ? 4 : 5;
+  static int itemCount(int tier) => math.min(11, 3 + (tier * 7 / 29).round());
+  static int shapeCount(int tier) => math.min(TidyShape.unlockOrder.length, 1 + (tier * 0.4).floor());
+  static int kindCount(int tier) => math.min(kTidyKinds.length, 2 + tier ~/ 6);
+  static int shelfRows(int tier) => tier < 10 ? 4 : 5;
 
   static TidyLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 15 : config.levelIndex;
+    final tier = config.tier;
     final rng = SeededRng(config.seed);
-    final rows = shelfRows(level);
-    final shapes = TidyShape.unlockOrder.sublist(0, shapeCount(level));
-    final kinds = kindCount(level);
+    // A tightly packed shelf can run out of room; then it starts again.
+    for (var tries = 0; tries < 20; tries++) {
+      final level = _pack(rng, tier);
+      if (level.items.length == itemCount(tier)) return level;
+    }
+    return _pack(rng, 0);
+  }
+
+  static TidyLevel _pack(SeededRng rng, int tier) {
+    final rows = shelfRows(tier);
+    final shapes = TidyShape.unlockOrder.sublist(0, shapeCount(tier));
+    final kinds = kindCount(tier);
     final shelf = List.generate(rows, (_) => List.filled(shelfCols, false));
     final pile = List.generate(pileRows, (_) => List.filled(pileCols, false));
     final slots = <TidySlot>[];
     final items = <TidyItem>[];
-    final want = itemCount(level);
+    final want = itemCount(tier);
     var attempts = 0;
     while (items.length < want && attempts++ < 400) {
       // The newest shape is favoured so each unlock is actually seen.
-      final shape = rng.chance(0.35) ? shapes.last : rng.pick(shapes);
+      // When it gets tight, small things fill the gaps.
+      final shape = attempts > 60
+          ? rng.pick(shapes.sublist(0, math.min(3, shapes.length)))
+          : rng.chance(0.35)
+          ? shapes.last
+          : rng.pick(shapes);
       final kind = rng.nextInt(kinds);
       final s = _place(rng, shelf, shape);
       if (s == null) continue;

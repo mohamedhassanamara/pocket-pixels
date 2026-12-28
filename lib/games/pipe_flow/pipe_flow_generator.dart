@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/pipe_flow/pipe_flow_logic.dart';
@@ -14,7 +16,7 @@ abstract final class PipeFlowGenerator {
   }
 
   /// Crossing pipes from level 13, a second water colour from level 19.
-  static int bridgesFor(int level) => level < 12 ? 0 : 1 + (level - 12) ~/ 5;
+  static int bridgesFor(int level) => level < 12 ? 0 : math.min(4, 1 + (level - 12) ~/ 5);
   static int colorsFor(int level) => level < 18 ? 1 : 2;
 
   /// Share of pipes bolted in place, so big boards stay under 5 minutes.
@@ -26,7 +28,7 @@ abstract final class PipeFlowGenerator {
   };
 
   static PipeFlowLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 15 : config.levelIndex;
+    final level = config.tier;
     final rng = SeededRng(config.seed);
     while (true) {
       final size = sizeFor(level);
@@ -36,7 +38,13 @@ abstract final class PipeFlowGenerator {
       final tiles = net.tiles(boltedFor(level));
       for (var tries = 0; tries < 20; tries++) {
         final start = scramblePipes(rng, tiles);
-        final result = PipeFlowLevel(size: size, tiles: tiles, start: start, colors: colors);
+        final result = PipeFlowLevel(
+          size: size,
+          tiles: tiles,
+          start: start,
+          colors: colors,
+          reverse: config.has(LevelModifier.reverse),
+        );
         final logic = PipeFlowLogic(result);
         // Leave plenty to do: at most a third of the outlets may start wet.
         if (logic.wateredCount * 3 <= logic.outlets.length) return result;

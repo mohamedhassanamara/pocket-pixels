@@ -25,6 +25,22 @@ class QuickCountGame extends MiniGame {
   List<Sprite> get sprites => CountSprites.animals;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.marathon,
+    LevelModifier.sharp,
+    LevelModifier.fog,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'The crowd leaves sooner',
+    LevelModifier.decoys => 'Many more look-alikes',
+    LevelModifier.marathon => 'Two more crowds',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       QuickCountView(config: config, onFinish: onFinish);
 }

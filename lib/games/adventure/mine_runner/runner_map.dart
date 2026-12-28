@@ -12,6 +12,21 @@ const double kFloorY = kFloor * kMine;
 /// Feet height on each rail, top to bottom.
 const List<double> kRailY = [kFloorY - 74, kFloorY - 37, kFloorY];
 
+/// How a creature moves: its way towards the runner per pixel run, how far it
+/// bobs up and down, and over how many pixels.
+typedef CreatureWay = ({double way, double bob, double beat});
+
+/// Moles, bats and rolling rocks. The big letters are those of the Master
+/// Quest.
+const Map<String, CreatureWay> kCreatures = {
+  'm': (way: 0.16, bob: 0, beat: 1),
+  'b': (way: 0, bob: 7, beat: 20),
+  'o': (way: 0.55, bob: 0, beat: 1),
+  'M': (way: 0.34, bob: 0, beat: 1),
+  'B': (way: 0.12, bob: 9, beat: 15),
+  'O': (way: 0.8, bob: 0, beat: 1),
+};
+
 /// A tunnel as columns, so that it can grow at its end.
 class RunnerMap {
   RunnerMap();
@@ -19,6 +34,17 @@ class RunnerMap {
   RunnerMap.of(String route) {
     route.split('').forEach(add);
     flat(16);
+  }
+
+  /// A copy with a life of its own. Columns are never changed in place, see
+  /// [set], so both may use the same ones.
+  RunnerMap.copy(RunnerMap o) {
+    columns.addAll(o.columns);
+    alive.addAll(o.alive);
+    rail.addAll(o.rail);
+    checks.addAll(o.checks);
+    fossils.addAll(o.fossils);
+    bossAt = o.bossAt;
   }
 
   final List<List<String>> columns = [];
@@ -96,6 +122,8 @@ class RunnerMap {
     return y < c.length ? c[y] : '.';
   }
 
+  void set(int x, int y, String g) => columns[x] = List.of(columns[x])..[y] = g;
+
   bool solid(int x, int y) => at(x, y) == '#';
 
   /// Where a creature is while the runner is at [heroX]: creatures wake up
@@ -103,10 +131,8 @@ class RunnerMap {
   static (double, double) creature(String kind, int tx, int ty, double heroX) {
     final x0 = (tx + 0.5) * kMine;
     final awake = math.max(0, heroX - (x0 - 150));
-    return switch (kind) {
-      'm' => (x0 - awake * 0.16, (ty + 1) * kMine),
-      'o' => (x0 - awake * 0.55, (ty + 1) * kMine),
-      _ => (x0, (ty + 1) * kMine + math.sin(heroX / 20 + tx) * 7),
-    };
+    final c = kCreatures[kind]!;
+    final bob = c.bob == 0 ? 0 : math.sin(heroX / c.beat + tx) * c.bob;
+    return (x0 - awake * c.way, (ty + 1) * kMine + bob);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_boss.dart';
+import 'package:pocket_pixels/games/adventure/mine_runner/runner_extras.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_map.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_sim.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_sprites.dart';
@@ -72,6 +73,10 @@ final CampaignSpec runnerSpec = CampaignSpec(
   secretName: 'fossils',
   stageSecrets: (3, 1),
   targets: [for (var i = 0; i < 30; i++) _target(i)],
+  trialGold: runnerGold,
+  trialNote: 'Gems make you faster. A bump ends it.',
+  rooms: runnerRooms,
+  masterEnding: runnerMasterEnding,
   bossMusic: tune('runner_boss', seed: 91, mood: Mood.brave, bpm: 172, root: 50),
   cover: SceneArt(
     sky: 1,

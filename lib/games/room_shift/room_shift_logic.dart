@@ -48,24 +48,26 @@ abstract final class RoomShiftGenerator {
   static int roundsFor(int level) => level < 10 ? 3 : (level < 20 ? 4 : 5);
 
   static int changesFor(int level) {
+    if (level >= 32) return 5;
     if (level < 6) return 1;
     if (level < 15) return 2;
     if (level < 24) return 3;
     return 4;
   }
 
-  static int objectsFor(LevelConfig config) => config.lerpInt(4, 14);
+  static int objectsFor(LevelConfig config) =>
+      (config.lerpInt(4, 14) + (config.has(LevelModifier.decoys) ? 3 : 0)).clamp(4, 16);
 
   /// Swaps join in at level 5.
   static const swapsFrom = 4;
 
   static RoomShiftLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
-    final level = config.isEndless ? 12 : config.levelIndex;
+    final level = config.tier;
     return RoomShiftLevel(
-      lookSeconds: config.lerp(6, 4.5),
+      lookSeconds: config.lerp(6, 4.5) * config.pace,
       rounds: [
-        for (var i = 0; i < roundsFor(level); i++)
+        for (var i = 0; i < roundsFor(level) + (config.longer ? 1 : 0); i++)
           _round(rng, objectsFor(config), changesFor(level), swaps: level >= swapsFrom),
       ],
     );
@@ -220,10 +222,16 @@ class RoomShiftLogic {
       level.rounds.length * (level.lookSeconds + darkSeconds + answerSeconds + revealSeconds);
 
   /// Mistakes are wrong taps plus changes not found. Finding fewer than half of
-  /// the changes does not clear the level.
-  static int stars({required int found, required int total, required int mistakes, required int rounds}) {
+  /// the changes does not clear the level. [slips] are forgiven for 3 stars.
+  static int stars({
+    required int found,
+    required int total,
+    required int mistakes,
+    required int rounds,
+    int slips = 1,
+  }) {
     if (found * 2 < total) return 0;
-    return starsLowerBetter(mistakes, 1, rounds);
+    return starsLowerBetter(mistakes, slips, rounds);
   }
 
   static int score({required int found, required int mistakes}) => math.max(0, found * 100 - mistakes * 25);

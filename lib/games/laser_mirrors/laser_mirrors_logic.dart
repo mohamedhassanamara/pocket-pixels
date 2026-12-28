@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
@@ -145,16 +147,17 @@ abstract final class LaserRules {
 abstract final class LaserGenerator {
   static LaserLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final cols = c.levelIndex < 5
+    final tier = c.tier;
+    final cols = tier < 5
         ? 5
-        : c.levelIndex < 14
+        : tier < 14
         ? 6
         : 7;
     final rows = cols + 1;
-    final mirrors = c.lerpInt(2, 6);
-    final splitters = c.levelIndex < 8 ? 0 : (c.levelIndex < 20 ? 1 : 2);
-    final sockets = c.levelIndex < 12 ? 0 : (c.levelIndex < 22 ? 1 : 2);
-    final crystals = 1 + splitters + (c.levelIndex >= 3 ? 1 : 0) + (c.levelIndex >= 16 ? 1 : 0);
+    final mirrors = c.lerpInt(2, 6).clamp(2, 7);
+    final splitters = tier < 8 ? 0 : (tier < 20 ? 1 : 2);
+    final sockets = tier < 12 ? 0 : (tier < 22 ? 1 : 2);
+    final crystals = 1 + splitters + (tier >= 3 ? 1 : 0) + (tier >= 16 ? 1 : 0);
     // Wanted taps drop slowly, so the search always ends.
     for (var n = 0; ; n++) {
       final want = ((mirrors + splitters) * 0.6 + sockets).round() - n ~/ 400;
@@ -286,11 +289,14 @@ abstract final class LaserGenerator {
 }
 
 class LaserMirrors {
-  LaserMirrors(this.level) : lean = List.of(level.start) {
+  LaserMirrors(this.level, {this.tight = 1}) : lean = List.of(level.start) {
     _trace();
   }
 
   final LaserLevel level;
+
+  /// Lowers the limits for stars in later Worlds.
+  final double tight;
   final List<int> lean;
   int taps = 0;
   late List<LaserStep> beam;
@@ -334,8 +340,11 @@ class LaserMirrors {
     return true;
   }
 
-  int get threeStars => (level.best * 1.6).ceil() + 2;
-  int get twoStars => level.best * 3 + 4;
+  int get threeStars => threeStarsFor(level.best, tight);
+  int get twoStars => ((level.best * 3 + 4) * tight).ceil();
+
+  /// Never below one tap more than the best solution.
+  static int threeStarsFor(int best, double tight) => math.max(best + 1, (((best * 1.6).ceil() + 2) * tight).ceil());
   int get stars => starsLowerBetter(taps, threeStars, twoStars);
   int get score => (400 + level.best * 40 - (taps - level.best) * 10).clamp(100, 9999);
 }

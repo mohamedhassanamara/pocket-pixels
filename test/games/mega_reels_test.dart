@@ -143,7 +143,7 @@ void main() {
   });
 
   test('table goals are fair for every line count and bet', () {
-    expect(game.tables.length, 6);
+    expect(game.tables.length, 15);
     for (final (i, m) in game.tables.indexed) {
       for (final lines in MegaModel.lineOptions) {
         for (final bet in BankrollRules.bets) {
@@ -160,7 +160,7 @@ void main() {
           // Shown in the test log so the pass rate can be compared.
           // ignore: avoid_print
           print('mega_reels table ${i + 1}, $lines lines, bet $bet: ${met / tries}');
-          expect(met / tries, i == 0 ? 1 : inInclusiveRange(0.20, 0.95), reason: m.goal);
+          expect(met / tries, i == 0 || i == 6 ? 1 : inInclusiveRange(0.20, 0.95), reason: m.goal);
         }
       }
     }

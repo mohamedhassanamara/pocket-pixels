@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/tile_world.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_battle.dart';
+import 'package:pocket_pixels/games/adventure/tiny_saga/saga_extras.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_foes.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_map.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_menu.dart';
@@ -37,14 +39,13 @@ class SagaSim extends StageSim {
     final mode = stage.mode?.id;
     place = mode == 'echo' ? 34 : (mode == 'well' ? 30 + stage.variant : stage.index);
     world = stage.isPost ? 5 : stage.world;
-    level = mode == 'echo' ? 32 : (mode == 'well' ? 23 + stage.variant * 2 : foeLevel(stage.index));
     map = SagaMap(SagaMaps.stages[place]);
-    party = Party.of(run.data);
+    party = run.kind == PlayKind.room ? _guests() : Party.of(run.data);
     // Catches up with stages that were skipped.
-    final least = stage.isPost ? 20 : floorLevel(stage.index);
-    final gear = math.min(kMaxGear - 1, stage.isPost ? 5 : stage.world);
+    final least = stage.isPost ? 20 : (run.master ? kMasterFloor : floorLevel(stage.index));
+    final gear = math.min(kMaxGear - 1, stage.isPost || run.master ? 5 : stage.world);
     for (final h in party.heroes) {
-      if (h.level >= least) continue;
+      if (h.level >= least || run.kind == PlayKind.room) continue;
       h
         ..level = least
         ..xp = 0
@@ -52,6 +53,16 @@ class SagaSim extends StageSim {
         ..armour = math.max(h.armour, gear);
     }
     party.rest();
+    level = mode == 'echo'
+        ? 32
+        : (mode == 'well'
+              ? 23 + stage.variant * 2
+              : (run.master ? masterLevel(stage.index, party.heroes) : foeLevel(stage.index)));
+    if (run.options['solo'] case final solo?) {
+      for (final (i, h) in party.heroes.indexed) {
+        if (i != solo) h.hp = 0;
+      }
+    }
     final (sx, sy) = map.start;
     body = Body((sx + 0.5) * kSagaTile - 4, (sy + 0.5) * kSagaTile - 4, 8, 8);
     _homeX = body.x;
@@ -77,16 +88,25 @@ class SagaSim extends StageSim {
           () => [
             _foe(from, (s + 1) % 3, level - 1),
             if (stage.index > 3) _foe(from, (s + 2) % 3, level - 1),
-            FoeFighter(kFoes[from][s], level + 1, world: from, sort: s, elite: true),
+            FoeFighter(_foes[from][s], level + 1, world: from, sort: s, elite: true),
           ],
         ),
       );
     }
     final b = map.boss;
     if (b != null) {
-      final who = mode == 'echo' ? kFirstEcho : kSagaBosses[world];
+      final who = mode == 'echo' ? kFirstEcho : (run.master ? kMasterBosses : kSagaBosses)[world];
       bands.add(
         Band(b, boss: true, guard: true, sort: 0, () => [FoeFighter(who.first, level + 1, world: world, boss: who)]),
+      );
+    }
+    if (run.master) {
+      final spots = masterSpots(map, stage.index);
+      brambles.addAll(spots.brambles);
+      final s = rng.nextInt(3);
+      bands.insert(
+        0,
+        Band(spots.band, sort: world * 3 + s, () => [for (var i = 0; i < 3; i++) _foe(world, (s + i) % 3, level - 1)]),
       );
     }
     for (final b in bands) {
@@ -94,10 +114,51 @@ class SagaSim extends StageSim {
         ..x = (b.tile.$1 + 0.5) * kSagaTile
         ..y = (b.tile.$2 + 0.5) * kSagaTile;
     }
+    _startAt(run.from);
+    if (run.options['fight'] case final n?) meet(n < 0 ? bands.last : bands[n.toInt() % bands.length]);
   }
 
+  /// The party of a challenge room is the same for everybody, whatever they
+  /// have in their bags at home.
+  Party _guests() {
+    int option(String name, int or) => run.options[name]?.toInt() ?? or;
+    final gear = option('gear', math.min(kMaxGear - 1, stage.world + 1));
+    final p = Party()
+      ..bag[Item.bun] = option('buns', 3)
+      ..bag[Item.tea] = option('teas', 1)
+      ..bag[Item.bell] = option('bells', 1);
+    for (final h in p.heroes) {
+      h
+        ..level = option('level', run.master ? kMasterFloor + 1 : foeLevel(stage.index) + 1)
+        ..weapon = gear
+        ..armour = gear;
+    }
+    return p;
+  }
+
+  /// 1 starts at the last fire before the way out, with the key. Without a fire it is the beginning.
+  void _startAt(int from) {
+    final fire = map.fires.firstOrNull;
+    if (from != 1 || fire == null) return;
+    final (x, y) = [
+      (fire.$1, fire.$2 + 1),
+      (fire.$1 + 1, fire.$2),
+      (fire.$1 - 1, fire.$2),
+      (fire.$1, fire.$2 - 1),
+    ].firstWhere((t) => !map.solid(t.$1, t.$2));
+    body
+      ..x = (x + 0.5) * kSagaTile - 4
+      ..y = (y + 0.5) * kSagaTile - 4;
+    _homeX = body.x;
+    _homeY = body.y;
+    lit = fire;
+    key = map.key != null;
+  }
+
+  List<List<FoeKind>> get _foes => run.master ? kMasterFoes : kFoes;
+
   FoeFighter _foe(int world, int sort, int level) =>
-      FoeFighter(kFoes[world][sort], math.max(1, level), world: world, sort: sort);
+      FoeFighter(_foes[world][sort], math.max(1, level), world: world, sort: sort);
 
   /// Which of the maps this is.
   late final int place;
@@ -128,6 +189,21 @@ class SagaSim extends StageSim {
   late double _homeX;
   late double _homeY;
   int _battles = 0;
+
+  /// Tiles that prick, only in the Master Quest.
+  final Set<(int, int)> brambles = {};
+  (int, int)? _pricked;
+
+  final Map<String, int> _counts = {};
+
+  /// What the party did, for the rules of challenge rooms.
+  @override
+  Map<String, int> get counts => _counts;
+
+  void count(String what) => _counts[what] = (_counts[what] ?? 0) + 1;
+
+  /// Whether this room is one battle and nothing else.
+  bool get _onlyFight => run.options.containsKey('fight');
 
   /// The spot whose fire burns.
   (int, int)? lit;
@@ -217,6 +293,7 @@ class SagaSim extends StageSim {
   /// Starts the battle with [b].
   void meet(Band b) {
     _against = b;
+    count('battles');
     battle = SagaBattle(this, party, b.foes(), seed: place * 100 + _battles++);
     moving = false;
     cue(b.boss ? Sfx.levelUp : Sfx.whoosh, shake: 2);
@@ -225,6 +302,11 @@ class SagaSim extends StageSim {
   bool _at((int, int) t) => tile == t;
 
   void _touch() {
+    if (brambles.contains(tile)) {
+      if (_pricked != tile) _prick();
+    } else {
+      _pricked = null;
+    }
     if (!stage.isPost) {
       for (final (i, s) in map.secrets.indexed) {
         if (secrets >> i & 1 == 1 || !_at(s)) continue;
@@ -237,6 +319,7 @@ class SagaSim extends StageSim {
     final chest = map.chests.where(_at).firstOrNull;
     if (chest != null) {
       map.chests.remove(chest);
+      count('chests');
       score += 50;
       final i = Item.values[(chest.$1 + chest.$2) % 3];
       final coins = 10 + level * 4;
@@ -258,6 +341,18 @@ class SagaSim extends StageSim {
       }
     }
     if (map.exit != null && _at(map.exit!)) _win();
+  }
+
+  /// Hurts everybody a little, but never puts anybody to sleep.
+  void _prick() {
+    _pricked = tile;
+    hits++;
+    count('brambles');
+    for (final h in party.heroes) {
+      if (h.awake) h.hp = math.max(1, h.hp - h.maxHp ~/ 12);
+    }
+    puff(body.cx, body.cy, 5, sfx: Sfx.bump, shake: 1);
+    say(body.cx, body.cy - 16, 'OUCH!', color: 5);
   }
 
   void _win() {
@@ -297,6 +392,7 @@ class SagaSim extends StageSim {
         _shop();
       case 'F':
         party.rest();
+        count('rests');
         _keep(t);
         talk.add(('', 'The fire warms everybody. All HP and MP are back.'));
       case 'V':
@@ -320,6 +416,7 @@ class SagaSim extends StageSim {
   }
 
   void _sleep() {
+    count('rests');
     party
       ..coins -= math.min(party.coins, innPrice)
       ..rest();
@@ -331,7 +428,7 @@ class SagaSim extends StageSim {
   // --- the shop -------------------------------------------------------------------------------
 
   /// Best gear on sale here.
-  int get tier => stage.isPost ? kMaxGear : world + 1;
+  int get tier => stage.isPost || run.master ? kMaxGear : world + 1;
 
   void _shop([int at = 0]) {
     final goods = <Choice>[
@@ -369,6 +466,7 @@ class SagaSim extends StageSim {
   void _buy(int price, void Function() get) {
     final at = menu!.index;
     party.coins -= price;
+    count('buys');
     get();
     cue(Sfx.chime3);
     _shop(at);
@@ -383,7 +481,11 @@ class SagaSim extends StageSim {
     battle = null;
     if (!lost) {
       _against!.beaten = true;
-      if (_against!.boss) _win();
+      if (_against!.boss || _onlyFight) _win();
+      return;
+    }
+    if (_onlyFight) {
+      failed = true;
       return;
     }
     // Back to the last bed or fire; nothing that was earned is lost, the bag

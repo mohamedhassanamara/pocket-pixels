@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/knight_brawl/brawl_boss.dart';
@@ -180,6 +181,18 @@ class BrawlArtist extends StageArtist {
         _rect(c, sim.camera, y - 9, 180, 8, 4, 0.8);
       } else if (sim.frame % 12 < 7) {
         _rect(c, sim.camera, y - 10, 180, 14, 5, 0.45);
+      }
+    }
+    for (final p in b.patches) {
+      final y = kLaneY[p.lane];
+      if (!p.bites) {
+        if (sim.frame % 12 < 7) _rect(c, p.from, y - 3, p.to - p.from, 5, 7, 0.5);
+        continue;
+      }
+      for (var x = p.from; x < p.to; x += 10) {
+        final h = 12.0 + (x ~/ 10 + sim.frame ~/ 4) % 3 * 3;
+        _rect(c, x + 2, y - h, 6, h, k.hot);
+        _rect(c, x + 4, y - h - 4, 2, h, 4, 0.8);
       }
     }
     for (final (x, lane, left) in b.falling) {
@@ -441,7 +454,10 @@ class BrawlArtist extends StageArtist {
       BrawlMode.enter || BrawlMode.wait => Pose.walk(b.walked),
       BrawlMode.tell => switch (b.attack) {
         BrawlAttack.charge || BrawlAttack.leap => const Pose(front: (6, -7), back: (-5, -6), lean: 2, duck: 2),
-        BrawlAttack.call || BrawlAttack.rain => const Pose(front: (5, -17), back: (-5, -17)),
+        BrawlAttack.call ||
+        BrawlAttack.rain ||
+        BrawlAttack.broadside ||
+        BrawlAttack.juggle => const Pose(front: (5, -17), back: (-5, -17)),
         _ => const Pose(front: (-6, -16), back: (2, -9), lean: -1.5),
       },
       BrawlMode.act => switch (b.attack) {
@@ -449,7 +465,9 @@ class BrawlArtist extends StageArtist {
         BrawlAttack.whirl => const Pose(front: (11, -9), back: (-11, -9)),
         BrawlAttack.leap when b.z > 0 => const Pose(lift: (3, 3), front: (6, -14), back: (-6, -14)),
         BrawlAttack.call ||
-        BrawlAttack.rain => Pose(front: (5, (t ~/ 8).isEven ? -17 : -14), back: (-5, (t ~/ 8).isEven ? -14 : -17)),
+        BrawlAttack.rain ||
+        BrawlAttack.broadside ||
+        BrawlAttack.juggle => Pose(front: (5, (t ~/ 8).isEven ? -17 : -14), back: (-5, (t ~/ 8).isEven ? -14 : -17)),
         _ => const Pose(legs: (-4, 5), front: (12, -5), back: (0, -8), lean: 2, duck: 1),
       },
       BrawlMode.open => Pose(front: const (4, -4), back: const (-4, -4), lean: (t ~/ 12).isEven ? -1 : 0, duck: 2),
@@ -470,17 +488,22 @@ class BrawlArtist extends StageArtist {
   void _hud(Canvas c, StageLook s) {
     _rect(c, 0, 0, 180, sim.boss == null ? 13 : 32, 0, 0.6);
     hud.paint(c, sim);
-    if (sim.petraKnown && sim.fight == null) {
-      _rect(c, 3, 18, 26, 22, 0, 0.7);
-      _put(c, BrawlSprites.heroes[sim.hero].head.right, 16, 39, scale: 2);
-    }
-    if (sim.arm != null) TinyDigits.draw(c, 'x${sim.armUses}', 84, 4, pc(P.white));
-    if (sim.survival) TinyDigits.draw(c, '${sim.score}', 150, 4, pc(P.white));
+    Mirror.whole(c, () => _corner(c));
     if (sim.goSteps > 0 && sim.goSteps % 30 > 10) {
       for (var i = 0; i < 9; i++) {
         final h = i < 5 ? 6.0 : (9 - i) * 5.0;
         _rect(c, 146 + i * 3.0, 78 - h / 2, 3, h, 7);
       }
     }
+  }
+
+  /// The parts that stay where they are in a mirrored stage.
+  void _corner(Canvas c) {
+    if (sim.petraKnown && sim.fight == null) {
+      _rect(c, 3, 18, 26, 22, 0, 0.7);
+      _put(c, BrawlSprites.heroes[sim.hero].head.right, 16, 39, scale: 2);
+    }
+    if (sim.arm != null) TinyDigits.draw(c, 'x${sim.armUses}', 84, 4, pc(P.white));
+    if (sim.survival) TinyDigits.draw(c, '${sim.score}', 150, 4, pc(P.white));
   }
 }

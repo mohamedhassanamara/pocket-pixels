@@ -2,6 +2,7 @@ import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_boss.dart';
+import 'package:pocket_pixels/games/adventure/star_courier/star_extras.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_sprites.dart';
 import 'package:pocket_pixels/games/adventure/star_courier/star_waves.dart';
 
@@ -155,6 +156,10 @@ final CampaignSpec starSpec = CampaignSpec(
       ],
     ),
   ],
+  trialGold: starTrialGold,
+  trialSpread: (1.06, 1.15),
+  rooms: starRooms,
+  masterEnding: starMasterEnding,
   worlds: [
     WorldSpec(
       name: 'Cloud Harbour',

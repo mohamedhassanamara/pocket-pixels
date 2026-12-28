@@ -5,6 +5,9 @@ import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
+import 'package:pocket_pixels/games/depth/rank_medal.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/overlays.dart';
 import 'package:pocket_pixels/meta/missions.dart';
@@ -19,9 +22,10 @@ class ResultsView extends StatefulWidget {
     required this.reward,
     required this.audio,
     required this.reduceMotion,
-    required this.onRetry,
     required this.onMenu,
     super.key,
+    this.onRetry,
+    this.run,
     this.onNext,
     this.nextLabel = 'NEXT',
     this.askMood = false,
@@ -34,7 +38,10 @@ class ResultsView extends StatefulWidget {
   final Reward reward;
   final AudioService audio;
   final bool reduceMotion;
-  final VoidCallback onRetry;
+
+  /// Null inside a run, where a round is played once.
+  final VoidCallback? onRetry;
+  final RunHost? run;
   final VoidCallback onMenu;
   final VoidCallback? onNext;
   final String nextLabel;
@@ -91,8 +98,14 @@ class _ResultsViewState extends State<ResultsView> {
         ? (r.cleared ? 'TABLE COMPLETE!' : 'NOT THIS TIME')
         : endless
         ? 'RUN OVER'
+        : r.cleared && widget.run != null
+        ? 'ROUND CLEAR!'
         : r.cleared
         ? 'LEVEL CLEAR!'
+        : widget.config.mode == LevelMode.trial && r.completed
+        ? 'NO MEDAL YET'
+        : widget.run != null
+        ? 'ROUND LOST'
         : 'TRY AGAIN';
     return ShellOverlay(
       child: Column(
@@ -103,6 +116,7 @@ class _ResultsViewState extends State<ResultsView> {
           const SizedBox(height: 16),
           if (!endless) Center(child: StarRow(earned: _shown, cell: 5)),
           if (!endless) const SizedBox(height: 16),
+          if (widget.run case final run?) ...run.summary(context),
           if (r.stats['goals'] case final num goals when r.cleared) ...[
             _goal('CLEARED', goals.toInt() & 1 != 0),
             _goal('ALL SECRETS', goals.toInt() & 2 != 0),
@@ -116,15 +130,32 @@ class _ResultsViewState extends State<ResultsView> {
             _row('ROUNDS', '${r.stats['rounds'] ?? 0}'),
             _row('CHIPS', '${(r.stats['net'] ?? 0) > 0 ? '+' : ''}${r.stats['net'] ?? 0}'),
           ] else ...[
-            _row('SCORE', '${r.score}'),
-            _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
+            if (widget.config.mode != LevelMode.trial) _row('SCORE', '${r.score}'),
+            if (widget.run == null && widget.config.mode != LevelMode.trial)
+              _row('BEST', '${rw.newBest ? r.score : rw.previousBest}${rw.newBest ? ' NEW!' : ''}'),
           ],
-          _row('TIME', formatDuration(r.time)),
+          if (r.stats['ruleBroken'] != null) ...[
+            PixelText('The rule was broken.', color: pc(P.orange), align: TextAlign.center),
+            const SizedBox(height: 6),
+          ],
+          if (r.stats['trialMs'] case final num ms) ...[
+            _row('TIME', formatExact(ms.toInt())),
+            _row('BEST', formatExact((r.stats['bestMs'] ?? ms).toInt())),
+            if (r.stats['place'] case final num place when place > 0)
+              _row('PLACE', place == 1 ? '1 NEW BEST!' : '$place', color: pc(P.green)),
+          ] else
+            _row('TIME', formatDuration(r.time)),
           if (rw.xp > 0) _row('XP', '+${rw.xp}', color: pc(P.green)),
           if (rw.coins > 0) _row('COINS', '+${rw.coins}', color: pc(P.yellow)),
           for (final name in rw.unlocks) ...[
             const SizedBox(height: 8),
             PixelText('FOUND: ${name.toUpperCase()}', color: pc(P.lilac), align: TextAlign.center),
+          ],
+          if (rw.rank case final rank?) ...[
+            const SizedBox(height: 8),
+            Center(child: RankMedal(rank, cell: 3)),
+            const SizedBox(height: 4),
+            PixelText('${rank.label} RANK!', color: pc(rank.color), align: TextAlign.center),
           ],
           if (rw.leveledUp) ...[
             const SizedBox(height: 8),
@@ -183,10 +214,12 @@ class _ResultsViewState extends State<ResultsView> {
           ],
           Row(
             children: [
-              Expanded(
-                child: PixelButton(label: 'RETRY', icon: Sprites.restart, onPressed: widget.onRetry, expand: true),
-              ),
-              const SizedBox(width: 8),
+              if (widget.onRetry != null) ...[
+                Expanded(
+                  child: PixelButton(label: 'RETRY', icon: Sprites.restart, onPressed: widget.onRetry, expand: true),
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: PixelButton(
                   label: 'MENU',

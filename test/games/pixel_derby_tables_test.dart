@@ -27,9 +27,9 @@ double passRate(TableMission mission, (DerbyBet, int) Function(TableStats s, Der
 }
 
 void main() {
-  test('six tables, each reachable but not certain', () {
+  test('fifteen tables, each reachable but not certain', () {
     final tables = const PixelDerbyGame().tables;
-    expect(tables, hasLength(6));
+    expect(tables, hasLength(15));
     (DerbyBet, int) fav(DerbyBet b, DerbyField f) => (b, best(f, b));
     final picks = <(DerbyBet, int) Function(TableStats, DerbyField)>[
       (s, f) => fav(DerbyBet.win, f),
@@ -38,12 +38,21 @@ void main() {
       (s, f) => fav(DerbyBet.show, f),
       (s, f) => fav(DerbyBet.values.firstWhere((b) => s.tag('won_${b.name}') == 0), f),
       (s, f) => (DerbyBet.win, best(f, DerbyBet.win, where: f.isOutsider)),
+      (s, f) => fav(DerbyBet.win, f),
+      (s, f) => fav(DerbyBet.win, f),
+      (s, f) => fav(DerbyBet.show, f),
+      (s, f) => fav(DerbyBet.place, f),
+      (s, f) => fav(DerbyBet.show, f),
+      (s, f) => fav(DerbyBet.win, f),
+      (s, f) => fav(DerbyBet.values.firstWhere((b) => s.tag('won_${b.name}') == 0), f),
+      (s, f) => fav(DerbyBet.show, f),
+      (s, f) => (DerbyBet.win, best(f, DerbyBet.win, where: f.isOutsider)),
     ];
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 15; i++) {
       final rate = passRate(tables[i], picks[i]);
       // ignore: avoid_print, records the observed value in the test log
       print('pixel_derby table ${i + 1}: $rate');
-      expect(rate, i == 0 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
+      expect(rate, i == 0 || i == 6 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
     }
   });
 }

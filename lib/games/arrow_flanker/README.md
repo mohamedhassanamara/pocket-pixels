@@ -16,3 +16,11 @@ mislead you.
   to 750 ms (level 30); 2★ ≥ 75%; 1★ ≥ 50%; below that not cleared.
 - **Stats:** `reactionMs`, `accuracy` (0–100), `flankerCostMs`
   (incongruent minus congruent average reaction).
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above. From tier 17
+(World 6) the row also jumps up and down. The window stops at 0.95 s, conflict at 85%.
+
+**Valid by construction:** the middle arrow always points in a direction that has a button.
+
+**Modifiers:** swift (shorter window), decoys (90% conflict), marathon (eight more rows), reverse
+(tap the opposite; the marker turns red), sharp, negative.

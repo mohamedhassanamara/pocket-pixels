@@ -9,7 +9,7 @@ import 'package:pocket_pixels/games/lantern_drift/lantern_drift_view.dart';
 
 import '../helpers/game_harness.dart';
 
-LanternSky skyOf(int level) => LanternSky(LanternLevel.of(LevelConfig.forLevel('lantern_drift', level)));
+LanternSky skyOf(int level) => LanternSky(LanternLevel.of(LevelConfig.classic('lantern_drift', level)));
 
 /// Brushes lanterns towards free stars a few times a second, like a relaxed
 /// player. Returns the seconds needed.

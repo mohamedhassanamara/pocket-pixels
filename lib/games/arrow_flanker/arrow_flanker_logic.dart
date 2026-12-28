@@ -7,7 +7,13 @@ import 'package:pocket_pixels/games/game_contract.dart';
 enum FlankerType { congruent, incongruent, neutral }
 
 class FlankerTrial {
-  const FlankerTrial({required this.target, required this.flanker, required this.type, this.offsetX = 0});
+  const FlankerTrial({
+    required this.target,
+    required this.flanker,
+    required this.type,
+    this.offsetX = 0,
+    this.offsetY = 0,
+  });
 
   final int target;
 
@@ -17,10 +23,18 @@ class FlankerTrial {
 
   /// Horizontal jitter of the whole row in art pixels.
   final int offsetX;
+
+  /// The same up and down, in later Worlds.
+  final int offsetY;
 }
 
 class FlankerLevel {
-  const FlankerLevel({required this.directions, required this.window, required this.trials});
+  const FlankerLevel({required this.directions, required this.window, required this.trials, this.reverse = false});
+
+  /// Whether the opposite of the middle arrow is asked for.
+  final bool reverse;
+
+  int answerOf(FlankerTrial t) => reverse ? t.target ^ 1 : t.target;
 
   /// 2 (left/right) or 4 (plus up/down).
   final int directions;
@@ -33,14 +47,17 @@ class FlankerLevel {
 abstract final class FlankerGenerator {
   static int directionsFor(int level) => level < 15 ? 2 : 4;
 
+  /// From this tier on (World 6) the row also moves up and down.
+  static const liftFrom = 17;
+
   static FlankerLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 18 : config.levelIndex;
-    final d = config.isEndless ? 0.5 : config.difficulty;
+    final level = config.tier;
+    final d = config.difficulty;
     final rng = SeededRng(config.seed);
     final dirs = directionsFor(level);
-    final count = (14 + 8 * d).round();
-    final inc = (count * (0.3 + 0.45 * d)).round();
-    final neutral = (count * math.max(0, 0.25 - 0.5 * d)).round();
+    final count = (14 + 8 * d).round() + (config.longer ? 8 : 0);
+    final inc = (count * (config.has(LevelModifier.decoys) ? 0.9 : math.min(0.85, 0.3 + 0.45 * d))).round();
+    final neutral = math.min(count - inc, (count * math.max(0, 0.25 - 0.5 * d)).round());
     final types = [
       for (var i = 0; i < inc; i++) FlankerType.incongruent,
       for (var i = 0; i < neutral; i++) FlankerType.neutral,
@@ -64,10 +81,16 @@ abstract final class FlankerGenerator {
             flanker: flanker,
             type: type,
             offsetX: jitter == 0 ? 0 : rng.range(-jitter, jitter),
+            offsetY: level < liftFrom ? 0 : rng.range(-20, 8),
           );
         }(),
     ];
-    return FlankerLevel(directions: dirs, window: 2.5 - 1.4 * d, trials: trials);
+    return FlankerLevel(
+      directions: dirs,
+      window: math.max(0.95, 2.5 - 1.4 * d) * config.pace,
+      trials: trials,
+      reverse: config.has(LevelModifier.reverse),
+    );
   }
 }
 
@@ -147,7 +170,7 @@ class FlankerLogic {
 
   FlankerEvent answer(int dir) {
     if (phase != FlankerPhase.trial) return FlankerEvent.none;
-    if (dir == trial.target) {
+    if (dir == level.answerOf(trial)) {
       correct++;
       final (c, m) = _rt[trial.type] ?? (0, 0);
       _rt[trial.type] = (c + 1, m + (t * 1000).round());
@@ -171,7 +194,7 @@ class FlankerLogic {
   }
 
   /// Avg reaction for 3 stars: 1000 ms (level 1) down to 750 ms (level 30).
-  static int fastMs(double difficulty) => (1000 - 250 * difficulty).round();
+  static int fastMs(double difficulty) => math.max(700, 1000 - 250 * difficulty).round();
 
   /// 3★: ≥90% and fast; 2★: ≥75%; 1★: ≥50%; else 0 (not cleared).
   static int stars(double accuracy, int? avgMs, double difficulty) {

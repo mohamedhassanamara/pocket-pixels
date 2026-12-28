@@ -37,6 +37,22 @@ class NumberHuntGame extends MiniGame {
   ];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.reverse,
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.sway,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.reverse => 'Hunt from the highest number down',
+    LevelModifier.swift => 'Less time for two and three stars',
+    LevelModifier.decoys => 'Every tile wears a loud colour',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       NumberHuntView(config: config, onFinish: onFinish);
 }

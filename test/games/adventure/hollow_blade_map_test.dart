@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocket_pixels/games/adventure/hollow_blade/blade_extras.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_map.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_rooms.dart';
 
@@ -8,7 +9,8 @@ import 'package:pocket_pixels/games/adventure/hollow_blade/blade_rooms.dart';
 typedef Tools = Set<int>;
 
 bool _walk(String g, Tools tools, {required bool solved}) => switch (g) {
-  '.' || 'T' || '^' || '1' || '2' || '3' || '4' || '5' || '*' || '+' || 'P' || 'X' || 'Z' || 't' || 'K' || 'k' => true,
+  // Spikes count as walls: nobody should have to step on them.
+  '.' || 'T' || '1' || '2' || '3' || '4' || '5' || '*' || '+' || 'P' || 'X' || 'Z' || 't' || 'K' || 'k' => true,
   'o' => true,
   'c' => tools.contains(1),
   'D' => solved,
@@ -227,39 +229,46 @@ void main() {
   });
 
   for (final (i, layout) in BladeStages.all.indexed) {
-    final world = i ~/ 5;
-    final boss = i % 5 == 4;
-    test('stage ${world + 1}-${i % 5 + 1} can be finished and holds its shards', () {
-      final map = BladeMap(layout);
-      expect(map.fromStart.length, map.rooms.length, reason: 'every room is joined');
-      expect(map.rooms.length, boss ? 5 : inInclusiveRange(9, 15));
-      expect(map.shards.length, boss ? 1 : 3);
-      expect(map.rooms.where((r) => r.letter == 'P').length, 1);
-      final own = {for (var t = 0; t < world; t++) t, if (i % 5 > 0) world};
-      final walk = _Walk(map, {...own}, world)..run();
-      final goal = map.rooms.firstWhere((r) => r.letter == (boss ? 'Z' : 'X'));
-      expect(
-        walk.reach[goal]?.contains((7, 6)) ?? false,
-        isTrue,
-        reason: 'no way out; reached ${[for (final r in walk.reach.keys) r.letter]}',
-      );
-      expect(walk.tools, contains(world));
-      final locks = map.doors.where((d) => d.kind == DoorKind.locked).length;
-      expect(walk.keys, locks, reason: 'as many keys as locks');
-      // No lock may hide a key another lock needs: each must be able to wait.
-      for (var n = 0; n < locks; n++) {
-        final m = BladeMap(layout);
-        final held = m.doors.where((d) => d.kind == DoorKind.locked).elementAt(n);
-        final w = _Walk(m, {...own}, world)..run(hold: held);
-        expect(w.keys - w.locksOpened, greaterThanOrEqualTo(1), reason: 'lock $n can run out of keys');
-      }
-
-      final later = _Walk(BladeMap(layout), {0, 1, 2, 3, 4, 5}, world)..run();
-      for (final (r, x, y) in later.map.shards) {
-        final area = later.reach[r] ?? {};
-        final near = area.contains((x, y)) || _shoot(r, area, (x, y), grates: false);
-        expect(near, isTrue, reason: 'shard in room ${r.letter}');
-      }
-    });
+    _wing(i, layout);
+    _wing(i, layout, spikes: masterSpikes(i ~/ 5));
   }
+}
+
+void _wing(int i, List<String> layout, {int spikes = 0}) {
+  BladeMap wing() => BladeMap(layout, spikes: spikes, seed: i);
+  final world = i ~/ 5;
+  final boss = i % 5 == 4;
+  test('${spikes > 0 ? 'Master ' : ''}stage ${world + 1}-${i % 5 + 1} can be finished and holds its shards', () {
+    final map = wing();
+    expect(map.rooms.any((r) => r.spikes.isNotEmpty), spikes > 0);
+    expect(map.fromStart.length, map.rooms.length, reason: 'every room is joined');
+    expect(map.rooms.length, boss ? 5 : inInclusiveRange(9, 15));
+    expect(map.shards.length, boss ? 1 : 3);
+    expect(map.rooms.where((r) => r.letter == 'P').length, 1);
+    final own = {for (var t = 0; t < world; t++) t, if (i % 5 > 0) world};
+    final walk = _Walk(map, {...own}, world)..run();
+    final goal = map.rooms.firstWhere((r) => r.letter == (boss ? 'Z' : 'X'));
+    expect(
+      walk.reach[goal]?.contains((7, 6)) ?? false,
+      isTrue,
+      reason: 'no way out; reached ${[for (final r in walk.reach.keys) r.letter]}',
+    );
+    expect(walk.tools, contains(world));
+    final locks = map.doors.where((d) => d.kind == DoorKind.locked).length;
+    expect(walk.keys, locks, reason: 'as many keys as locks');
+    // No lock may hide a key another lock needs: each must be able to wait.
+    for (var n = 0; n < locks; n++) {
+      final m = wing();
+      final held = m.doors.where((d) => d.kind == DoorKind.locked).elementAt(n);
+      final w = _Walk(m, {...own}, world)..run(hold: held);
+      expect(w.keys - w.locksOpened, greaterThanOrEqualTo(1), reason: 'lock $n can run out of keys');
+    }
+
+    final later = _Walk(wing(), {0, 1, 2, 3, 4, 5}, world)..run();
+    for (final (r, x, y) in later.map.shards) {
+      final area = later.reach[r] ?? {};
+      final near = area.contains((x, y)) || _shoot(r, area, (x, y), grates: false);
+      expect(near, isTrue, reason: 'shard in room ${r.letter}');
+    }
+  });
 }

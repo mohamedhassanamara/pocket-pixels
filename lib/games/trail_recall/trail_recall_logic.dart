@@ -2,12 +2,15 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 class TrailLevel {
-  const TrailLevel({required this.size, required this.trails, required this.step});
+  const TrailLevel({required this.size, required this.trails, required this.step, this.backwards = false});
+
+  /// Whether the trail has to be walked from its end back to the start.
+  final bool backwards;
 
   /// Cells per side.
   final int size;
 
-  /// Three trails of cell numbers, each one step from the last.
+  /// Three trails (five in a marathon) of cell numbers, each one step from the last.
   final List<List<int>> trails;
 
   /// Seconds per step while the trail is shown.
@@ -20,17 +23,20 @@ abstract final class TrailRecallGenerator {
 
   static TrailLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final size = c.levelIndex < 6
+    final size = c.tier < 6
         ? 4
-        : c.levelIndex < 18
+        : c.tier < 18
         ? 5
         : 6;
     final length = c.lerpInt(4, 12);
-    final crossings = c.levelIndex < crossingsFrom ? 0 : 1 + (c.levelIndex - crossingsFrom) ~/ 11;
+    final crossings = c.tier < crossingsFrom ? 0 : 1 + (c.tier - crossingsFrom) ~/ 11;
     return TrailLevel(
       size: size,
-      step: c.lerp(0.55, 0.38),
-      trails: [for (var i = 0; i < 3; i++) trail(rng, size, length + i, crossings)],
+      step: c.lerp(0.55, 0.38) * c.pace,
+      backwards: c.has(LevelModifier.reverse),
+      trails: [
+        for (var i = 0; i < (c.longer ? 5 : 3); i++) trail(rng, size, length + (c.longer ? i - 1 : i), crossings),
+      ],
     );
   }
 
@@ -119,7 +125,9 @@ class TrailRecall {
 
   static const cheerTime = 0.9;
 
-  List<int> get trail => level.trails[round];
+  /// The trail as it is shown, and in the order it has to be walked.
+  List<int> get shownTrail => level.trails[round];
+  List<int> get trail => level.backwards ? shownTrail.reversed.toList() : shownTrail;
   double get progress => phase == TrailPhase.done ? 1 : (round + found / trail.length) / level.trails.length;
 
   TrailEvent update(double dt) {

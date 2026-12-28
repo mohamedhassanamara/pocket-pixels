@@ -13,3 +13,13 @@ often does not match. Tap the answer button with the **ink** colour.
 - **Stars:** 3★ accuracy ≥ 90% and average reaction ≤ 1300 ms (early) down to
   950 ms (level 30); 2★ ≥ 75%; 1★ ≥ 50%; below that the level is not cleared.
 - **Stats:** `reactionMs` (avg of correct answers), `accuracy` (0–100), `mistakes`.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above. From tier 17
+(World 6) the rule switches within a level: 15% to 45% of the trials come on a bright strip and ask
+for the *word* instead of the ink. The window never falls below 1.1 s.
+
+**Valid by construction:** word and ink are always among the buttons, so every trial has one
+right answer.
+
+**Modifiers:** swift (shorter window), marathon (eight more words), reverse (always the word),
+sharp, sway.

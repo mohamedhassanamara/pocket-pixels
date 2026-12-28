@@ -5,14 +5,16 @@ target shown top-left. Wrong pops are harmless and bubbles that float away
 are simply gone. No timer, no fail state. Built with Flame
 (`bubble_pop_flame.dart`); the simulation is pure Dart (`BubbleField`).
 
-**Levels 1-15 (colour):** target is a colour; 2 → 5 colours in play.
-**Levels 16-30 (pattern):** target is a glyph on the bubble; colours are
-random decoration; 2 → 5 glyphs in play.
+**Colour levels:** the target is a colour; 2 to 6 colours in play.
+**Pattern levels:** the target is a glyph on the bubble and the colours are random decoration; 2 to 6
+glyphs in play. They turn up on every third level from World 2 on and take three of four levels
+from tier 15 (difficulty × 29).
 
-**Difficulty curve:** targets 6 → 20, spawn interval 0.9 s → 0.55 s, rise
-speed 12-18 → 20-30 px/s, target chance 60% → 35%. After two non-targets in a
-row the next bubble is always a target, so every level finishes in well
-under 5 minutes.
+**Difficulty mapping:** targets 6 to 20 (at most 24), spawn interval 0.9 s to 0.55 s (at least 0.5),
+rise speed 12-18 to 20-30 px/s, target chance 60% to 35% (at least 30%). After two non-targets in a
+row the next bubble is always a target, so every level finishes in well under 5 minutes.
+
+**Modifiers:** only gentle ones: dawn, dusk or moonlight over the scene, rain, snow, or quieter music.
 
 **Shape mode:** every colour has a fixed glyph that is drawn on the bubble,
 so colour levels are playable without colour.

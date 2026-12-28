@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/games/depth/map_sprites.dart';
+import 'package:pocket_pixels/games/depth/modifier_sprites.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/pets.dart';
 import 'package:pocket_pixels/screens/widgets/pixel_scaffold.dart';
@@ -13,6 +15,8 @@ class SpriteGalleryScreen extends StatelessWidget {
     final sprites = <Sprite>[
       ...Sprites.all,
       ...Sprites.moods,
+      ...ModifierSprites.all,
+      ...MapSprites.all,
       for (final p in Pets.all) ...p.frames,
       for (final g in gameRegistry) ...[g.iconSprite, ...g.sprites],
     ];

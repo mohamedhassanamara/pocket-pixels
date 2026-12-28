@@ -1,6 +1,7 @@
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_state.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -13,6 +14,12 @@ class AchievementContext {
 
   final Map<String, GameCategory> categories; // gameId -> category
   final Map<String, int> levelCounts;
+
+  /// Whether the game has ten Worlds of generated levels.
+  bool hasWorlds(String gameId) => switch (categories[gameId]) {
+    GameCategory.calm || GameCategory.focus || GameCategory.memory || GameCategory.play => true,
+    _ => false,
+  };
   final DateTime today;
 }
 
@@ -32,21 +39,39 @@ class Achievement {
 Iterable<MapEntry<String, GameProgress>> _games(PlayerProfile p, AchievementContext c) =>
     p.games.entries.where((e) => c.categories[e.key] != GameCategory.casino);
 
-int _clears(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.clearedCount);
-int _stars(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.totalStars);
+int _clears(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.cleared).length);
+int _stars(PlayerProfile p, AchievementContext c) => _games(p, c).fold(0, (a, e) => a + e.value.careerStars);
 int _perfects(PlayerProfile p, AchievementContext c) =>
-    _games(p, c).fold(0, (a, e) => a + e.value.levels.values.where((l) => l.stars == 3).length);
+    _games(p, c).fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.stars == 3).length);
 
-int _clearsIn(PlayerProfile p, AchievementContext c, GameCategory cat) =>
-    p.games.entries.where((e) => c.categories[e.key] == cat).fold(0, (a, e) => a + e.value.clearedCount);
+int _clearsIn(PlayerProfile p, AchievementContext c, GameCategory cat) => p.games.entries
+    .where((e) => c.categories[e.key] == cat)
+    .fold(0, (a, e) => a + e.value.careerRecords.where((l) => l.cleared).length);
 
-bool _anyGameComplete(PlayerProfile p, AchievementContext c, {GameCategory? only}) => _games(
-  p,
-  c,
-).any((e) => (only == null || c.categories[e.key] == only) && e.value.clearedCount >= (c.levelCounts[e.key] ?? 30));
+bool _anyGameComplete(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).any((e) => e.value.clearedCount >= (c.levelCounts[e.key] ?? 30));
 
 int _tables(PlayerProfile p, AchievementContext c) => _clearsIn(p, c, GameCategory.casino);
 int _cleared(PlayerProfile p, String gameId) => p.peekGame(gameId)?.clearedCount ?? 0;
+
+int _gates(PlayerProfile p, AchievementContext c, {bool hard = false}) {
+  final mode = hard ? LevelMode.hard : LevelMode.normal;
+  return p.games.entries
+      .where((e) => c.hasWorlds(e.key))
+      .fold(
+        0,
+        (a, e) =>
+            a +
+            [for (var w = 0; w < kLevelWorlds; w++) w]
+                .where((w) => WorldRules.gateCleared(e.value, w, mode: mode))
+                .length,
+      );
+}
+
+int _ranked(PlayerProfile p, AchievementContext c, Mastery rank) => p.games.entries
+    .where((e) => c.hasWorlds(e.key) && Mastery.forStars(e.value.totals.total).index >= rank.index)
+    .length;
 
 // --- Adventure -----------------------------------------------------------------
 
@@ -59,6 +84,12 @@ int _secrets(PlayerProfile p) => _campaigns(p, CampaignRules.secretsFound);
 int _stages(PlayerProfile p) => _campaigns(p, CampaignRules.stagesCleared);
 int _records(PlayerProfile p) => _campaigns(p, (c) => c.records.length);
 int _swift(PlayerProfile p) => _campaigns(p, (c) => c.goals.values.where((g) => g & Goal.swift != 0).length);
+
+int _mastered(PlayerProfile p) => _campaigns(p, (c) => c.masterSeen ? 1 : 0);
+int _golds(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.mode(LevelMode.trial).values.where((r) => r.stars == 3).length);
+int _rooms(PlayerProfile p, AchievementContext c) =>
+    _games(p, c).fold(0, (a, e) => a + e.value.mode(LevelMode.challenge).values.where((r) => r.cleared).length);
 
 /// Whether some world has all of its stars.
 bool _fullWorld(PlayerProfile p) => _saves(p).any(
@@ -109,8 +140,8 @@ abstract final class Achievements {
     Achievement(
       'zen_master',
       'Zen Master',
-      'Clear all levels of a Calm game',
-      (p, c) => _anyGameComplete(p, c, only: GameCategory.calm),
+      'Clear 100 levels of a Calm game',
+      (p, c) => _games(p, c).any((e) => c.categories[e.key] == GameCategory.calm && e.value.clearedCount >= 100),
     ),
     Achievement(
       'shopper',
@@ -133,7 +164,7 @@ abstract final class Achievements {
       (p, c) => p.counter('linesCleared') >= 100,
     ),
     Achievement('bricks_500', 'Wrecking Ball', 'Break 500 bricks', (p, c) => p.counter('bricksBroken') >= 500),
-    Achievement('pipes_30', 'Master Plumber', 'Clear every Pipe Flow level', (p, c) => _cleared(p, 'pipe_flow') >= 30),
+    Achievement('pipes_30', 'Master Plumber', 'Clear 30 levels of Pipe Flow', (p, c) => _cleared(p, 'pipe_flow') >= 30),
     Achievement(
       'derby_outsider',
       'Dark Horse',
@@ -144,7 +175,7 @@ abstract final class Achievements {
     Achievement(
       'slots_all',
       'Fruit Salad',
-      'Complete all 6 tables of Pixel Slots',
+      'Complete 6 tables of Pixel Slots',
       (p, c) => _cleared(p, 'pixel_slots') >= 6,
       casino: true,
     ),
@@ -152,29 +183,66 @@ abstract final class Achievements {
     Achievement(
       'dice_all',
       'High Five',
-      'Complete all 6 tables of Dice Duel',
+      'Complete 6 tables of Dice Duel',
       (p, c) => _cleared(p, 'dice_duel') >= 6,
       casino: true,
     ),
     Achievement(
       'matchday_all',
       'Season Ticket',
-      'Complete all 6 tables of Matchday',
+      'Complete 6 tables of Matchday',
       (p, c) => _cleared(p, 'matchday') >= 6,
       casino: true,
     ),
-    // The games of the second season.
+    // The games of the second season. Thirty levels were all they had.
     for (final (id, title, text) in const [
-      ('lantern_drift', 'Night Light', 'Clear every level of Lantern Drift'),
-      ('rain_window', 'Rainy Day', 'Clear every level of Rain Window'),
-      ('signal_watch', 'All Clear', 'Clear every level of Signal Watch'),
-      ('quick_count', 'Count On Me', 'Clear every level of Quick Count'),
-      ('trail_recall', 'Breadcrumbs', 'Clear every level of Trail Recall'),
-      ('tone_pairs', 'Perfect Pitch', 'Clear every level of Tone Pairs'),
-      ('gem_swap', 'Crown Jewels', 'Clear every level of Gem Swap'),
-      ('laser_mirrors', 'Bright Idea', 'Clear every level of Laser Mirrors'),
+      ('lantern_drift', 'Night Light', 'Clear 30 levels of Lantern Drift'),
+      ('rain_window', 'Rainy Day', 'Clear 30 levels of Rain Window'),
+      ('signal_watch', 'All Clear', 'Clear 30 levels of Signal Watch'),
+      ('quick_count', 'Count On Me', 'Clear 30 levels of Quick Count'),
+      ('trail_recall', 'Breadcrumbs', 'Clear 30 levels of Trail Recall'),
+      ('tone_pairs', 'Perfect Pitch', 'Clear 30 levels of Tone Pairs'),
+      ('gem_swap', 'Crown Jewels', 'Clear 30 levels of Gem Swap'),
+      ('laser_mirrors', 'Bright Idea', 'Clear 30 levels of Laser Mirrors'),
     ])
-      Achievement('all_$id', title, text, (p, c) => _cleared(p, id) >= (c.levelCounts[id] ?? 30)),
+      Achievement('all_$id', title, text, (p, c) => _cleared(p, id) >= 30),
+    // Worlds, ranks and runs.
+    Achievement('gate_1', 'Gatecrasher', 'Clear the Gate of a World', (p, c) => _gates(p, c) >= 1),
+    Achievement('gate_25', 'Key Ring', 'Clear 25 Gates', (p, c) => _gates(p, c) >= 25),
+    Achievement('gate_100', 'Gatekeeper', 'Clear 100 Gates', (p, c) => _gates(p, c) >= 100),
+    Achievement('clear_1000', 'Four Digits', 'Clear 1000 levels', (p, c) => _clears(p, c) >= 1000),
+    Achievement('clear_3000', 'Lost Count', 'Clear 3000 levels', (p, c) => _clears(p, c) >= 3000),
+    Achievement('stars_2000', 'Galaxy', 'Earn 2000 stars', (p, c) => _stars(p, c) >= 2000),
+    Achievement('stars_8000', 'Milky Way', 'Earn 8000 stars', (p, c) => _stars(p, c) >= 8000),
+    Achievement('rank_1', 'Bronze Age', 'Reach Bronze in a game', (p, c) => _ranked(p, c, Mastery.bronze) >= 1),
+    Achievement('rank_8', 'Badge Wall', 'Collect 8 Bronze ranks', (p, c) => _ranked(p, c, Mastery.bronze) >= 8),
+    Achievement('rank_gold', 'Golden Touch', 'Reach Gold in a game', (p, c) => _ranked(p, c, Mastery.gold) >= 1),
+    Achievement('rank_diamond', 'Uncut', 'Reach Diamond in a game', (p, c) => _ranked(p, c, Mastery.diamond) >= 1),
+    Achievement('daily_1', 'Today Only', 'Clear a Daily Challenge', (p, c) => p.counter('dailiesDone') >= 1),
+    Achievement('daily_50', 'Regular', 'Clear 50 Daily Challenges', (p, c) => p.counter('dailiesDone') >= 50),
+    Achievement(
+      'daily_300',
+      'Part of the Day',
+      'Clear 300 Daily Challenges',
+      (p, c) => p.counter('dailiesDone') >= 300,
+    ),
+    Achievement('gauntlet_1', 'Five Alive', 'Finish a Weekly Gauntlet', (p, c) => p.gauntlets.isNotEmpty),
+    Achievement(
+      'gauntlet_12',
+      'Thrown Down',
+      'Finish the gauntlet in 12 different weeks',
+      (p, c) => p.gauntlets.length >= 12,
+    ),
+    Achievement(
+      'gauntlet_full',
+      'Iron Glove',
+      'Earn all 15 stars in one gauntlet',
+      (p, c) => p.counter('gauntletStars') >= 15,
+    ),
+    Achievement('endless_10', 'Still Going', 'Clear 10 rounds in Endless', (p, c) => p.counter('endlessRounds') >= 10),
+    Achievement('endless_30', 'No Last Page', 'Clear 30 rounds in Endless', (p, c) => p.counter('endlessRounds') >= 30),
+    Achievement('hard_1', 'The Hard Way', 'Clear a Gate in Hard Mode', (p, c) => _gates(p, c, hard: true) >= 1),
+    Achievement('hard_10', 'Hard as Nails', 'Clear ten Gates in Hard Mode', (p, c) => _gates(p, c, hard: true) >= 10),
     // One for the end of every campaign.
     for (final (id, title, text) in const [
       ('pixel_quest', 'In Full Colour', 'Reach the ending of Pixel Quest'),
@@ -213,6 +281,12 @@ abstract final class Achievements {
     Achievement('adv_post_1', 'And Then Some', 'Set a record after an ending', (p, c) => _records(p) >= 1),
     Achievement('adv_post_20', 'Never Over', 'Set 20 records after the endings', (p, c) => _records(p) >= 20),
     Achievement('adv_all', 'The Whole Shelf', 'Reach the ending of all eight campaigns', (p, c) => _endings(p) >= 8),
+    Achievement('master_1', 'Mirror, Mirror', 'Finish a Master Quest', (p, c) => _mastered(p) >= 1),
+    Achievement('master_all', 'Both Sides Now', 'Finish all eight Master Quests', (p, c) => _mastered(p) >= 8),
+    Achievement('trial_10', 'Stopwatch', 'Win 10 gold medals in time trials', (p, c) => _golds(p, c) >= 10),
+    Achievement('trial_120', 'Photo Finish', 'Win 120 gold medals in time trials', (p, c) => _golds(p, c) >= 120),
+    Achievement('rooms_20', 'Room Service', 'Clear 20 challenge rooms', (p, c) => _rooms(p, c) >= 20),
+    Achievement('rooms_160', 'No Vacancy', 'Clear all 160 challenge rooms', (p, c) => _rooms(p, c) >= 160),
     Achievement(
       'adv_epilogue',
       'Knock, Knock',

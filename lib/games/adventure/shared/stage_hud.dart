@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
@@ -28,7 +29,11 @@ class StageHud {
     return _nameText = b.build()..layout(const ParagraphConstraints(width: 176));
   }
 
-  void paint(Canvas canvas, StageSim sim, {double top = 3, double bossTop = 14}) {
+  /// Always the right way round, also in a mirrored stage.
+  void paint(Canvas canvas, StageSim sim, {double top = 3, double bossTop = 14}) =>
+      Mirror.whole(canvas, () => _paint(canvas, sim, top, bossTop));
+
+  void _paint(Canvas canvas, StageSim sim, double top, double bossTop) {
     final atlas = SpriteAtlas.instance;
     for (var i = 0; i < sim.maxHearts; i++) {
       final x = 3.0 + (i % 8) * 8;

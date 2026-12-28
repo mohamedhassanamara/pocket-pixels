@@ -42,6 +42,22 @@ class BrickBounceGame extends MiniGame {
   List<Sprite> get sprites => BrickSprites.all;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.upsideDown => 'The wall stands at the bottom',
+    LevelModifier.swift => 'A faster ball',
+    LevelModifier.marathon => 'A sturdier wall',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       BrickBounceView(config: config, onFinish: onFinish);
 }

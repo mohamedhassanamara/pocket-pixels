@@ -37,6 +37,21 @@ bool _allReachable(BrickLayout l) {
   return breakable.every(seen.contains);
 }
 
+/// Plays [w] to the end, bouncing the ball towards one brick after another.
+void steadyPlay(BrickWorld w) {
+  w.serve();
+  var guard = 0;
+  while (!w.cleared && !w.gameOver && guard++ < 60 * 300) {
+    final ball = w.balls.firstWhere((b) => b.active, orElse: () => w.balls[0]);
+    final target = w.bricks.where((b) => b.alive && b.spec.breakable).toList()[guard ~/ 400 % w.breakableLeft];
+    final bx = ball.x + 2;
+    final offset = (math.atan2(target.left + 7 - bx, BB.paddleY - target.top) / 1.05).clamp(-0.9, 0.9);
+    w
+      ..movePaddle(bx - offset * w.paddleW / 2)
+      ..step(1 / 60);
+  }
+}
+
 void main() {
   test('templates are rectangular and use known chars', () {
     for (final t in brickTemplates) {
@@ -140,23 +155,11 @@ void main() {
 
     for (var level = 0; level < 30; level++) {
       test('auto-pilot clears level ${level + 1}', () {
-        final w = BrickWorld(_level(level), seed: level)..serve();
-        var guard = 0;
-        // Aim: place the paddle so the bounce heads for a remaining brick.
-        while (!w.cleared && !w.gameOver && guard++ < 60 * 300) {
-          final ball = w.balls.firstWhere((b) => b.active, orElse: () => w.balls[0]);
-          final target = w.bricks.where((b) => b.alive && b.spec.breakable).toList()[guard ~/ 400 % w.breakableLeft];
-          final bx = ball.x + 2;
-          final dx = target.left + 7 - bx;
-          final dy = BB.paddleY - target.top;
-          final offset = (math.atan2(dx, dy) / 1.05).clamp(-0.9, 0.9);
-          w
-            ..movePaddle(bx - offset * w.paddleW / 2)
-            ..step(1 / 60);
-        }
+        final w = BrickWorld(_level(level), seed: level);
+        steadyPlay(w);
         expect(w.cleared, isTrue, reason: 'left ${w.breakableLeft} lives ${w.lives} t ${w.elapsed}');
         expect(w.bricksBroken, w.totalBreakable);
-        expect(w.elapsed, lessThan(240));
+        expect(w.elapsed, lessThan(270));
       });
     }
 

@@ -32,7 +32,7 @@ void main() {
 
   test('every level is paintable to completion and fits the layout', () {
     for (var l = 0; l < 30; l++) {
-      final level = PixelPaintGenerator.generate(LevelConfig.forLevel('pixel_paint', l));
+      final level = PixelPaintGenerator.generate(LevelConfig.classic('pixel_paint', l));
       expect(identical(level.picture, kPaintPictures[l]), isTrue);
       final layout = PaintLayout(level);
       expect(layout.left, greaterThanOrEqualTo(0));

@@ -54,7 +54,7 @@ class _PipeFlowViewState extends GameLoopState<PipeFlowView> {
         widget.onFinish(
           LevelResult(
             completed: true,
-            stars: PipeFlowLogic.stars(logic.moves, par),
+            stars: PipeFlowLogic.stars(logic.moves, par, tight: _tight),
             score: PipeFlowLogic.score(logic.moves, par, time),
             time: time,
             stats: {'moves': logic.moves, 'hints': logic.hints},
@@ -64,6 +64,8 @@ class _PipeFlowViewState extends GameLoopState<PipeFlowView> {
     }
     if (dirty) setState(() {});
   }
+
+  double get _tight => widget.config.tight(0.25);
 
   void _tap(Offset p) {
     if (scope.paused.value || _finishIn > 0) return;
@@ -131,8 +133,8 @@ class _PipeFlowViewState extends GameLoopState<PipeFlowView> {
                 PixelText('FLOWERS ${logic.wateredCount}/${logic.outlets.length}'),
                 const SizedBox(height: 4),
                 PixelText(
-                  'TURNS ${logic.moves}  GOAL ${PipeFlowLogic.threeStars(par)}',
-                  color: pc(logic.moves <= PipeFlowLogic.threeStars(par) ? P.grey : P.orange),
+                  'TURNS ${logic.moves}  GOAL ${PipeFlowLogic.threeStars(par, tight: _tight)}',
+                  color: pc(logic.moves <= PipeFlowLogic.threeStars(par, tight: _tight) ? P.grey : P.orange),
                 ),
               ],
             ),

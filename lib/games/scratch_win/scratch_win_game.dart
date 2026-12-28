@@ -40,6 +40,17 @@ class ScratchWinGame extends CasinoGame {
     TableMission.count('Find x${ScratchModel.bigPays} or more within 12 cards', 'x5plus', need: 1, rounds: 12),
     TableMission.count('Find x${ScratchModel.hugePays} or more within 20 cards', 'x8plus', need: 1, rounds: 20),
     TableMission.net('Be level or ahead after 10 cards', need: 0, rounds: 10),
+    TableMission.play('Scratch 12 cards', rounds: 12),
+    TableMission.wins('Find 4 prizes within 18 cards', need: 4, rounds: 18),
+    TableMission.count('Find x${ScratchModel.bigPays} or more twice within 25 cards', 'x5plus', need: 2, rounds: 25),
+    TableMission.streak('Find 2 prizes in a row within 18 cards', need: 2, rounds: 18),
+    TableMission.net('Be level or ahead after 18 cards', need: 0, rounds: 18),
+    TableMission.collect('Win in all 3 themes within 12 cards', [
+      for (final t in ScratchTheme.values) ScratchModel.winTag(t),
+    ], rounds: 12),
+    TableMission.wins('Find 5 prizes within 25 cards', need: 5, rounds: 25),
+    TableMission.count('Find x${ScratchModel.hugePays} or more within 12 cards', 'x8plus', need: 1, rounds: 12),
+    TableMission.net('Be 10 chips up after 15 cards', need: 10, rounds: 15),
   ];
 
   @override

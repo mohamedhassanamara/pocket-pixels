@@ -1,6 +1,7 @@
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 
 const int kWorlds = 6;
 const int kStagesPerWorld = 5;
@@ -133,6 +134,11 @@ class CampaignSpec {
     required this.targets,
     required this.modes,
     required this.bossMusic,
+    this.trialGold = const [],
+    this.trialSpread = TrialTimes.usual,
+    this.trialNote = '',
+    this.rooms = const [],
+    this.masterEnding = const [],
   }) : assert(worlds.length == kWorlds, 'six worlds'),
        assert(targets.length == kCampaignStages, 'a target time per stage');
 
@@ -150,6 +156,9 @@ class CampaignSpec {
   /// Plural, e.g. `star coins`.
   final String secretName;
 
+  /// `3 star coins`, `1 star coin`. Every name is a plain plural.
+  String countSecrets(int n) => '$n ${n == 1 ? secretName.substring(0, secretName.length - 1) : secretName}';
+
   /// Secrets per stage: normal stages, then boss stages.
   final (int, int) stageSecrets;
 
@@ -157,6 +166,24 @@ class CampaignSpec {
   final List<int> targets;
   final List<PostMode> modes;
   final Track bossMusic;
+
+  /// Seconds for gold in the time trial of every stage.
+  final List<double> trialGold;
+
+  /// Silver and bronze as multiples of gold; closer where the pace is fixed.
+  final (double, double) trialSpread;
+
+  /// What is different in time trials, for the card before the start.
+  final String trialNote;
+
+  /// The challenge rooms, in the order they are listed.
+  final List<ChallengeRoom> rooms;
+
+  /// Shown once the last boss falls in the Master Quest.
+  final List<Scene> masterEnding;
+
+  TrialTimes trial(int stage) =>
+      TrialTimes(stage < trialGold.length ? trialGold[stage] : targets[stage].toDouble(), spread: trialSpread);
 
   late final List<StageSpec> stages = [
     for (var i = 0; i < kCampaignStages; i++)

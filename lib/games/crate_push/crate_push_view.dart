@@ -5,6 +5,7 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
+import 'package:pocket_pixels/games/crate_push/crate_push_generator.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_levels.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_logic.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_sprites.dart';
@@ -23,7 +24,9 @@ class CratePushView extends StatefulWidget {
 
 class _CratePushViewState extends GameLoopState<CratePushView> {
   late final CratePushLogic logic = CratePushLogic(
-    CrateLevel.fromData(crateLevels[widget.config.isEndless ? 0 : widget.config.levelIndex.clamp(0, 29)]),
+    widget.config.mode == LevelMode.classic
+        ? CrateLevel.fromData(crateLevels[widget.config.levelIndex.clamp(0, crateLevels.length - 1)])
+        : CratePushGenerator.generate(widget.config),
   );
   late final _Layout _layout = _Layout(logic.level);
   double _animT = 0;
@@ -71,7 +74,7 @@ class _CratePushViewState extends GameLoopState<CratePushView> {
         widget.onFinish(
           LevelResult(
             completed: true,
-            stars: CratePushLogic.stars(logic.moves, optimal),
+            stars: CratePushLogic.stars(logic.moves, optimal, slack: _slack),
             score: CratePushLogic.score(logic.moves, optimal, time),
             time: time,
             stats: {'moves': logic.moves, 'pushes': logic.pushes},
@@ -130,6 +133,9 @@ class _CratePushViewState extends GameLoopState<CratePushView> {
     setState(() {});
   }
 
+  /// Moves over the best that still earn three stars; fewer in later Worlds.
+  int get _slack => (CratePushLogic.slackFor(logic.level.optimalMoves) * widget.config.tight(0.5)).round();
+
   void _press(int button) {
     _pressed = button;
     _pressT = 0.1;
@@ -171,7 +177,7 @@ class _CratePushViewState extends GameLoopState<CratePushView> {
   @override
   Widget build(BuildContext context) {
     final optimal = logic.level.optimalMoves;
-    final slack = optimal ~/ 5 < 4 ? 4 : optimal ~/ 5;
+    final slack = _slack;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) => _tap(d.localPosition),

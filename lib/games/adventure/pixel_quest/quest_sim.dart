@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_boss.dart';
+import 'package:pocket_pixels/games/adventure/pixel_quest/quest_extras.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_hero.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_map.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_stages.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/tile_world.dart';
 
@@ -26,7 +28,40 @@ const List<List<FoeKind>> kFoes = [
 const List<int?> kSpiky = [null, 2, 2, null, 0, null];
 
 class Foe {
-  Foe(this.type, this.kind, this.body, {required this.spiky}) : homeX = body.x, homeY = body.y;
+  Foe(this.type, this.kind, this.body, {required this.spiky, this.pace = 1, this.haste = 1})
+    : homeX = body.x,
+      homeY = body.y;
+
+  factory Foe.copy(Foe o) {
+    final b = o.body;
+    return Foe._(
+        o.type,
+        o.kind,
+        Body(b.x, b.y, b.w, b.h)
+          ..vx = b.vx
+          ..vy = b.vy,
+        o.homeX,
+        o.homeY,
+        spiky: o.spiky,
+        pace: o.pace,
+        haste: o.haste,
+      )
+      ..dir = o.dir
+      ..timer = o.timer
+      ..mode = o.mode
+      ..gone = o.gone;
+  }
+
+  Foe._(
+    this.type,
+    this.kind,
+    this.body,
+    this.homeX,
+    this.homeY, {
+    required this.spiky,
+    required this.pace,
+    required this.haste,
+  });
 
   /// 0-3, picks the picture.
   final int type;
@@ -35,6 +70,10 @@ class Foe {
   final bool spiky;
   final double homeX;
   final double homeY;
+
+  /// Speed compared with the campaign, and the share of its pauses.
+  final double pace;
+  final double haste;
   double dir = -1;
   int timer = 0;
 
@@ -45,6 +84,8 @@ class Foe {
   /// Hidden creatures neither hurt nor can be hit.
   bool get hidden => kind == FoeKind.pop && mode == 0;
   bool get warning => mode == 1;
+
+  int _rest(int steps) => (steps * haste).round();
 }
 
 /// Something thrown.
@@ -59,6 +100,8 @@ class Shot {
   final bool friendly;
   int life;
   final double size;
+
+  Shot copy() => Shot(x, y, vx, vy, gravity: gravity, friendly: friendly, life: life, size: size);
 }
 
 class Item {
@@ -88,9 +131,74 @@ class Mover {
 enum QuestPower { small, big, spark }
 
 class QuestSim extends StageSim {
-  QuestSim(super.run) : map = QuestMap.join(chunksFor(run.stage)) {
+  QuestSim(super.run) : map = mapFor(run) {
     world = run.stage.isPost ? (run.stage.mode!.id == 'blank' ? 5 : run.stage.variant) : run.stage.world;
     _load();
+  }
+
+  /// The same moment once more. The bot of the tests looks ahead with it.
+  QuestSim.copy(QuestSim o) : map = QuestMap.copy(o.map), super(o.run) {
+    world = o.world;
+    hero.copyFrom(o.hero);
+    foes.addAll(o.foes.map(Foe.copy));
+    shots.addAll([for (final s in o.shots) s.copy()]);
+    for (final it in o.items) {
+      final b = it.body;
+      items.add(
+        Item(
+          Body(b.x, b.y, b.w, b.h)
+            ..vx = b.vx
+            ..vy = b.vy,
+        ),
+      );
+    }
+    for (final m in o.movers) {
+      final c = Mover(m.x0, m.y0, m.reach, vertical: m.vertical)
+        ..x = m.x
+        ..y = m.y;
+      movers.add(c);
+      if (identical(o.riding, m)) riding = c;
+    }
+    crumbling.addAll(o.crumbling);
+    bumped.addAll(o.bumped);
+    stars.addAll(o.stars);
+    power = o.power;
+    coins = o.coins;
+    jumps = o.jumps;
+    pops = o.pops;
+    sparks = o.sparks;
+    _hearts = o._hearts;
+    safeSteps = o.safeSteps;
+    checkX = o.checkX;
+    checkY = o.checkY;
+    _groundX = o._groundX;
+    _groundY = o._groundY;
+    bellAt = o.bellAt;
+    bellRung = o.bellRung;
+    arenaX = o.arenaX;
+    frame = o.frame;
+    secrets = o.secrets;
+    hits = o.hits;
+    falls = o.falls;
+    score = o.score;
+    won = o.won;
+    failed = o.failed;
+    ruleBroken = o.ruleBroken;
+    if (o.fight != null) fight = QuestBoss.copy(this, o.fight!);
+  }
+
+  /// The tiles of a run: in the Master Quest with more hazards, in a room
+  /// perhaps only a few chunks of the stage.
+  static QuestMap mapFor(StageRun run) {
+    var chunks = chunksFor(run.stage);
+    final take = run.options['take']?.toInt();
+    if (take != null) {
+      final skip = run.options['skip']?.toInt() ?? 0;
+      chunks = ['start', ...QuestStages.all[run.stage.index].skip(skip).take(take), 'bell'];
+    }
+    final map = QuestMap.join(chunks);
+    if (run.master) addMasterHazards(map, run.stage);
+    return map;
   }
 
   static List<String> chunksFor(StageSpec s) {
@@ -125,7 +233,12 @@ class QuestSim extends StageSim {
   final List<(int, int)> stars = [];
   QuestPower power = QuestPower.small;
   int coins = 0;
-  int _hearts = 3;
+
+  /// For the rules of challenge rooms.
+  int jumps = 0;
+  int pops = 0;
+  int sparks = 0;
+  late int _hearts;
   int safeSteps = 0;
   double checkX = 0;
   double checkY = 0;
@@ -144,11 +257,36 @@ class QuestSim extends StageSim {
   @override
   int get hearts => _hearts;
   @override
-  int get maxHearts => 3;
+  late final int maxHearts = run.options['hearts']?.toInt() ?? 3;
   @override
   (String, double)? get boss => fight?.bar;
   @override
   double get progress => hero.body.cx / map.pixelWidth;
+  @override
+  Map<String, int> get counts => {
+    'jumps': jumps,
+    'coins': coins,
+    'pops': pops,
+    'sparks': sparks,
+    'stars': [for (var i = 0; i < 3; i++) secrets >> i & 1].fold(0, (a, b) => a + b),
+  };
+
+  /// Picture of the hero: power, frame and side in one number.
+  int get heroPose {
+    final flying = !hero.grounded && riding == null;
+    final frame = flying
+        ? 3
+        : body.vx.abs() < 8
+        ? 0
+        : 1 + (body.cx / 9).floor().abs() % 2;
+    return power.index * 8 + frame * 2 + (hero.left ? 1 : 0);
+  }
+
+  @override
+  GhostPose get ghostPose => (x: body.cx, y: body.bottom, pose: heroPose);
+
+  /// Wind of a challenge room in pixels per second.
+  late final double _breeze = (run.options['wind'] ?? 0).toDouble();
 
   Body get body => hero.body;
   bool get safe => safeSteps > 0;
@@ -160,8 +298,17 @@ class QuestSim extends StageSim {
         switch (g) {
           case '1' || '2' || '3' || '4':
             final type = int.parse(g) - 1;
+            final kind = kFoes[world][type];
+            final up = run.master ? kMasterFoes[kind]! : FoeUpgrade(kind);
             foes.add(
-              Foe(type, kFoes[world][type], Body(x * kTile + 1, y * kTile + 2, 10, 10), spiky: kSpiky[world] == type),
+              Foe(
+                type,
+                up.kind,
+                Body(x * kTile + 1, y * kTile + 2, 10, 10),
+                spiky: kSpiky[world] == type,
+                pace: up.pace,
+                haste: up.haste,
+              ),
             );
             map.set(x, y, '.');
           case '*':
@@ -177,12 +324,20 @@ class QuestSim extends StageSim {
         }
       }
     }
-    hero.place(3 * kTile, floorY);
     checkX = 3 * kTile;
     checkY = floorY;
+    final flags = map.find('C');
+    if (run.from > 0 && run.from <= flags.length) {
+      final (x, y) = flags[run.from - 1];
+      checkX = x * kTile;
+      checkY = (y + 1) * kTile;
+    }
+    hero.place(checkX, checkY);
+    _hearts = maxHearts;
+    power = QuestPower.values[(run.options['power']?.toInt() ?? 0).clamp(0, 2)];
     _groundX = checkX;
     _groundY = checkY;
-    if (stage.isBoss) arenaX = map.pixelWidth - arenaWidth;
+    if (stage.isBoss && !run.options.containsKey('take')) arenaX = map.pixelWidth - arenaWidth;
   }
 
   static const int blinkPeriod = 200;
@@ -210,10 +365,11 @@ class QuestSim extends StageSim {
     }
     if (safeSteps > 0) safeSteps--;
     _moveMovers();
-    final push = fight?.wind ?? 0;
+    final push = (fight?.wind ?? 0) + _breeze;
     final t = hero.step(pad, onPlatform: riding != null, push: push);
     if (t.jumped) {
       riding = null;
+      jumps++;
       cue(Sfx.select);
     }
     if (t.landed) puff(body.cx, body.bottom, 3, count: 3);
@@ -230,6 +386,7 @@ class QuestSim extends StageSim {
     }
     if (pad.bDown && power == QuestPower.spark && shots.where((s) => s.friendly).length < 2) {
       shots.add(Shot(body.cx, body.y + 5, hero.left ? -150 : 150, 40, gravity: 620, friendly: true, life: 100));
+      sparks++;
       cue(Sfx.pop);
     }
     _moveFoes();
@@ -396,14 +553,14 @@ class QuestSim extends StageSim {
       switch (f.kind) {
         case FoeKind.walk:
           _settle(f);
-          _walk(f, 22);
+          _walk(f, 22 * f.pace);
         case FoeKind.hop:
           _settle(f);
           if (b.vy != 0 || !_floor(b.cx, b.bottom + 1)) {
-            _walk(f, 34, ledges: false);
-          } else if (f.timer % 80 > 60) {
+            _walk(f, 34 * f.pace, ledges: false);
+          } else if (f.timer % (f._rest(60) + 20) > f._rest(60)) {
             f.mode = 1;
-          } else if (f.timer % 80 == 0) {
+          } else if (f.timer % (f._rest(60) + 20) == 0) {
             f.mode = 0;
             f.dir = dx.sign;
             // Only hop where there is ground to land on.
@@ -412,9 +569,9 @@ class QuestSim extends StageSim {
           }
         case FoeKind.fly:
           b
-            ..x = f.homeX + math.sin(f.timer / 38) * 26
-            ..y = f.homeY + math.sin(f.timer / 17) * 7;
-          f.dir = math.cos(f.timer / 38);
+            ..x = f.homeX + math.sin(f.timer * f.pace / 38) * 26
+            ..y = f.homeY + math.sin(f.timer * f.pace / 17) * 7;
+          f.dir = math.cos(f.timer * f.pace / 38);
         case FoeKind.drop:
           switch (f.mode) {
             case 0:
@@ -424,7 +581,7 @@ class QuestSim extends StageSim {
                   ..timer = 0;
               }
             case 1:
-              if (f.timer > 22) f.mode = 2;
+              if (f.timer > f._rest(22)) f.mode = 2;
             case 2:
               _settle(f);
               if (b.vy == 0) {
@@ -440,7 +597,7 @@ class QuestSim extends StageSim {
           _settle(f);
           switch (f.mode) {
             case 0:
-              _walk(f, 18);
+              _walk(f, 18 * f.pace);
               if (dx.abs() < 72 && (body.bottom - b.bottom).abs() < 14) {
                 f
                   ..mode = 1
@@ -448,9 +605,9 @@ class QuestSim extends StageSim {
                   ..timer = 0;
               }
             case 1:
-              if (f.timer > 26) f.mode = 2;
+              if (f.timer > f._rest(26)) f.mode = 2;
             case 2:
-              if (_walk(f, 104) || f.timer > 110) {
+              if (_walk(f, 104 * f.pace) || f.timer > 110) {
                 f
                   ..mode = 3
                   ..timer = 0;
@@ -461,9 +618,9 @@ class QuestSim extends StageSim {
         case FoeKind.shoot:
           _settle(f);
           f.dir = dx.sign;
-          final beat = f.timer % 140;
-          f.mode = beat > 108 ? 1 : 0;
-          if (beat == 139 && dx.abs() < 120) {
+          final beat = f.timer % f._rest(140);
+          f.mode = beat > f._rest(140) - 32 ? 1 : 0;
+          if (beat == f._rest(140) - 1 && dx.abs() < 120) {
             shots.add(Shot(b.cx, b.y, (dx / 1.05).clamp(-85, 85), -170, gravity: 330));
             cue(Sfx.pop);
           }
@@ -473,13 +630,14 @@ class QuestSim extends StageSim {
           if (!seen) {
             final d = math.max(1, math.sqrt(dx * dx + math.pow(body.cy - b.cy, 2)));
             b
-              ..x += dx / d * 24 * kStep
-              ..y += (body.cy - b.cy) / d * 24 * kStep;
+              ..x += dx / d * 24 * f.pace * kStep
+              ..y += (body.cy - b.cy) / d * 24 * f.pace * kStep;
           }
           f.dir = dx.sign;
         case FoeKind.pop:
-          final beat = f.timer % 170;
-          f.mode = beat < 70 ? 0 : (beat < 96 ? 1 : 2);
+          final below = f._rest(70);
+          final beat = f.timer % (below + 100);
+          f.mode = beat < below ? 0 : (beat < below + 26 ? 1 : 2);
       }
       if (!f.hidden && f.mode != 1 || f.kind != FoeKind.pop) _meet(f);
     }
@@ -504,12 +662,14 @@ class QuestSim extends StageSim {
 
   void _poof(Foe f) {
     f.gone = true;
+    pops++;
     score += 50;
     puff(f.body.cx, f.body.cy, 4, count: 12, sfx: Sfx.pop, freeze: 4);
   }
 
   void _moveShots() {
-    for (final s in shots) {
+    // The last heart may go here, and with it all shots.
+    for (final s in shots.toList()) {
       s
         ..vy += s.gravity * kStep
         ..x += s.vx * kStep

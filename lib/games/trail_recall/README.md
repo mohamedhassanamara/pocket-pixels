@@ -11,3 +11,12 @@ from level 13 trails that cross their own path once, from level 24 twice. A cros
 goes straight over a straight piece.
 
 **Stars:** 3 without a mistake, 2 with up to two, otherwise 1.
+
+**Difficulty mapping:** `tier` (difficulty × 29) picks grid and crossings (a third one past the
+last World), difficulty the length and the hiker's pace.
+
+**Valid by construction:** a trail is a connected walk, crossings go straight over a straight
+piece.
+
+**Modifiers:** swift (faster hiker), marathon (five trails), reverse (walk from the flag back to
+the start), sharp, negative.

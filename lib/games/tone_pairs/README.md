@@ -11,3 +11,11 @@ starts switched on in shape mode and whenever sound effects are off, so the game
 played without hearing it. Using it costs nothing.
 
 **Stars:** up to 2 turns per pair = 3, up to 3 = 2, otherwise 1.
+
+**Difficulty mapping:** `tier` (difficulty × 29) picks pairs and distance. From tier 18 (World 6)
+every second level hides two *odd bells* that have no partner. Star limits shrink to 80% at the end.
+
+**Valid by construction:** every note is dealt twice, odd bells once, all notes at least the
+stated distance apart.
+
+**Modifiers:** swift (bells close sooner), decoys (two odd bells), sharp, sway, negative.

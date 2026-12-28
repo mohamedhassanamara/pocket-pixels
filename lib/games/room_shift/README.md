@@ -26,3 +26,11 @@ left is then shown. A level therefore takes 3 to 4 minutes at the very most.
 **Stars:** mistakes = misses + changes not found. At most 1: 3 stars, at most
 one per round: 2, otherwise 1. Finding fewer than half of all changes does not
 clear the level.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above; Hard Mode and
+Endless reach 16 things and 5 changes. From difficulty 0.5 (World 5) three stars forgive nothing.
+
+**Valid by construction:** the generator applies the changes itself and lists each one.
+
+**Modifiers:** swift (less time to look), decoys (three more things), marathon (one more room),
+sharp, negative.

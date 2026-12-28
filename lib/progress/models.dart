@@ -1,6 +1,12 @@
 /// Persistent progress models. All serialise to plain JSON maps.
 library;
 
+import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+import 'package:pocket_pixels/core/difficulty.dart';
+import 'package:pocket_pixels/progress/level_key.dart';
+
 class LevelRecord {
   LevelRecord({this.stars = 0, this.bestScore = 0, this.bestTimeMs, this.plays = 0});
 
@@ -21,26 +27,98 @@ class LevelRecord {
   Map<String, dynamic> toJson() => {'s': stars, 'b': bestScore, if (bestTimeMs != null) 't': bestTimeMs, 'p': plays};
 }
 
+/// The results of one mode of a game, by number.
+class ModeRecords extends MapBase<int, LevelRecord> {
+  ModeRecords(this.all, this.mode);
+
+  final Map<String, LevelRecord> all;
+  final LevelMode mode;
+
+  @override
+  LevelRecord? operator [](Object? key) => key is int ? all[LevelKey.of(mode, key).value] : null;
+
+  @override
+  void operator []=(int key, LevelRecord value) => all[LevelKey.of(mode, key).value] = value;
+
+  @override
+  void clear() => all.removeWhere((k, _) => LevelKey(k).mode == mode);
+
+  @override
+  Iterable<int> get keys => [
+    for (final k in all.keys)
+      if (LevelKey(k).mode == mode) LevelKey(k).index!,
+  ];
+
+  @override
+  LevelRecord? remove(Object? key) => key is int ? all.remove(LevelKey.of(mode, key).value) : null;
+}
+
 class GameProgress {
-  GameProgress({Map<int, LevelRecord>? levels, this.endlessBest = 0, this.playTimeMs = 0, this.tutorialSeen = false})
-    : levels = levels ?? {};
+  GameProgress({
+    Map<int, LevelRecord>? levels,
+    Map<String, LevelRecord>? records,
+    this.endlessBest = 0,
+    this.playTimeMs = 0,
+    this.tutorialSeen = false,
+  }) : records = records ?? {} {
+    if (levels != null) this.levels.addAll(levels);
+  }
 
-  factory GameProgress.fromJson(Map<String, dynamic> j) => GameProgress(
-    levels: (j['levels'] as Map<String, dynamic>? ?? {}).map(
-      (k, v) => MapEntry(int.parse(k), LevelRecord.fromJson(v as Map<String, dynamic>)),
-    ),
-    endlessBest: (j['endlessBest'] as num?)?.toInt() ?? 0,
-    playTimeMs: (j['playTimeMs'] as num?)?.toInt() ?? 0,
-    tutorialSeen: j['tutorialSeen'] as bool? ?? false,
-  );
+  factory GameProgress.fromJson(Map<String, dynamic> j) {
+    final g = GameProgress(
+      records: {
+        for (final MapEntry(:key, :value) in (j['levels'] as Map<String, dynamic>? ?? {}).entries)
+          if (LevelKey(key).mode != null && LevelKey(key).index != null)
+            key: LevelRecord.fromJson(value as Map<String, dynamic>),
+      },
+      endlessBest: (j['endlessBest'] as num?)?.toInt() ?? 0,
+      playTimeMs: (j['playTimeMs'] as num?)?.toInt() ?? 0,
+      tutorialSeen: j['tutorialSeen'] as bool? ?? false,
+    );
+    // The stored totals are only trusted when they match the records.
+    final cached = StarTotals.tryParse(j['totals']);
+    final real = StarTotals.of(g);
+    return g.._totals = cached == real ? cached : real;
+  }
 
-  final Map<int, LevelRecord> levels;
+  /// Every result of the game by [LevelKey]. Levels never played are absent.
+  final Map<String, LevelRecord> records;
+
+  /// Results of the normal levels, stages or tables.
+  late final ModeRecords levels = mode(LevelMode.normal);
+
+  /// Best score in Endless.
   int endlessBest;
   int playTimeMs;
   bool tutorialSeen;
+  StarTotals? _totals;
+
+  ModeRecords mode(LevelMode m) => ModeRecords(records, m);
+  LevelRecord? record(LevelMode m, int index) => records[LevelKey.of(m, index).value];
+
+  /// Stars per World, kept up to date by [refreshTotals].
+  StarTotals get totals => _totals ??= StarTotals.of(this);
+
+  /// Call after changing [records].
+  void refreshTotals() => _totals = null;
+
+  int worldStars(int world, {LevelMode mode = LevelMode.normal}) {
+    var n = 0;
+    for (var i = world * kWorldLevels; i < (world + 1) * kWorldLevels; i++) {
+      n += record(mode, i)?.stars ?? 0;
+    }
+    return n;
+  }
 
   int get totalStars => levels.values.fold(0, (a, r) => a + r.stars);
   int get clearedCount => levels.values.where((r) => r.cleared).length;
+
+  /// Results of every mode that counts towards awards: all but the dailies.
+  Iterable<LevelRecord> get careerRecords => [
+    for (final MapEntry(:key, :value) in records.entries)
+      if (LevelKey(key).mode case final m? when m != LevelMode.daily && m != LevelMode.endless) value,
+  ];
+  int get careerStars => careerRecords.fold(0, (a, r) => a + r.stars);
 
   LevelRecord level(int i) => levels[i] ?? LevelRecord();
 
@@ -56,11 +134,51 @@ class GameProgress {
   }
 
   Map<String, dynamic> toJson() => {
-    'levels': levels.map((k, v) => MapEntry('$k', v.toJson())),
+    'levels': records.map((k, v) => MapEntry(k, v.toJson())),
+    'totals': StarTotals.of(this).toJson(),
     'endlessBest': endlessBest,
     'playTimeMs': playTimeMs,
     'tutorialSeen': tutorialSeen,
   };
+}
+
+/// Stars of the normal levels, per World and in all. Stored with a game so
+/// lists need not add up hundreds of records; checked on load.
+@immutable
+class StarTotals {
+  const StarTotals(this.worlds, this.total);
+
+  factory StarTotals.of(GameProgress g) {
+    final worlds = List.filled(kLevelWorlds, 0);
+    var total = 0;
+    for (final MapEntry(:key, :value) in g.records.entries) {
+      final k = LevelKey(key);
+      if (k.mode != LevelMode.normal) continue;
+      total += value.stars;
+      if (k.index! < kDepthLevels) worlds[k.index! ~/ kWorldLevels] += value.stars;
+    }
+    return StarTotals(worlds, total);
+  }
+
+  static StarTotals? tryParse(Object? j) => switch (j) {
+    {'w': final List<dynamic> w, 't': final int t} when w.length == kLevelWorlds && w.every((v) => v is int) =>
+      StarTotals(w.cast<int>(), t),
+    _ => null,
+  };
+
+  final List<int> worlds;
+  final int total;
+
+  Map<String, dynamic> toJson() => {'w': worlds, 't': total};
+
+  @override
+  bool operator ==(Object other) =>
+      other is StarTotals &&
+      other.total == total &&
+      [for (var i = 0; i < kLevelWorlds; i++) i].every((i) => other.worlds[i] == worlds[i]);
+
+  @override
+  int get hashCode => Object.hash(total, Object.hashAll(worlds));
 }
 
 class Settings {

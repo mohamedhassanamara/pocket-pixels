@@ -90,17 +90,33 @@ abstract final class OddOneOutGenerator {
   /// 0 = bold differences, 2 = the subtlest.
   static int subtletyFor(int level) => level < 8 ? 0 : (level < 18 ? 1 : 2);
 
+  /// From this tier on pictures come in new colours.
+  static const recolourFrom = 6;
+
+  /// Turns a picture around and, with [recolour], gives it other colours, so
+  /// twelve drawings go a long way.
+  static List<String> dress(SeededRng rng, List<String> g, {required bool recolour}) {
+    final out = rng.chance(0.5) ? OddGrid.mirror(g) : g;
+    if (!recolour || rng.chance(0.3)) return out;
+    final colors = farShade.keys.toList();
+    rng.shuffle(colors);
+    final used = {...out.join().split('').where(_bright)}.toList();
+    return [for (final row in out) row.split('').map((c) => used.contains(c) ? colors[used.indexOf(c)] : c).join()];
+  }
+
   static OddLevel generate(LevelConfig config, {bool shapeMode = false}) {
-    final level = config.isEndless ? 15 : config.levelIndex;
+    final level = config.tier;
     final rng = SeededRng(config.seed);
-    final count = boardsFor(level);
+    final count = boardsFor(level) + (config.longer ? 2 : 0);
     final kinds = <OddKind>[];
     while (kinds.length < count) {
       final round = [...OddKind.values];
       rng.shuffle(round);
       kinds.addAll(round);
     }
-    final pictures = rng.sample(OddSprites.all, count);
+    final pictures = [
+      for (final p in rng.sample(OddSprites.all, count)) dress(rng, p, recolour: level >= recolourFrom),
+    ];
     final size = sizeFor(level);
     final subtlety = subtletyFor(level);
     return OddLevel([
@@ -238,8 +254,9 @@ class OddOneOutLogic {
 
   static int _starTime(Duration time, int wrong) => time.inSeconds + wrong * wrongPenalty;
 
-  static int stars(OddLevel level, Duration time, int wrong) =>
-      starsLowerBetter(_starTime(time, wrong), par(level), par(level) * 2);
+  /// [tight] shortens both limits.
+  static int stars(OddLevel level, Duration time, int wrong, {double tight = 1}) =>
+      starsLowerBetter(_starTime(time, wrong), par(level) * tight, par(level) * 2 * tight);
 
   static int score(OddLevel level, Duration time, int wrong) =>
       (level.boards.length * 100 + (par(level) * 2 - _starTime(time, wrong)) * 5).clamp(10, 99999);

@@ -49,21 +49,21 @@ abstract final class KoiPondGenerator {
   /// The free pond closes by itself after this long.
   static const endlessSeconds = 300.0;
 
-  static int koiFor(int level) {
-    if (level < 5) return 2;
-    if (level < 12) return 3;
-    if (level < 19) return 4;
-    if (level < 25) return 5;
+  static int koiFor(int tier) {
+    if (tier < 5) return 2;
+    if (tier < 12) return 3;
+    if (tier < 19) return 4;
+    if (tier < 25) return 5;
     return 6;
   }
 
-  static int rocksFor(int level) => level < 7 ? 0 : math.min(4, 1 + (level - 7) ~/ 6);
+  static int rocksFor(int tier) => tier < 7 ? 0 : math.min(4, 1 + (tier - 7) ~/ 6);
 
   static KoiPondLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
-    final count = config.isEndless ? 5 : koiFor(config.levelIndex);
-    final rocks = config.isEndless ? 2 : rocksFor(config.levelIndex);
-    final travel = config.isEndless ? 0.0 : config.lerp(80, 120);
+    final count = config.isEndless ? 5 : koiFor(config.tier);
+    final rocks = config.isEndless ? 2 : rocksFor(config.tier);
+    final travel = config.isEndless ? 0.0 : math.min(130, config.lerp(80, 120));
     while (true) {
       final things = <PondSpot>[];
       if (!_scatter(rng, things, count + rocks, 44)) continue;
@@ -85,7 +85,7 @@ abstract final class KoiPondGenerator {
         koiStarts: koi,
         lilies: lilies,
         rocks: things.sublist(count),
-        notice: config.isEndless ? 90 : config.lerp(80, 52),
+        notice: config.isEndless ? 90 : math.max(46, config.lerp(80, 52)),
         seed: config.seed,
         endless: config.isEndless,
       );

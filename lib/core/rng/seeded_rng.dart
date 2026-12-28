@@ -29,9 +29,12 @@ class SeededRng {
   }
 
   /// Seed derived from a game id and level index; stable across runs.
-  static int levelSeed(String gameId, int level) {
+  static int levelSeed(String gameId, int level) => keySeed(gameId, '$level');
+
+  /// The same for any level key.
+  static int keySeed(String gameId, String key) {
     var h = 0x811C9DC5;
-    for (final c in '$gameId#$level'.codeUnits) {
+    for (final c in '$gameId#$key'.codeUnits) {
       h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
     }
     return h;

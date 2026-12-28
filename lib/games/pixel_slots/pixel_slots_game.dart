@@ -38,6 +38,15 @@ class PixelSlotsGame extends CasinoGame {
     TableMission.count('Land 3 of a kind within 20 spins', 'triple', need: 1, rounds: 20),
     TableMission.count('Land 2 triples within 30 spins', 'triple', need: 2, rounds: 30),
     TableMission.net('Be level or ahead after 15 spins', need: 0, rounds: 15),
+    TableMission.play('Play 20 spins', rounds: 20),
+    TableMission.wins('Win 4 times within 15 spins', need: 4, rounds: 15),
+    TableMission.count('See 2+ cherries on 6 of 25 spins', 'cherries', need: 6, rounds: 25),
+    TableMission.collect('Land a triple and 2+ cherries within 12 spins', const ['triple', 'cherries'], rounds: 12),
+    TableMission.streak('Win 3 in a row within 40 spins', need: 3, rounds: 40),
+    TableMission.net('Be level or ahead after 25 spins', need: 0, rounds: 25),
+    TableMission.count('Land 3 triples within 40 spins', 'triple', need: 3, rounds: 40),
+    TableMission.wins('Win 8 times within 25 spins', need: 8, rounds: 25),
+    TableMission.net('Be 20 chips up after 20 spins', need: 20, rounds: 20),
   ];
 
   @override

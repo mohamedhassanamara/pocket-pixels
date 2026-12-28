@@ -23,7 +23,11 @@ const List<ClashInk> kClashInks = [
 ];
 
 class ClashTrial {
-  const ClashTrial(this.word, this.ink);
+  const ClashTrial(this.word, this.ink, {this.askWord = false});
+
+  /// The rule of this trial: tap what is written instead of its ink.
+  final bool askWord;
+  int get answer => askWord ? word : ink;
 
   /// Index into [kClashInks] for the written word and the ink it is drawn in.
   final int word;
@@ -41,19 +45,27 @@ class ColorClashLevel {
   final double window;
   final List<ClashTrial> trials;
 
+  /// Whether the rule has to be shown because it is not always the ink.
+  bool get showsRule => trials.any((t) => t.askWord);
+
   double get incongruentShare => trials.where((t) => !t.congruent).length / trials.length;
 }
 
 abstract final class ColorClashGenerator {
   static int colorsFor(int level) => level < 6 ? 3 : (level < 18 ? 4 : (level < 26 ? 5 : 6));
 
+  /// Share of trials that ask for the word, from World 6 on.
+  static double wordShare(int tier) => tier < 17 ? 0 : math.min(0.45, 0.15 + (tier - 17) * 0.02);
+
   static ColorClashLevel generate(LevelConfig config) {
-    final level = config.isEndless ? 15 : config.levelIndex;
-    final d = config.isEndless ? 0.5 : config.difficulty;
+    final level = config.tier;
+    final d = config.difficulty;
     final rng = SeededRng(config.seed);
     final colors = colorsFor(level);
-    final count = (12 + 8 * d).round();
-    final incongruent = (count * (0.3 + 0.5 * d)).round();
+    final count = (12 + 8 * d).round() + (config.longer ? 8 : 0);
+    final reverse = config.has(LevelModifier.reverse);
+    final words = reverse ? 1.0 : wordShare(level);
+    final incongruent = (count * math.min(0.9, 0.3 + 0.5 * d)).round();
     final flags = [for (var i = 0; i < count; i++) i < incongruent];
     rng.shuffle(flags);
     final trials = <ClashTrial>[];
@@ -63,10 +75,10 @@ abstract final class ColorClashGenerator {
       if (ink == lastInk) ink = (ink + 1 + rng.nextInt(colors - 1)) % colors;
       var word = ink;
       if (inc) word = (ink + 1 + rng.nextInt(colors - 1)) % colors;
-      trials.add(ClashTrial(word, ink));
+      trials.add(ClashTrial(word, ink, askWord: words > 0 && rng.chance(words)));
       lastInk = ink;
     }
-    return ColorClashLevel(colorCount: colors, window: 3.0 - 1.7 * d, trials: trials);
+    return ColorClashLevel(colorCount: colors, window: math.max(1.1, 3.0 - 1.7 * d) * config.pace, trials: trials);
   }
 }
 
@@ -124,9 +136,10 @@ class ColorClashLogic {
     return ClashEvent.none;
   }
 
+  /// Answers with the colour [ink].
   ClashEvent answer(int ink) {
     if (phase != ClashPhase.trial) return ClashEvent.none;
-    if (ink == trial.ink) {
+    if (ink == trial.answer) {
       correct++;
       _reactionTotalMs += (t * 1000).round();
       return _feedback(ClashEvent.correct);
@@ -149,7 +162,7 @@ class ColorClashLogic {
   }
 
   /// Avg reaction (ms) needed for 3 stars: 1300 ms early down to 950 ms.
-  static int fastMs(double difficulty) => (1300 - 350 * difficulty).round();
+  static int fastMs(double difficulty) => math.max(900, 1300 - 350 * difficulty).round();
 
   /// 3★: ≥90% and fast; 2★: ≥75%; 1★: ≥50%; else 0 (not cleared).
   static int stars(double accuracy, int? avgMs, double difficulty) {

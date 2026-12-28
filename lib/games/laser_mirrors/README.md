@@ -14,3 +14,9 @@ level 21), loose mirrors from level 13 (two from level 23), 1 to 5 crystals.
 
 **Stars:** 3 up to 1.6x the fewest taps + 2 (shown on screen), 2 up to 3x + 4, otherwise 1.
 There is no way to fail.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above, up to 7
+mirrors past the last World. The tap limits shrink to 65% at the end, but never below one tap more
+than the best solution.
+
+**Modifiers:** upside down, fog, sharp, time bonus, negative.

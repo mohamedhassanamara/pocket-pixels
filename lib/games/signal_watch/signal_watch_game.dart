@@ -15,13 +15,28 @@ class SignalWatchGame extends MiniGame {
   String get tagline => 'Stay sharp for the rare signal.';
   @override
   String get howToPlay =>
-      'A radar shows one blip at a time.\nTap anywhere when you see the double diamond.\nLet every other shape pass.';
+      'A radar shows one blip at a time.\nTap anywhere when you see the shape at the top.\nLet every other shape pass.';
   @override
   GameCategory get category => GameCategory.focus;
   @override
   Sprite get iconSprite => SignalSprites.icon;
   @override
   List<Sprite> get sprites => SignalSprites.blips.values.toList();
+
+  @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.sway,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Blips fade sooner',
+    LevelModifier.decoys => 'Every other shape turns up',
+    _ => m.text,
+  };
 
   @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>

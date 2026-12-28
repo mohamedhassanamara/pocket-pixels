@@ -1,5 +1,28 @@
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_rules.dart';
 
+/// What makes a move of the Master Quest special.
+enum Trick {
+  none,
+
+  /// The ring stops on its way, then closes.
+  feint,
+
+  /// Who is hit loses MP as well.
+  sap,
+
+  /// Every ring of the row closes sooner than the one before.
+  hurry,
+
+  /// For a while only its weakness hurts it in full.
+  shell,
+
+  /// It fears something else from now on.
+  tide,
+
+  /// The ring cannot be seen at the end, but it can be counted.
+  hush,
+}
+
 /// Something a foe does on its turn.
 class Move {
   const Move(
@@ -11,6 +34,7 @@ class Move {
     this.heal = 0,
     this.gather = false,
     this.slow = false,
+    this.trick = Trick.none,
   });
 
   final String name;
@@ -27,6 +51,10 @@ class Move {
 
   /// The ring closes at another pace.
   final bool slow;
+  final Trick trick;
+
+  /// Whether there is a ring to meet.
+  bool get strikes => !gather && heal == 0 && trick != Trick.shell && trick != Trick.tide;
 }
 
 class FoeKind {

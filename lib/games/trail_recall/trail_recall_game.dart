@@ -25,6 +25,22 @@ class TrailRecallGame extends MiniGame {
   List<Sprite> get sprites => const [TrailSprites.walker, TrailSprites.flag];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'The hiker walks faster',
+    LevelModifier.marathon => 'Five trails instead of three',
+    LevelModifier.reverse => 'Walk from the flag back to the start',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       TrailRecallView(config: config, onFinish: onFinish);
 }

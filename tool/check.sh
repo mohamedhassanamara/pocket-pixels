@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 log=$(mktemp -d)
 dart format lib test >/dev/null
 flutter analyze >"$log/analyze" 2>&1 & a=$!
-flutter test >"$log/test" 2>&1 & t=$!
+flutter test --concurrency=10 >"$log/test" 2>&1 & t=$!
 wait $a; ra=$?
 wait $t; rt=$?
 tail -3 "$log/analyze"

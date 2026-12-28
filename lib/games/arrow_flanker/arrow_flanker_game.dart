@@ -41,6 +41,24 @@ class ArrowFlankerGame extends MiniGame {
   List<Sprite> get sprites => FlankerSprites.all;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+    LevelModifier.negative,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Less time per row',
+    LevelModifier.decoys => 'Nearly every row tries to mislead you',
+    LevelModifier.marathon => 'Eight more rows',
+    LevelModifier.reverse => 'Tap the opposite direction',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       ArrowFlankerView(config: config, onFinish: onFinish);
 }

@@ -79,15 +79,21 @@ abstract final class RainWindowGenerator {
     ],
   };
 
+  static int ringsFor(int tier) => 2 + (tier ~/ 5).clamp(0, 5);
+
   static RainLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final count = 2 + (c.levelIndex ~/ 5).clamp(0, 5);
+    final count = ringsFor(c.tier);
+    // Drawn arrangements first; from World 2 on two of three are new ones.
     final options = patterns[count]!;
-    final pattern = options[c.levelIndex % options.length];
-    final big = c.lerpInt(2, 4);
+    final drawn = c.levelIndex >= 20 && rng.chance(0.67) ? _arrange(rng, count) : null;
+    final pattern = drawn ?? options[c.levelIndex % options.length];
+    final flip = drawn == null && c.levelIndex >= 20 && rng.chance(0.5);
+    final big = c.lerpInt(2, 4).clamp(2, 5);
     final sizes = [for (var i = 0; i < count; i++) rng.range(i == 0 ? 2 : 1, big)];
     final rings = [
-      for (var i = 0; i < count; i++) (24.0 + pattern[i].$1 * 1.32, kGlassTop + 26 + pattern[i].$2 * 1.75, sizes[i]),
+      for (var i = 0; i < count; i++)
+        (24.0 + (flip ? 100 - pattern[i].$1 : pattern[i].$1) * 1.32, kGlassTop + 26 + pattern[i].$2 * 1.75, sizes[i]),
     ];
     // Every ring's water is split into drops, so the total always fits.
     final bits = <int>[];
@@ -112,6 +118,27 @@ abstract final class RainWindowGenerator {
       }
     }
     return RainLevel(rings, [for (final (i, s) in bits.indexed) (spots[i].$1, spots[i].$2, s)]);
+  }
+
+  /// A new arrangement: pairs mirrored left and right, and a ring in the
+  /// middle for odd counts. Null if the rings would not fit.
+  static List<(int, int)>? _arrange(SeededRng rng, int count) {
+    for (var tries = 0; tries < 12; tries++) {
+      final out = <(int, int)>[if (count.isOdd) (50, rng.range(4, 72))];
+      for (var n = 0; n < 40 && out.length < count; n++) {
+        final p = (rng.range(6, 37), rng.range(4, 72));
+        // In pixels one step sideways is 1.32 and one down is 1.75.
+        bool far((int, int) q) {
+          final dx = (p.$1 - q.$1) * 1.32;
+          final dy = (p.$2 - q.$2) * 1.75;
+          return dx * dx + dy * dy > 34 * 34;
+        }
+
+        if (out.every(far)) out.addAll([p, (100 - p.$1, p.$2)]);
+      }
+      if (out.length == count) return out;
+    }
+    return null;
   }
 }
 

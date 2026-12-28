@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
+import 'package:pocket_pixels/games/adventure/pixel_quest/quest_extras.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
@@ -41,6 +42,26 @@ enum QuestAttack {
 
   /// Calls two of the world's walkers.
   call,
+
+  // One more for every boss of the Master Quest.
+
+  /// A charge that turns round at the wall and comes back.
+  rebound,
+
+  /// Waves from both walls at once, twice.
+  pincer,
+
+  /// Three hops after the hero; waves roll out from the last landing.
+  march,
+
+  /// Things fall all over the arena, one column after another, but for a gap.
+  curtain,
+
+  /// Two fans of feathers, the second into the gaps of the first.
+  feathers,
+
+  /// A low ray, and a high one right after it.
+  cross,
 }
 
 class BossPlan {
@@ -94,9 +115,32 @@ const List<BossPlan> kBossPlans = [
 enum BossMode { enter, wait, tell, act, open, hit, beaten }
 
 class QuestBoss {
-  QuestBoss(this.sim, this.world) : plan = kBossPlans[world], hp = kBossPlans[world].hp {
+  QuestBoss(this.sim, this.world) : plan = sim.run.master ? masterPlan(world) : kBossPlans[world] {
+    hp = sim.run.options['hp']?.toInt() ?? plan.hp;
+    full = hp;
     x = left + 140;
     y = plan.flies ? hoverY : -30;
+  }
+
+  QuestBoss.copy(this.sim, QuestBoss o) : world = o.world, plan = o.plan {
+    hp = o.hp;
+    full = o.full;
+    closed = o.closed;
+    x = o.x;
+    y = o.y;
+    vx = o.vx;
+    vy = o.vy;
+    mode = o.mode;
+    timer = o.timer;
+    _turn = o._turn;
+    attack = o.attack;
+    only = o.only;
+    wind = o.wind;
+    marks.addAll(o.marks);
+    _aim = o._aim;
+    _start = o._start;
+    _count = o._count;
+    waves.addAll(o.waves);
   }
 
   static const List<String> names = [
@@ -106,7 +150,10 @@ class QuestBoss {
   final QuestSim sim;
   final int world;
   final BossPlan plan;
-  int hp;
+  late int hp;
+
+  /// Strength at the start; a challenge room may ask for less than the plan.
+  late final int full;
   bool closed = false;
 
   /// Bottom centre.
@@ -142,19 +189,25 @@ class QuestBoss {
   double get right => sim.arenaX + QuestSim.arenaWidth;
   double get floor => QuestSim.floorY;
   double get hoverY => floor - 84;
-  bool get second => hp * 2 <= plan.hp;
+  bool get second => hp * 2 <= full;
   bool get weak => mode == BossMode.open;
   bool get flash => mode == BossMode.hit && timer % 6 < 3;
   bool get angry => second;
-  bool get rayOn => mode == BossMode.act && (attack == QuestAttack.lowRay || attack == QuestAttack.highRay);
-  bool get rayAhead => mode == BossMode.tell && (attack == QuestAttack.lowRay || attack == QuestAttack.highRay);
+  bool get _ray => attack == QuestAttack.lowRay || attack == QuestAttack.highRay || attack == QuestAttack.cross;
+
+  /// The pause between the two rays of [QuestAttack.cross].
+  bool get _between => attack == QuestAttack.cross && timer > 20 && timer <= 20 + tellSteps;
+  bool get rayOn => mode == BossMode.act && _ray && !_between;
+  bool get rayAhead => _ray && (mode == BossMode.tell || mode == BossMode.act && _between);
+  bool get _lowNow =>
+      attack == QuestAttack.lowRay || attack == QuestAttack.cross && (mode != BossMode.act || timer <= 20);
   bool get hidden => mode == BossMode.act && attack == QuestAttack.sink && timer < _sinkUp;
-  double get rayTop => attack == QuestAttack.lowRay ? floor - 9 : floor - 34;
-  double get rayHeight => attack == QuestAttack.lowRay ? 9 : 16;
-  (String, double) get bar => (names[world], hp / plan.hp);
+  double get rayTop => _lowNow ? floor - 9 : floor - 34;
+  double get rayHeight => _lowNow ? 9 : 16;
+  (String, double) get bar => (names[world], hp / full);
 
   double get _pace => second ? 0.8 : 1;
-  int get tellSteps => (46 * _pace).round();
+  int get tellSteps => (46 * _pace * (sim.run.master ? kMasterTell : 1)).round();
   int get _sinkUp => (70 * _pace).round();
 
   void _to(BossMode m) {
@@ -227,7 +280,14 @@ class QuestBoss {
     marks.clear();
     _start = x;
     switch (attack) {
-      case QuestAttack.charge || QuestAttack.waves || QuestAttack.lowRay || QuestAttack.highRay || QuestAttack.bounce:
+      case QuestAttack.charge ||
+          QuestAttack.rebound ||
+          QuestAttack.waves ||
+          QuestAttack.lowRay ||
+          QuestAttack.highRay ||
+          QuestAttack.cross ||
+          QuestAttack.march ||
+          QuestAttack.bounce:
         // Start from the side farther from the hero.
         _start = sim.body.cx < (left + right) / 2 ? right - 15 : left + 15;
       case QuestAttack.rain:
@@ -235,6 +295,12 @@ class QuestBoss {
         for (var i = -1; i < 4; i++) {
           final m = left + shift + i * 48;
           if (m > left + 4 && m < right - 4) marks.add(m);
+        }
+      case QuestAttack.curtain:
+        // The gap is a short run away, towards the wider side.
+        final to = sim.body.cx + (sim.body.cx < (left + right) / 2 ? 52 : -52);
+        for (var m = left + 10; m < right - 4; m += 20) {
+          if ((m - to).abs() > 22) marks.add(m);
         }
       case _:
         break;
@@ -247,7 +313,7 @@ class QuestBoss {
     _count = 0;
     _aim = sim.body.cx;
     switch (attack) {
-      case QuestAttack.charge:
+      case QuestAttack.charge || QuestAttack.rebound:
         vx = _dir * (second ? 165 : 140);
         sim.cue(Sfx.whoosh);
       case QuestAttack.slam:
@@ -263,7 +329,7 @@ class QuestBoss {
         vy = -330;
       case QuestAttack.sink:
         sim.puff(x, y, 2, count: 14, sfx: Sfx.whoosh);
-      case QuestAttack.lowRay || QuestAttack.highRay:
+      case QuestAttack.lowRay || QuestAttack.highRay || QuestAttack.cross:
         sim.cue(Sfx.whoosh, shake: 1, haptic: Haptic.medium);
       case _:
         break;
@@ -389,6 +455,68 @@ class QuestBoss {
           sim.cue(Sfx.chime3);
         }
         if (timer > 40) _to(BossMode.open);
+      case QuestAttack.rebound:
+        if (_count > 0 && _count < 28) {
+          // Shakes its head, then comes back.
+          if (++_count == 28) {
+            vx = -vx;
+            sim.cue(Sfx.whoosh);
+          }
+          return;
+        }
+        x += vx * kStep;
+        if (x < left + 14 || x > right - 14) {
+          x = x.clamp(left + 14, right - 14);
+          sim.cue(Sfx.bump, shake: 3, haptic: Haptic.heavy);
+          if (_count == 0) {
+            _count = 1;
+          } else {
+            _to(BossMode.open);
+          }
+        }
+      case QuestAttack.pincer:
+        if (timer == 1 || timer == 96) {
+          waves.addAll([(left + 2, 1), (right - 2, -1)]);
+          sim.cue(Sfx.bump, shake: 2, haptic: Haptic.medium);
+        }
+        if (timer > 200) _to(BossMode.open);
+      case QuestAttack.march:
+        if (timer == 1 || y >= floor && vy > 0) {
+          if (timer > 1) {
+            y = floor;
+            _count++;
+            sim.cue(Sfx.bump, shake: 2);
+          }
+          if (_count >= 3) {
+            _slamDown(both: true);
+            _to(BossMode.open);
+            return;
+          }
+          vx = _dir * 58;
+          vy = -300;
+        }
+        vy += 620 * kStep;
+        x = (x + vx * kStep).clamp(left + 14, right - 14);
+        y = math.min(floor, y + vy * kStep);
+      case QuestAttack.curtain:
+        if (timer % 7 == 1 && _count < marks.length) _drop(marks[_count++]);
+        if (_count >= marks.length && timer > marks.length * 7 + 64) {
+          marks.clear();
+          _to(BossMode.open);
+        }
+      case QuestAttack.feathers:
+        if (timer == 1 || timer == 58) {
+          _aim = timer == 1 ? 0 : 23;
+          for (var i = -3; i <= 3; i++) {
+            sim.shots.add(Shot(x, y - 6, i * 46 + _aim, 88, gravity: 20));
+          }
+          sim.cue(Sfx.whoosh);
+        }
+        if (timer > 130) _to(BossMode.open);
+      case QuestAttack.cross:
+        if (timer == 21) sim.cue(Sfx.chime1);
+        if (timer == 21 + tellSteps) sim.cue(Sfx.whoosh, shake: 1, haptic: Haptic.medium);
+        if (timer > 60 + tellSteps) _to(BossMode.open);
     }
   }
 

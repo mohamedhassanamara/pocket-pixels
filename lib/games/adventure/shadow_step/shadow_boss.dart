@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
+import 'package:pocket_pixels/games/adventure/shadow_step/shadow_extras.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_guard.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_map.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_sim.dart';
@@ -24,6 +25,17 @@ enum Sense {
 
   /// Helpers run along marked rows.
   runners,
+
+  // --- only in the Master Quest ---
+
+  /// The opposite of [listen]: whoever stands still is noticed.
+  fidget,
+
+  /// A curtain of light is drawn across the hall. It is thin: walk towards it.
+  curtain,
+
+  /// The whole hall lights up for a moment. Only behind a crate is it dark.
+  flare,
 }
 
 class HeistPlan {
@@ -50,7 +62,9 @@ const List<HeistPlan> kHeists = [
 enum HeistMode { enter, wait, tell, act, beaten }
 
 class ShadowBoss {
-  ShadowBoss(this.sim, this.world) : plan = kHeists[world], total = sim.map.loot.length {
+  ShadowBoss(this.sim, this.world)
+    : plan = sim.run.master ? masterHeist(world) : kHeists[world],
+      total = sim.map.loot.length {
     final (bx, by) = sim.map.boss!;
     x = (bx + 0.5) * kFloorTile;
     y = (by + 0.5) * kFloorTile;
@@ -83,6 +97,17 @@ class ShadowBoss {
   Sense? only;
 
   static const int tellSteps = 54;
+
+  /// Length of the warning; shorter in the Master Quest.
+  late final int tell = (tellSteps * (sim.run.master ? kMasterTell : 1)).round();
+  static const int flareWarn = 96;
+  static const int flareOn = 24;
+  static const double curtainPace = 50 / 60;
+  static const double curtainSize = 8;
+
+  /// Middle of the curtain, and the way it goes.
+  double curtain = 0;
+  int curtainWay = 1;
   static const int tileWarn = 56;
   static const int tileOn = 44;
   static const double spotSize = 19;
@@ -126,7 +151,7 @@ class ShadowBoss {
         if (timer > (second ? 50 : 80)) _to(HeistMode.tell);
       case HeistMode.tell:
         if (timer == 1) sim.cue(Sfx.chime1);
-        if (timer >= tellSteps) {
+        if (timer >= tell) {
           _to(HeistMode.act);
           _begin();
         }
@@ -153,12 +178,18 @@ class ShadowBoss {
     angle = math.atan2(b.cy - y, b.cx - x) + math.pi;
     ring = 8;
     half = 0;
+    _draw(b.cx < width / 2 ? -1 : 1);
     lights = [(24, 30), (width - 24, 30), if (second) (width / 2, depth - 40)];
     // Never right on top of the hero, nor in the way out of its corner.
     lights = [
       for (final (lx, ly) in lights)
         if ((lx - b.cx).abs() + (ly - b.cy).abs() < 70) (width - lx, (ly + depth / 2) % depth) else (lx, ly),
     ];
+  }
+
+  void _draw(int way) {
+    curtainWay = way;
+    curtain = way > 0 ? 0 : width;
   }
 
   void _act() {
@@ -196,11 +227,32 @@ class ShadowBoss {
           if (half >= (second ? 4 : 3)) _to(HeistMode.wait);
         }
         if (timer % (tileWarn + tileOn) == tileWarn) sim.cue(Sfx.whoosh);
+      case Sense.fidget:
+        if (timer % 20 == 1) sim.cue(Sfx.tick);
+        if (timer > (second ? 150 : 110)) _to(HeistMode.wait);
+      case Sense.curtain:
+        curtain += curtainWay * curtainPace;
+        if (curtain < 0 || curtain > width) {
+          half++;
+          if (half >= (second ? 2 : 1)) {
+            _to(HeistMode.wait);
+          } else {
+            _draw(-curtainWay);
+          }
+        }
+      case Sense.flare:
+        if (timer % (flareWarn + flareOn) == flareWarn) sim.cue(Sfx.whoosh);
+        if (timer % (flareWarn + flareOn) == 0) {
+          half++;
+          if (half >= (second ? 2 : 1)) _to(HeistMode.wait);
+        }
     }
   }
 
   /// Whether the marked parts are on, not only announced.
   bool get lit => mode == HeistMode.act && timer % (tileWarn + tileOn) >= tileWarn;
+
+  bool get flares => mode == HeistMode.act && timer % (flareWarn + flareOn) >= flareWarn;
 
   /// Whether a part of the floor belongs to the half that is next.
   bool inHalf(double px, double py) {
@@ -239,6 +291,12 @@ class ShadowBoss {
         return lit && inHalf(px, py);
       case Sense.runners:
         return lit && inLane(py) && (px - runnerX).abs() < 16;
+      case Sense.fidget:
+        return !moving;
+      case Sense.curtain:
+        return (px - curtain).abs() < curtainSize;
+      case Sense.flare:
+        return flares && sim.map.clear(x, y, px, py);
     }
   }
 

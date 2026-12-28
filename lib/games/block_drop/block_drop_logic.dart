@@ -131,47 +131,89 @@ class BlockBoard {
     return cleared;
   }
 
-  /// Fills the bottom [count] rows with grey junk, one gap per row.
-  void addGarbage(int count, SeededRng rng) {
+  static const junk = 8;
+
+  /// Rows that still hold junk.
+  int get junkRows {
+    var n = 0;
+    for (var y = 0; y < rows; y++) {
+      if (cells.sublist(y * cols, (y + 1) * cols).contains(junk)) n++;
+    }
+    return n;
+  }
+
+  /// Fills the bottom [count] rows with grey junk, each with a gap of [gap]
+  /// cells that moves from row to row with the chance [wander].
+  void addGarbage(int count, SeededRng rng, {double wander = 1, int gap = 1}) {
+    var hole = rng.nextInt(cols - gap + 1);
     for (var y = rows - count; y < rows; y++) {
-      final hole = rng.nextInt(cols);
+      if (rng.chance(wander)) hole = rng.nextInt(cols - gap + 1);
       for (var x = 0; x < cols; x++) {
-        set(x, y, x == hole ? 0 : 8);
+        set(x, y, x >= hole && x < hole + gap ? 0 : junk);
       }
     }
   }
 }
 
-enum MissionKind { lines, survive, endless }
+enum MissionKind { lines, survive, dig, endless }
 
 class BlockMission {
-  const BlockMission({required this.kind, required this.target, required this.gravity, required this.garbage});
+  const BlockMission({
+    required this.kind,
+    required this.target,
+    required this.gravity,
+    required this.garbage,
+    this.wander = 1,
+    this.tight = 1,
+  });
 
   final MissionKind kind;
 
-  /// Lines to clear, or seconds to survive.
+  /// Lines to clear, seconds to survive or junk rows to dig out.
   final int target;
 
   /// Seconds per row of fall at the start.
   final double gravity;
   final int garbage;
 
+  /// How often the gap of the junk moves from one row to the next.
+  final double wander;
+
+  /// Lowers the times for stars in later Worlds.
+  final double tight;
+
   static const timeLimit = 270.0;
 
   factory BlockMission.forLevel(LevelConfig c) {
     if (c.isEndless) return const BlockMission(kind: MissionKind.endless, target: 0, gravity: 0.8, garbage: 0);
-    final survive = c.levelIndex % 3 == 2;
+    // Every World starts the round of missions one place further.
+    final kind = const [
+      MissionKind.lines,
+      MissionKind.lines,
+      MissionKind.survive,
+      MissionKind.lines,
+      MissionKind.dig,
+    ][(c.levelIndex + c.levelIndex ~/ 20) % 5];
+    final longer = c.longer ? 1.25 : 1;
+    final rows = (c.lerp(3, 8) * longer).round().clamp(3, 10);
     return BlockMission(
-      kind: survive ? MissionKind.survive : MissionKind.lines,
-      target: survive ? c.lerpInt(40, 120) : c.lerpInt(4, 20),
-      gravity: c.lerp(0.75, 0.18),
-      garbage: c.lerpInt(0, 6),
+      kind: kind,
+      target: switch (kind) {
+        MissionKind.survive => (c.lerp(40, 120) * longer).round().clamp(40, 180),
+        MissionKind.dig => rows,
+        _ => (c.lerp(4, 20) * longer).round().clamp(4, 28),
+      },
+      gravity: math.max(0.11, c.lerp(0.75, 0.18) * c.pace),
+      garbage: kind == MissionKind.dig ? rows : c.lerpInt(0, 6).clamp(0, 7),
+      wander: kind == MissionKind.dig ? c.lerp(0.25, 0.7) : 1,
+      tight: c.tight(0.25),
     );
   }
 
   /// Stars: lines missions by time, survive missions by lines cleared.
   int stars({required double seconds, required int lines}) => switch (kind) {
-    MissionKind.lines => starsLowerBetter(seconds, target * 7, target * 12),
+    MissionKind.lines => starsLowerBetter(seconds, target * 7 * tight, target * 12 * tight),
+    MissionKind.dig => starsLowerBetter(seconds, target * 10 * tight, target * 18 * tight),
     MissionKind.survive => starsHigherBetter(lines, target / 10, target / 20),
     MissionKind.endless => starsHigherBetter(lines, 40, 20),
   };
@@ -181,7 +223,15 @@ class BlockMission {
 /// Pure Dart; [step] does not allocate.
 class BlockEngine {
   BlockEngine(this.mission, {required int seed}) : bag = SevenBag(seed) {
-    if (mission.garbage > 0) board.addGarbage(mission.garbage, SeededRng(seed ^ 0x9e37));
+    if (mission.garbage > 0) {
+      board.addGarbage(
+        mission.garbage,
+        SeededRng(seed ^ 0x9e37),
+        wander: mission.wander,
+        gap: mission.kind == MissionKind.dig ? 2 : 1,
+      );
+      junkLeft = mission.garbage;
+    }
     nextShape = bag.next();
     _spawn();
   }
@@ -206,6 +256,9 @@ class BlockEngine {
   double _lock = 0;
   bool toppedOut = false;
 
+  /// Junk rows that still have to go.
+  int junkLeft = 0;
+
   /// Rows flashing before they are removed; empty when none.
   final List<int> clearing = [];
   double clearTimer = 0;
@@ -223,15 +276,21 @@ class BlockEngine {
   bool get won => switch (mission.kind) {
     MissionKind.lines => lines >= mission.target,
     MissionKind.survive => elapsed >= mission.target,
+    MissionKind.dig => junkLeft == 0,
     MissionKind.endless => false,
   };
 
-  bool get lost => toppedOut || (mission.kind == MissionKind.lines && elapsed >= BlockMission.timeLimit && !won);
+  bool get lost =>
+      toppedOut ||
+      ((mission.kind == MissionKind.lines || mission.kind == MissionKind.dig) &&
+          elapsed >= BlockMission.timeLimit &&
+          !won);
   bool get over => won || lost;
 
   double get progress => switch (mission.kind) {
     MissionKind.lines => (lines / mission.target).clamp(0.0, 1.0),
     MissionKind.survive => (elapsed / mission.target).clamp(0.0, 1.0),
+    MissionKind.dig => 1 - junkLeft / mission.target,
     MissionKind.endless => 0,
   };
 
@@ -342,6 +401,11 @@ class BlockEngine {
       _spawn();
       return;
     }
+    junkLeft =
+        board.junkRows -
+        clearing
+            .where((y) => board.cells.sublist(y * board.cols, (y + 1) * board.cols).contains(BlockBoard.junk))
+            .length;
     evLines = clearing.length;
     lines += clearing.length;
     score += lineScores[math.min(4, clearing.length)];

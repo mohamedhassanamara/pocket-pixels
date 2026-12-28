@@ -19,7 +19,7 @@ class LaserMirrorsView extends StatefulWidget {
 
 @visibleForTesting
 class LaserMirrorsViewState extends GameLoopState<LaserMirrorsView> {
-  late final LaserMirrors game = LaserMirrors(LaserGenerator.generate(widget.config));
+  late final LaserMirrors game = LaserMirrors(LaserGenerator.generate(widget.config), tight: widget.config.tight(0.35));
   final ValueNotifier<int> _frame = ValueNotifier(0);
   double _finishIn = -1;
 

@@ -21,6 +21,8 @@ class _ColorClashViewState extends GameLoopState<ColorClashView> {
   late final ColorClashLogic logic = ColorClashLogic(ColorClashGenerator.generate(widget.config));
   final Map<int, TextPainter> _words = {};
   late final TextPainter _ready = _text('READY', 16, pc(P.white));
+  late final TextPainter _askInk = _text('TAP THE INK', 8, pc(P.grey));
+  late final TextPainter _askWord = _text('TAP THE WORD', 8, pc(P.navy));
   late final TextPainter _late = _text('TOO SLOW', 8, pc(P.yellow));
   double _finishTimer = -1;
 
@@ -43,7 +45,7 @@ class _ColorClashViewState extends GameLoopState<ColorClashView> {
 
   @override
   void dispose() {
-    for (final t in [..._words.values, _ready, _late]) {
+    for (final t in [..._words.values, _ready, _late, _askInk, _askWord]) {
       t.dispose();
     }
     super.dispose();
@@ -121,6 +123,7 @@ class _ColorClashViewState extends GameLoopState<ColorClashView> {
           word: showWord ? _word(logic.trial) : null,
           ready: logic.phase == ClashPhase.ready ? _ready : null,
           late: _late,
+          rule: !logic.level.showsRule ? null : (logic.trial.askWord ? _askWord : _askInk),
           shapeMode: scope.shapeMode,
           shake: shakeOffset,
         ),
@@ -135,6 +138,7 @@ class _ClashPainter extends CustomPainter {
     required this.word,
     required this.ready,
     required this.late,
+    required this.rule,
     required this.shapeMode,
     required this.shake,
   });
@@ -143,6 +147,9 @@ class _ClashPainter extends CustomPainter {
   final TextPainter? word;
   final TextPainter? ready;
   final TextPainter late;
+
+  /// What this trial asks for, when that changes within the level.
+  final TextPainter? rule;
   final bool shapeMode;
   final Offset shake;
 
@@ -166,6 +173,15 @@ class _ClashPainter extends CustomPainter {
     final feedback = logic.phase == ClashPhase.feedback;
     if (w != null) {
       final trial = logic.trial;
+      final ask = rule;
+      if (ask != null) {
+        // The word rule comes on a bright strip, so it can't be missed.
+        if (trial.askWord) {
+          _fill.color = pc(P.sand);
+          canvas.drawRect(const Rect.fromLTWH(16, 58, 148, 14), _fill);
+        }
+        ask.paint(canvas, Offset((90 - ask.width / 2).roundToDouble(), 61));
+      }
       final wordY = shapeMode ? 80.0 : 96.0;
       if (!feedback || logic.lastResult != ClashEvent.timeout) {
         w.paint(canvas, Offset((90 - w.width / 2).roundToDouble(), wordY));

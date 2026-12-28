@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_guard.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_rooms.dart';
 
@@ -12,17 +13,35 @@ const int kBarrierOff = 96;
 
 /// All rooms of a route, stacked upwards into one map.
 class ShadowMap {
-  ShadowMap(String route) {
+  /// [skills] makes guards better at their job. With [gates], one doorway in
+  /// so many gets a light barrier, chosen by [seed]. [hounds] puts a hound in
+  /// the place of every watchman.
+  ShadowMap(
+    String route, {
+    Map<GuardKind, GuardSkill> skills = const {},
+    int gates = 0,
+    int seed = 0,
+    bool hounds = false,
+  }) {
     final rows = <String>[];
+    final rng = SeededRng(seed * 131 + 7);
     // The first room of the route is at the bottom.
     for (final c in route.split('').reversed) {
       final room = ShadowRooms.all[c]!;
       final top = rows.length;
       rows.addAll(room.rows);
+      // Barriers go off for a second and a half, so a doorway with one only
+      // asks for patience. Places of rest stay open.
+      if (gates > 0 && c != '|' && room.rows.first == ShadowRooms.gate && rng.nextInt(gates) == 0) {
+        rows[top] = barrierGate;
+      }
       room.patrols.forEach((glyph, round) {
         for (final (y, r) in room.rows.indexed) {
           final x = r.indexOf(glyph);
-          if (x >= 0) guards.add(Guard(GuardKind.of(glyph), x, top + y, round));
+          if (x < 0) continue;
+          final usual = GuardKind.of(glyph);
+          final kind = hounds && usual == GuardKind.watch ? GuardKind.hound : usual;
+          guards.add(Guard(kind, x, top + y, round, skill: skills[kind] ?? GuardSkill.usual));
         }
       });
     }
@@ -55,6 +74,8 @@ class ShadowMap {
     // Secrets count from the start of the stage on.
     secrets.sort((a, b) => b.$2 - a.$2);
   }
+
+  static const String barrierGate = '######===######';
 
   final List<List<String>> cells = [];
   final List<Guard> guards = [];

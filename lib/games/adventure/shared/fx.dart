@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
@@ -89,7 +90,8 @@ class StageFx {
       );
     }
     for (final w in _words) {
-      w.painter.paint(canvas, Offset((w.x - w.painter.width / 2).roundToDouble(), w.y.roundToDouble()));
+      final at = Offset((w.x - w.painter.width / 2).roundToDouble(), w.y.roundToDouble());
+      Mirror.upright(canvas, at.dx, w.painter.width, () => w.painter.paint(canvas, at));
     }
   }
 

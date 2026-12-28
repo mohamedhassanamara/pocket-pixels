@@ -5,16 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
+import 'package:pocket_pixels/games/adventure/shared/adventure_daily.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
 import 'package:pocket_pixels/games/adventure/shared/fx.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
 import 'package:pocket_pixels/games/adventure/shared/pad.dart';
 import 'package:pocket_pixels/games/adventure/shared/scene.dart';
+import 'package:pocket_pixels/games/adventure/shared/stage_play.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_loop.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -24,10 +29,10 @@ enum _Part { before, play, ending, credits }
 
 /// One visit to a stage: story, play, ending, saving.
 class CampaignPage extends ConsumerStatefulWidget {
-  const CampaignPage({required this.game, required this.stage, required this.onFinish, super.key});
+  const CampaignPage({required this.game, required this.config, required this.onFinish, super.key});
 
   final CampaignGame game;
-  final StageSpec stage;
+  final LevelConfig config;
   final FinishCallback onFinish;
 
   @override
@@ -37,7 +42,9 @@ class CampaignPage extends ConsumerStatefulWidget {
 @visibleForTesting
 class CampaignPageState extends ConsumerState<CampaignPage> {
   CampaignSpec get spec => widget.game.spec;
-  StageSpec get stage => widget.stage;
+  late final PlayKind kind = PlayKind.of(widget.config.mode);
+
+  StageSpec get stage => sim.stage;
 
   late final StageSim sim = _createSim();
   late final List<Scene> _before = _scenesBefore();
@@ -45,22 +52,36 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
   LevelResult? _result;
 
   StageSim _createSim() {
-    final c = ref.read(progressProvider).peekCampaign(widget.game.id);
-    return widget.game.createSim(
-      StageRun(
-        stage,
-        found: c?.secret(stage.index) ?? 0,
-        // A copy, so leaving a stage changes nothing.
-        data: jsonDecode(jsonEncode(c?.data ?? const <String, dynamic>{})) as Map<String, dynamic>,
-      ),
-    );
+    final p = ref.read(progressProvider);
+    final c = p.peekCampaign(widget.game.id);
+    final i = widget.config.levelIndex;
+    // A copy, so leaving a stage changes nothing.
+    final data = jsonDecode(jsonEncode(c?.data ?? const <String, dynamic>{})) as Map<String, dynamic>;
+    final StageRun run;
+    switch (kind) {
+      case PlayKind.campaign:
+        run = StageRun(spec.stageAt(i), found: c?.secret(i) ?? 0, data: data);
+      case PlayKind.master:
+        run = StageRun(spec.stages[i], found: c?.masterSecrets[i] ?? 0, data: data, kind: kind);
+      case PlayKind.trial:
+        run = StageRun(spec.stages[i], data: data, kind: kind);
+      case PlayKind.room:
+        final r = spec.rooms[i];
+        run = StageRun.room(r, spec.stages[r.stage], data: data);
+      case PlayKind.daily:
+        final daily = AdventureDaily.of(p, gameRegistry, i);
+        final s = daily.game.id == widget.game.id ? daily.stage : spec.stages.first;
+        run = StageRun(s, data: data, kind: kind, rule: daily.twist.ruleFor(s), mirrored: daily.twist.mirrored);
+    }
+    return widget.game.createSim(run);
   }
 
   List<Scene> _scenesBefore() {
+    if (kind != PlayKind.campaign && kind != PlayKind.master) return const [];
     final c = ref.read(progressProvider).peekCampaign(widget.game.id);
     final boss = spec.worlds[stage.world].boss;
     return [
-      if (stage.index == 0 && !(c?.introSeen ?? false)) ...spec.intro,
+      if (kind == PlayKind.campaign && stage.index == 0 && !(c?.introSeen ?? false)) ...spec.intro,
       if (stage.isBoss)
         Scene(
           spec.worlds[stage.world].scene.plus([
@@ -73,7 +94,7 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
   }
 
   void _startPlay() {
-    if (stage.index == 0) {
+    if (kind == PlayKind.campaign && stage.index == 0) {
       ref.read(progressProvider.notifier).update((p) => p.campaign(widget.game.id).introSeen = true);
     }
     // Reading the story does not count: stars use the time in the stage.
@@ -82,6 +103,55 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
   }
 
   void _stageOver() {
+    switch (kind) {
+      case PlayKind.campaign:
+        _campaignOver();
+      case PlayKind.master:
+        final first = !(ref.read(progressProvider).peekCampaign(widget.game.id)?.masterSeen ?? false);
+        final last = stage.index == kCampaignStages - 1 && sim.won;
+        final goals = ref.read(progressProvider.notifier).update((p) {
+          final c = p.campaign(widget.game.id);
+          if (last) c.masterSeen = true;
+          return CampaignRules.recordMaster(c, sim);
+        });
+        _result = _resultOf(sim.won ? Goal.count(goals) : 0, {'goals': goals, 'swiftSeconds': stage.targetSeconds});
+        if (last && first && spec.masterEnding.isNotEmpty) {
+          setState(() => _part = _Part.ending);
+        } else {
+          widget.onFinish(_result!);
+        }
+      case PlayKind.trial:
+        final ms = (sim.time * 1000).round();
+        var place = 0;
+        if (sim.won) {
+          place = ref
+              .read(progressProvider.notifier)
+              .update((p) => CampaignRules.recordTrial(p.campaign(widget.game.id), stage.index, ms));
+        }
+        final best = ref.read(progressProvider).peekCampaign(widget.game.id)?.boards[stage.index]?.first;
+        widget.onFinish(
+          _resultOf(sim.won ? spec.trial(stage.index).medal(sim.time) : 0, {
+            'place': place,
+            'trialMs': ?sim.won ? ms : null,
+            'bestMs': ?best,
+          }),
+        );
+      case PlayKind.room:
+        widget.onFinish(_resultOf(CampaignRules.roomStars(spec.rooms[widget.config.levelIndex], sim), const {}));
+      case PlayKind.daily:
+        widget.onFinish(_resultOf(CampaignRules.dailyStars(sim), const {}));
+    }
+  }
+
+  LevelResult _resultOf(int stars, Map<String, num> stats) => LevelResult(
+    completed: sim.won,
+    stars: stars,
+    score: CampaignRules.scoreOf(sim),
+    time: Duration(milliseconds: (sim.time * 1000).round()),
+    stats: {...stats, 'falls': sim.falls, if (sim.ruleBroken) 'ruleBroken': 1},
+  );
+
+  void _campaignOver() {
     final first = !(ref.read(progressProvider).peekCampaign(widget.game.id)?.endingSeen ?? false);
     final last = stage.index == kCampaignStages - 1;
     final key = stage.mode?.recordKey(stage.variant);
@@ -144,10 +214,10 @@ class CampaignPageState extends ConsumerState<CampaignPage> {
         return StageView(game: widget.game, sim: sim, onOver: _stageOver);
       case _Part.ending:
         return ScenePlayer(
-          scenes: spec.ending,
+          scenes: kind == PlayKind.master ? spec.masterEnding : spec.ending,
           still: still,
           onLine: () => scope.sfx(Sfx.tick),
-          onDone: () => setState(() => _part = _Part.credits),
+          onDone: () => kind == PlayKind.master ? widget.onFinish(_result!) : setState(() => _part = _Part.credits),
         );
       case _Part.credits:
         return CreditsRoll(
@@ -175,6 +245,14 @@ class StageView extends ConsumerStatefulWidget {
 @visibleForTesting
 class StageViewState extends ConsumerState<StageView> with SingleTickerProviderStateMixin, GameLoopMixin<StageView> {
   StageSim get sim => widget.sim;
+
+  /// Time trials of games with ghosts keep the best run and race it.
+  late final bool _haunted = sim.run.kind == PlayKind.trial && sim.ghostPose != null;
+  late final String _ghostKey = '${widget.game.id}.${sim.stage.index}';
+  late final GhostTape? _ghost = !_haunted
+      ? null
+      : GhostTape.tryDecode(ref.read(progressRepositoryProvider).ghost(_ghostKey));
+  final GhostTape _tape = GhostTape();
   late final StageArtist _artist = widget.game.createArtist(sim);
   late final PadInput pad = PadInput(PadGeometry(widget.game.padFor(sim.stage), ref.read(progressProvider).settings));
   late final PadPainter _padPainter = PadPainter(pad);
@@ -223,13 +301,20 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
         _freeze--;
         continue;
       }
-      sim.advance(pad.take());
+      var input = pad.take();
+      if (sim.run.mirrored) input = _turned(input);
+      if (_haunted) input = GhostTape.rounded(input);
+      sim.advance(input);
+      if (_haunted && !sim.failed && _overIn < 0) _tape.add(input, sim.ghostPose!);
       if (sim.cues.isNotEmpty) _play();
     }
     _fx.update(dt);
     scope.progress.value = sim.progress.clamp(0, 1);
     if (_overIn < 0 && (sim.won || sim.failed)) {
       _overIn = sim.won && sim.stage.isBoss ? 1.6 : 0.7;
+      if (sim.won && _haunted && _tape.steps < (_ghost?.steps ?? 1 << 30)) {
+        unawaited(ref.read(progressRepositoryProvider).saveGhost(_ghostKey, _tape.encode()));
+      }
       if (sim.won && sim.stage.isBoss) scope.audio.playNotes('victory', victoryJingle());
     }
     if (_overIn > 0) {
@@ -242,6 +327,17 @@ class StageViewState extends ConsumerState<StageView> with SingleTickerProviderS
     }
     _frame.value++;
   }
+
+  /// Turns the input of a mirrored stage round.
+  static StagePad _turned(StagePad p) => StagePad(
+    x: -p.x,
+    y: p.y,
+    held: p.held,
+    pressed: p.pressed,
+    drag: Offset(-p.drag.dx, p.drag.dy),
+    taps: [for (final t in p.taps) Offset(kGameSize.width - t.dx, t.dy)],
+    touching: p.touching,
+  );
 
   void _play() {
     for (final c in sim.cues) {
@@ -276,10 +372,18 @@ class _StagePainter extends CustomPainter {
     canvas
       ..save()
       ..translate(o.dx, o.dy);
-    v._artist.paint(
-      canvas,
-      StageLook(time: v.loopTime, reduceMotion: v.scope.reduceMotion, shapeMode: v.scope.shapeMode, fx: v._fx),
+    final look = StageLook(
+      time: v.loopTime,
+      reduceMotion: v.scope.reduceMotion,
+      shapeMode: v.scope.shapeMode,
+      fx: v._fx,
+      ghost: v._ghost?.at(v.sim.frame),
     );
+    if (v.sim.run.mirrored) {
+      Mirror.paint(canvas, () => v._artist.paint(canvas, look));
+    } else {
+      v._artist.paint(canvas, look);
+    }
     canvas.restore();
     v._padPainter.paint(canvas);
   }

@@ -8,7 +8,11 @@ class MarketLevel {
     required this.cols,
     required this.ordered,
     required this.memoTime,
+    this.backwards = false,
   });
+
+  /// Whether the last food of the list comes first.
+  final bool backwards;
 
   /// Food ids to remember, in listed order.
   final List<int> list;
@@ -22,6 +26,9 @@ class MarketLevel {
 
   /// Seconds the list is shown before picking starts automatically.
   final double memoTime;
+
+  /// Place on the list of the [n]th food to pick.
+  int wanted(int n) => backwards ? list.length - 1 - n : n;
 
   int get rows => shelf.length ~/ cols;
 }
@@ -39,9 +46,10 @@ abstract final class MarketGenerator {
 
   static MarketLevel generate(LevelConfig config, {required int foodCount}) {
     final rng = SeededRng(config.seed);
-    final level = config.isEndless ? 15 : config.levelIndex;
+    final level = config.tier;
     final (cols, rows) = shelfFor(level);
-    final listLen = config.lerpInt(3, 8);
+    final listLen = config.lerpInt(3, 8).clamp(3, 8);
+    final backwards = config.has(LevelModifier.reverse);
     final shelf = rng.sample(List.generate(foodCount, (i) => i), cols * rows);
     // The first listLen sampled ids form the list; the rest are decoys.
     final list = shelf.take(listLen).toList();
@@ -50,8 +58,9 @@ abstract final class MarketGenerator {
       list: list,
       shelf: shelf,
       cols: cols,
-      ordered: level >= orderedFrom,
-      memoTime: 1.5 + listLen * config.lerp(1.6, 1.1),
+      ordered: level >= orderedFrom || backwards,
+      backwards: backwards,
+      memoTime: (1.5 + listLen * config.lerp(1.6, 1.1)) * config.pace,
     );
   }
 }
@@ -116,7 +125,7 @@ class MarketLogic {
       wrong.add(slot);
       return miss(PickOutcome.wrong);
     }
-    if (level.ordered && listIndex != nextIndex) return miss(PickOutcome.outOfOrder);
+    if (level.ordered && listIndex != level.wanted(nextIndex)) return miss(PickOutcome.outOfOrder);
     picked.add(slot);
     if (picked.length == level.list.length) {
       phase = MarketPhase.done;

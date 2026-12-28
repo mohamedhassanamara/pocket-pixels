@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
+import 'package:pocket_pixels/games/adventure/mine_runner/runner_extras.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_map.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_sim.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
@@ -30,6 +31,26 @@ enum RunnerAttack {
 
   /// A swarm at head height that takes its time.
   swarm,
+
+  // One more for every boss of the Master Quest, see `kMasterVolleys`.
+
+  /// A rock, and a beam close behind it: jump, then dive.
+  lurch,
+
+  /// Spores on three steps: over the first, under the second, let the third be.
+  stairs,
+
+  /// Quick shards in pairs.
+  shards,
+
+  /// A long, low flame.
+  flare,
+
+  /// Bubbles that bounce, one low and one high.
+  bubbles,
+
+  /// Knock, knock, and after a pause another one from above.
+  knock,
 }
 
 class RunnerPlan {
@@ -71,7 +92,7 @@ enum RunnerMode { enter, wait, tell, act, open, beaten }
 class Hazard {
   Hazard(this.look, this.x, this.top, this.bottom, this.vx, {this.wide = 6, this.wave = 0});
 
-  /// 0 rock, 1 beam, 2 pillar, 3 flyer, 4 arm.
+  /// 0 rock, 1 beam, 2 pillar, 3 flyer, 4 arm, 5 flame, 6 bubble.
   final int look;
   double x;
 
@@ -85,10 +106,34 @@ class Hazard {
   final double wave;
   int age = 0;
 
+  Hazard copy() => Hazard(look, x, top, bottom, vx, wide: wide, wave: wave)..age = age;
+
   double get up => upIn(0);
 
   /// Height it bounces to, some steps from now.
   double upIn(int steps) => wave == 0 ? 0 : math.sin((age + steps) / 60 * 3.0 * math.pi / 1.55).abs() * wave;
+}
+
+/// One thing of a [Volley]: when it is thrown, and what.
+class Throw {
+  const Throw(this.at, this.look, this.top, this.bottom, {this.wide = 6, this.wave = 0, this.fast = 1});
+
+  final int at;
+  final int look;
+  final double top;
+  final double bottom;
+  final double wide;
+  final double wave;
+  final double fast;
+}
+
+/// An attack written down as data.
+class Volley {
+  const Volley(this.steps, this.list);
+
+  /// Steps until it may start again.
+  final int steps;
+  final List<Throw> list;
 }
 
 /// A glowing ore: catch it and it flies at the boss.
@@ -101,7 +146,26 @@ class Spark {
 }
 
 class RunnerBoss {
-  RunnerBoss(this.sim, this.world) : plan = kRunnerPlans[world], hp = kRunnerPlans[world].hp;
+  RunnerBoss(this.sim, this.world) : plan = sim.run.master ? masterPlan(world) : kRunnerPlans[world] {
+    hp = sim.run.options['hp']?.toInt() ?? plan.hp;
+    full = hp;
+  }
+
+  RunnerBoss.copy(this.sim, RunnerBoss o) : world = o.world, plan = o.plan {
+    hp = o.hp;
+    full = o.full;
+    x = o.x;
+    up = o.up;
+    mode = o.mode;
+    timer = o.timer;
+    flash = o.flash;
+    _turn = o._turn;
+    _count = o._count;
+    attack = o.attack;
+    only = o.only;
+    hazards.addAll([for (final h in o.hazards) h.copy()]);
+    sparks.addAll([for (final s in o.sparks) Spark(s.x, s.up)..thrown = s.thrown]);
+  }
 
   static const List<String> names = [
     'Drillbert', 'Mother Mold', 'Old Prism', 'Big Cinder', 'Gulp', 'The Mountain', //
@@ -110,7 +174,10 @@ class RunnerBoss {
   final RunnerSim sim;
   final int world;
   final RunnerPlan plan;
-  int hp;
+  late int hp;
+
+  /// Strength at the start; a challenge room may ask for less than the plan.
+  late final int full;
 
   /// Middle of the boss on screen, and its height above the ground.
   double x = 230;
@@ -127,9 +194,9 @@ class RunnerBoss {
   final List<Hazard> hazards = [];
   final List<Spark> sparks = [];
 
-  bool get second => hp * 2 <= plan.hp;
+  bool get second => hp * 2 <= full;
   bool get weak => mode == RunnerMode.open;
-  int get tellSteps => second ? 34 : 42;
+  int get tellSteps => ((second ? 34 : 42) * (sim.run.master ? kMasterTell : 1)).round();
   double get pace => 104 + world * 4 + (second ? 10 : 0);
 
   /// Test hook: straight to the attack.
@@ -140,7 +207,7 @@ class RunnerBoss {
     _to(RunnerMode.tell);
   }
 
-  (String, double) get bar => (names[world], hp / plan.hp);
+  (String, double) get bar => (names[world], hp / full);
 
   void _to(RunnerMode m) {
     mode = m;
@@ -263,6 +330,20 @@ class RunnerBoss {
           sim.cue(Sfx.tick);
         }
         done = _count >= n;
+      case RunnerAttack.lurch ||
+          RunnerAttack.stairs ||
+          RunnerAttack.shards ||
+          RunnerAttack.flare ||
+          RunnerAttack.bubbles ||
+          RunnerAttack.knock:
+        final v = kMasterVolleys[attack]!;
+        final round = (timer - 1) ~/ v.steps;
+        for (final t in v.list) {
+          if (round > 1 || (timer - 1) % v.steps != t.at) continue;
+          _throw(t.look, t.top, t.bottom, wide: t.wide, wave: t.wave, fast: t.fast);
+          sim.cue(t.bottom > 5 ? Sfx.whoosh : Sfx.bump);
+        }
+        done = timer > v.steps * 2;
     }
     if (done && hazards.isEmpty) _to(RunnerMode.open);
   }

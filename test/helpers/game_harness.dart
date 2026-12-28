@@ -5,6 +5,7 @@ import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/casino/bankroll_service.dart';
 import 'package:pocket_pixels/casino/result_dialog.dart';
 import 'package:pocket_pixels/core/audio/audio_service.dart';
+import 'package:pocket_pixels/games/depth/play_modes.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/shared/game_shell.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
@@ -21,6 +22,8 @@ Future<ProviderContainer> pumpGame(
   bool reduceMotion = false,
   BankrollState? bankroll,
   int casinoSeed = 1234,
+  LevelMode mode = LevelMode.normal,
+  RunHost? run,
 }) async {
   tester.view.physicalSize = const Size(1080, 2160);
   tester.view.devicePixelRatio = 3;
@@ -44,7 +47,9 @@ Future<ProviderContainer> pumpGame(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        home: GameShell(game: game, levelIndex: level),
+        home: run != null
+            ? GameShell.round(game: game, run: run)
+            : GameShell(game: game, levelIndex: level, mode: mode),
       ),
     ),
   );

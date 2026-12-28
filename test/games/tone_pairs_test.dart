@@ -50,7 +50,10 @@ void main() {
       for (var p = 0; p < l.pairs; p++) {
         expect(l.cards.where((c) => c == p), hasLength(2));
         expect(l.pitches[p], inInclusiveRange(55, 90));
-        if (p > 0) expect(l.pitches[p] - l.pitches[p - 1], greaterThanOrEqualTo(l.gap));
+      }
+      final sorted = [...l.pitches]..sort();
+      for (var p = 1; p < sorted.length; p++) {
+        expect(sorted[p] - sorted[p - 1], greaterThanOrEqualTo(l.gap));
       }
       expect(l.gap, lessThanOrEqualTo(gap));
       gap = l.gap;
@@ -107,12 +110,13 @@ void main() {
   });
 
   testWidgets('every bell is on screen at every size', (tester) async {
-    for (final level in [0, 5, 10, 15, 20, 25]) {
+    for (final level in [0, 30, 60, 90, 119, 125, 159, 199]) {
       await tester.pumpWidget(const SizedBox());
       await pumpGame(tester, const TonePairsGame(), level: level);
+      await skipNote(tester);
       await tester.pump(const Duration(milliseconds: 33));
       final box = tester.getRect(find.byType(TonePairsView));
-      final n = levelOf(level).cards.length;
+      final n = TonePairsGenerator.generate(LevelConfig.world(const TonePairsGame(), level)).cards.length;
       for (var i = 0; i < n; i++) {
         final r = tester.getRect(find.byKey(ValueKey('tone_$i')));
         expect(box.contains(r.topLeft) && box.contains(r.bottomRight), isTrue, reason: 'level ${level + 1} bell $i');

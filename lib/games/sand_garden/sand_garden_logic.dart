@@ -21,6 +21,9 @@ class SandLevel {
   final bool endless;
 }
 
+/// What the rake can draw, simplest first.
+enum SandFigure { lines, waves, rings, zigzag, spiral, diamonds, scallops, flower, columns, eyes, star }
+
 abstract final class SandGardenGenerator {
   static const cell = 4;
   static const margin = 3;
@@ -30,92 +33,148 @@ abstract final class SandGardenGenerator {
   static SandLevel generate(LevelConfig config) {
     if (config.isEndless) return const SandLevel(strokes: [], stones: [], threshold: 0, endless: true);
     final rng = SeededRng(config.seed);
-    final l = config.levelIndex;
+    final tier = config.tier;
     final strokes = <List<(int, int)>>[];
     final stones = <(int, int)>[];
-    final band = l ~/ 5;
-    switch (band) {
-      case 0:
-        _lines(rng, strokes, 2 + l % 3, wave: false);
-      case 1:
-        _lines(rng, strokes, 2 + l % 3, wave: true);
-      case 2:
-        _ringsAroundStones(rng, strokes, stones, 1 + l % 2, rings: 2);
-      case 3:
-        _lines(rng, strokes, 2, wave: false, top: 4, bottom: 18);
-        _ringsAroundStones(rng, strokes, stones, 1, rings: 2, top: 30);
-      case 4:
-        strokes.add(_spiral(rng, turns: 2 + (l % 5) * 0.25));
-      default:
-        _lines(rng, strokes, 2, wave: true, top: 4, bottom: 16);
-        _ringsAroundStones(rng, strokes, stones, 2, rings: 2, top: 26);
+    // One figure at first, later two or three below each other.
+    final bands = tier < 8 ? 1 : (tier < 20 ? 2 : 3);
+    final known = SandFigure.values.sublist(0, math.min(SandFigure.values.length, 2 + tier ~/ 2));
+    final figures = rng.sample(known, bands);
+    const top = margin + 1.0;
+    const height = kSandRows - 2 * top - 1;
+    final detail = config.difficulty.clamp(0.0, 1.0);
+    for (var i = 0; i < bands; i++) {
+      final from = top + height * i / bands;
+      _draw(figures[i], rng, strokes, stones, from, from + height / bands - (i < bands - 1 ? 3 : 0), detail);
     }
-    return SandLevel(strokes: strokes, stones: stones, threshold: config.lerp(0.7, 0.85));
+    return SandLevel(strokes: strokes, stones: stones, threshold: math.min(0.88, config.lerp(0.7, 0.85)));
   }
 
-  static void _lines(
-    SeededRng rng,
-    List<List<(int, int)>> out,
-    int n, {
-    required bool wave,
-    int top = 6,
-    int bottom = kSandRows - 7,
-  }) {
-    // Inset by the wave height so crests never leave the band.
-    final amp = wave ? 2.0 + rng.nextDouble() * 2 : 0.0;
-    final gap = (bottom - top - 2 * amp) / math.max(1, n - 1);
-    final freq = 0.15 + rng.nextDouble() * 0.1;
-    final phase = rng.nextDouble() * math.pi * 2;
-    for (var i = 0; i < n; i++) {
-      final y = top + amp + gap * i;
-      out.add(
-        _polyline([
-          for (var x = margin; x <= kSandCols - 1 - margin; x += 2)
-            (x.toDouble(), y + math.sin(x * freq + phase + i * 0.6) * amp),
-        ]),
-      );
-    }
-  }
-
-  static void _ringsAroundStones(
+  /// Draws one figure between the rows [top] and [bottom]; [detail] (0..1)
+  /// adds lines, rings and turns.
+  static void _draw(
+    SandFigure figure,
     SeededRng rng,
     List<List<(int, int)>> out,
     List<(int, int)> stones,
-    int count, {
-    required int rings,
-    int top = margin,
-  }) {
-    const outer = 7.5; // radius of the outer ring (rings are 4 and 7.5)
-    const r0 = outer + margin;
-    for (var s = 0; s < count; s++) {
-      final cy = (top + r0 + (kSandRows - 2 * r0 - top) * (count == 1 ? 0.5 : s / (count - 1))).round();
-      final cx = count == 1 ? kSandCols ~/ 2 : (s.isEven ? r0 + 2 : kSandCols - r0 - 3).round() + rng.range(-1, 1);
-      stones.add((cx, cy));
-      for (var r = 0; r < rings; r++) {
-        final radius = 4.0 + 3.5 * r;
+    double top,
+    double bottom,
+    double detail,
+  ) {
+    const left = margin + 0.0;
+    const right = kSandCols - 1.0 - margin;
+    final height = bottom - top;
+    final rows = (2 + detail * 3 + rng.nextInt(2)).round().clamp(2, math.max(2, height ~/ 6));
+
+    // Rows of one curve; [f] gives the height -1..1 at a column.
+    void curves(double amp, double Function(double x, int row) f) {
+      final from = height * 0.15 * rng.nextDouble();
+      final to = height * (1 - 0.15 * rng.nextDouble());
+      final gap = (to - from - 2 * amp) / math.max(1, rows - 1);
+      for (var i = 0; i < rows; i++) {
+        final y = top + from + amp + gap * i;
+        out.add(_polyline([for (var x = left; x <= right; x++) (x, y + f(x, i) * amp)]));
+      }
+    }
+
+    // Round figures: one, or two side by side if the band is low.
+    final pair = height < 26;
+    final double radius = math.min(pair ? 8 : 12 + rng.nextDouble() * 4.5, height / 2);
+    final middle = top + height / 2 + (pair ? 0 : (rng.nextDouble() - 0.5) * (height - 2 * radius));
+    final centres = [
+      for (final x in pair ? const [11.5, 30.5] : [kSandCols / 2 - 0.5 + rng.range(-1, 1)]) (x, middle),
+    ];
+    void round(double Function(double angle) f, {double turns = 1}) {
+      for (final (cx, cy) in centres) {
+        final steps = (turns * 64).round();
         out.add(
           _polyline([
-            for (var a = 0; a <= 32; a++)
-              (cx + math.cos(a * math.pi / 16) * radius, cy + math.sin(a * math.pi / 16) * radius),
+            for (var i = 0; i <= steps; i++)
+              (
+                cx + math.cos(i * math.pi / 32) * f(i * math.pi / 32),
+                cy + math.sin(i * math.pi / 32) * f(i * math.pi / 32),
+              ),
           ]),
         );
       }
     }
-  }
 
-  static List<(int, int)> _spiral(SeededRng rng, {required double turns}) {
-    const cx = kSandCols / 2;
-    const cy = kSandRows / 2;
-    const maxR = kSandCols / 2 - margin - 1;
-    final dir = rng.chance(0.5) ? 1 : -1;
-    final steps = (turns * 48).round();
-    return _polyline([
-      for (var i = 0; i <= steps; i++)
-        (
-          cx + math.cos(dir * i / 48 * 2 * math.pi) * (2 + (maxR - 2) * i / steps),
-          cy + math.sin(dir * i / 48 * 2 * math.pi) * (2 + (maxR - 2) * i / steps),
-        ),
-    ]);
+    final phase = rng.nextDouble() * math.pi * 2;
+    final rings = pair ? 2 : (2 + detail * 2 + rng.nextInt(2)).round().clamp(2, 4);
+    final hollow = 0.4 + rng.nextDouble() * 0.8;
+    double ring(int i) => radius * (i + 1 + hollow) / (rings + hollow);
+    switch (figure) {
+      case SandFigure.lines:
+        final tilt = rng.nextDouble() * 2 - 1;
+        curves(3, (x, i) => tilt * (x - kSandCols / 2) / (kSandCols / 2));
+      case SandFigure.waves:
+        final freq = 0.15 + rng.nextDouble() * 0.12;
+        curves(2 + rng.nextDouble() * 1.5, (x, i) => math.sin(x * freq + phase + i * 0.6));
+      case SandFigure.rings:
+        for (var i = 0; i < rings; i++) {
+          round((_) => ring(i));
+        }
+        stones.addAll([for (final (x, y) in centres) (x.round(), y.round())]);
+      case SandFigure.zigzag:
+        final tooth = rng.range(5, 9);
+        final shift = rng.nextInt(tooth);
+        curves(2.5, (x, i) => ((x + shift) % (tooth * 2.0) - tooth).abs() / tooth * 2 - 1);
+      case SandFigure.spiral:
+        final turns = pair ? 1.75 : 2 + detail + rng.nextDouble() * 0.5;
+        final way = rng.chance(0.5) ? 1 : -1;
+        for (final (cx, cy) in centres) {
+          final steps = (turns * 48).round();
+          out.add(
+            _polyline([
+              for (var i = 0; i <= steps; i++)
+                (
+                  cx + math.cos(way * i * math.pi / 24 + phase) * (1.5 + (radius - 1.5) * i / steps),
+                  cy + math.sin(way * i * math.pi / 24 + phase) * (1.5 + (radius - 1.5) * i / steps),
+                ),
+            ]),
+          );
+        }
+      case SandFigure.diamonds:
+        for (var i = 0; i < rings; i++) {
+          round((a) => ring(i) / (math.cos(a).abs() + math.sin(a).abs()));
+        }
+      case SandFigure.scallops:
+        final width = rng.range(6, 10);
+        curves(2, (x, i) => 1 - 2 * math.sin(((x + (i.isOdd ? width / 2 : 0.0)) % width) / width * math.pi));
+      case SandFigure.flower:
+        final petals = rng.range(4, pair ? 5 : 8);
+        round((a) => radius * (0.72 + 0.28 * math.cos(a * petals + phase)));
+        round((_) => radius * 0.28);
+      case SandFigure.columns:
+        final count = (3 + detail * 3 + rng.nextInt(2)).round();
+        final bend = rng.nextDouble() * 2;
+        for (var i = 0; i < count; i++) {
+          final x = left + 2 + (right - left - 4) * i / (count - 1);
+          out.add(_polyline([for (var y = top; y <= bottom; y++) (x + math.sin(y * 0.25 + phase) * bend, y)]));
+        }
+      case SandFigure.eyes:
+        final squash = 0.45 + rng.nextDouble() * 0.2;
+        for (var i = 0; i < rings; i++) {
+          for (final (cx, cy) in centres) {
+            out.add(
+              _polyline([
+                for (var a = 0; a <= 64; a++)
+                  (cx + math.cos(a * math.pi / 32) * ring(i), cy + math.sin(a * math.pi / 32) * ring(i) * squash),
+              ]),
+            );
+          }
+        }
+        stones.addAll([for (final (x, y) in centres) (x.round(), y.round())]);
+      case SandFigure.star:
+        final points = rng.range(5, 7);
+        double edge(double a, double r) {
+          final t = ((a + phase) / (2 * math.pi) * points) % 1.0;
+          return r * (0.5 + (t - 0.5).abs());
+        }
+
+        round((a) => edge(a, radius));
+        if (!pair) round((a) => edge(a, radius * 0.5));
+    }
   }
 
   /// Rasterises points into an 8-connected cell path clamped to the grid.

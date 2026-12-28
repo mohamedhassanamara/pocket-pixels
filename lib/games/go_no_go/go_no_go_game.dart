@@ -41,6 +41,23 @@ class GoNoGoGame extends MiniGame {
   List<Sprite> get sprites => GoNoGoSprites.all;
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.swift,
+    LevelModifier.decoys,
+    LevelModifier.marathon,
+    LevelModifier.reverse,
+    LevelModifier.sharp,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.swift => 'Critters leave sooner',
+    LevelModifier.decoys => 'Every wrong critter is a look-alike',
+    LevelModifier.marathon => 'Ten more critters',
+    LevelModifier.reverse => 'Tap all but the smiley',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       GoNoGoView(config: config, onFinish: onFinish);
 }

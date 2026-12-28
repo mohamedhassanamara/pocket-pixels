@@ -115,17 +115,18 @@ void main() {
     }
   });
 
-  test('six tables, each reachable but not certain', () {
+  test('fifteen tables, each reachable but not certain', () {
     final tables = const PlinkoDropGame().tables;
-    expect(tables, hasLength(6));
-    for (var i = 0; i < 6; i++) {
-      final rate = passRate(
-        tables[i],
-        i == 4 ? (s) => PlinkoRisk.values.firstWhere((r) => s.tag('win_${r.name}') == 0) : (_) => PlinkoRisk.low,
-      );
+    expect(tables, hasLength(15));
+    for (var i = 0; i < 15; i++) {
+      final rate = passRate(tables[i], switch (i) {
+        4 => (s) => PlinkoRisk.values.firstWhere((r) => s.tag('win_${r.name}') == 0),
+        11 => (_) => PlinkoRisk.high,
+        _ => (_) => PlinkoRisk.low,
+      });
       // ignore: avoid_print, records the observed value in the test log
       print('plinko_drop table ${i + 1}: $rate');
-      expect(rate, i == 0 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
+      expect(rate, i == 0 || i == 6 ? 1.0 : inInclusiveRange(0.2, 0.95), reason: 'table ${i + 1}');
     }
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
+import 'package:pocket_pixels/games/gem_swap/gem_swap_bot.dart';
 
 const int kGemSide = 8;
 const int _cells = kGemSide * kGemSide;
@@ -52,46 +53,51 @@ class GemLevel {
   final int seed;
 
   int get iceCount => ice.where((i) => i).length;
+
+  GemLevel withMoves(int moves, {int? seed}) => GemLevel(
+    board: board,
+    ice: ice,
+    kinds: kinds,
+    moves: moves,
+    colors: colors,
+    acorns: acorns,
+    seed: seed ?? this.seed,
+  );
 }
 
 abstract final class GemSwapGenerator {
-  /// Moves per level, measured: what a sensible player needs in about nine of
-  /// ten tries at level 1 and two of three at level 30. After changing the
-  /// generator, measure again (see README).
-  static const moveTable = [
-    14, 15, 43, 16, 15, 43, 13, 17, 16, 17, //
-    12, 23, 17, 14, 24, 39, 17, 31, 33, 30, //
-    28, 44, 26, 38, 22, 30, 49, 20, 26, 30, //
-  ];
-
   static GemLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final i = c.levelIndex;
+    final i = c.levelIndex.abs();
+    final tier = c.tier;
     // Goals take turns; from level 16 two are combined.
-    final wants = {i % 3, if (i >= 15) (i + 1 + i ~/ 3 % 2) % 3};
+    final wants = {i % 3, if (tier >= 15) (i + 1 + i ~/ 3 % 2) % 3};
     // Six colours make acorns drag on, so boards with acorns keep five.
-    final kinds = i < 18 || wants.contains(2) ? 5 : 6;
+    final kinds = tier < 18 || wants.contains(2) ? 5 : 6;
     final light = kinds == 6 ? 0.8 : 1.0;
     final colors = <int, int>{};
     if (wants.contains(0)) {
-      final n = i < 6 ? 1 : 2;
+      final n = tier < 6 ? 1 : 2;
       for (final k in rng.sample([for (var k = 0; k < kinds; k++) k], n)) {
         colors[k] = (c.lerp(n == 1 ? 24 : 22, 40) * light / (wants.length > 1 ? 1.4 : 1)).round();
       }
     }
     final ice = List.filled(_cells, false);
     if (wants.contains(1)) _freeze(ice, rng, (c.lerp(12, 28) * light / (wants.length > 1 ? 1.4 : 1)).round());
-    final acorns = wants.contains(2) ? (i < 15 ? 2 : 3) : 0;
+    final acorns = wants.contains(2) ? (tier < 15 ? 2 : 3) : 0;
     final board = _board(rng, kinds, rng.sample([for (var x = 1; x < kGemSide - 1; x++) x], acorns));
-    return GemLevel(
+    final level = GemLevel(
       board: board,
       ice: ice,
       kinds: kinds,
-      moves: moveTable[i],
+      moves: 1000,
       colors: colors,
       acorns: acorns,
       seed: rng.nextInt(1 << 30),
     );
+    // The bot plays it first; the limit comes from what it needed.
+    final moves = GemBot.limit(level, c.difficulty) * (c.has(LevelModifier.swift) ? 0.88 : 1);
+    return level.withMoves(moves.round());
   }
 
   /// Ice in mirrored patches, away from the corners where matches are rare.

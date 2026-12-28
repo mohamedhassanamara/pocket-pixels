@@ -6,6 +6,7 @@ import 'package:pocket_pixels/games/adventure/knight_brawl/knight_brawl_game.dar
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import 'knight_brawl_bot.dart';
 
 const _game = KnightBrawlGame();
 const _a = StagePad(held: 1, pressed: 1);
@@ -369,7 +370,7 @@ void main() {
               final b = s.fight!;
               var steps = 0;
               while (b.mode != BrawlMode.open && steps++ < 1200) {
-                _run(s, 1, _dodge(s, b));
+                _run(s, 1, dodge(s, b));
               }
               expect(s.hits, 0, reason: '${attack.name} second=$second from $dx lane $lane');
               expect(steps, lessThan(1200), reason: attack.name);
@@ -379,62 +380,4 @@ void main() {
       });
     }
   });
-}
-
-/// What a careful player does, seen only from what is on screen.
-StagePad _dodge(BrawlSim s, BrawlBoss b) {
-  const jump = StagePad(held: 4, pressed: 4);
-  final d = s.x - b.x;
-  final away = d >= 0 ? 1.0 : -1.0;
-  final middle = s.camera + 90 - s.x;
-  // Shocks: jump when they are close.
-  for (final (x, lane, dir) in b.shocks) {
-    final gap = (s.x - x) * dir;
-    if ((lane == 2 || lane == s.lane) && gap > 0 && gap < 26 && s.z == 0) return jump;
-  }
-  // Something falls here: a step to the side.
-  if (b.falling.isNotEmpty) {
-    var best = StagePad.none;
-    var least = 99.0;
-    for (final (dir, other) in const [(0.0, false), (1.0, false), (-1.0, false), (0.0, true)]) {
-      final inLane = other ? 1 - s.lane : s.lane;
-      var cost = other ? 0.2 : dir.abs() * 0.1;
-      for (final (x, lane, left) in b.falling) {
-        final at = (s.x + dir * 1.23 * left).clamp(s.camera + 10, s.camera + 170);
-        if (lane == inLane && (x - at).abs() < 15) cost += 1 + 1 / left;
-      }
-      if (cost < least) {
-        least = cost;
-        best = other ? StagePad(y: s.lane == 0 ? 1 : -1) : StagePad(x: dir);
-      }
-    }
-    return best;
-  }
-  if (b.hotLane >= 0) return s.lane == b.hotLane && !b.burning ? StagePad(y: s.lane == 0 ? 1 : -1) : StagePad.none;
-  // Helpers are beaten off or left behind.
-  for (final f in s.foes) {
-    if (f.lane == s.lane && f.state == FoeState.windup && f.timer > 8) return StagePad(y: s.lane == 0 ? 1 : -1);
-  }
-  final acting = b.mode == BrawlMode.act || (b.mode == BrawlMode.tell && b.timer > b.tellSteps - 12);
-  switch (b.attack) {
-    case BrawlAttack.swing || BrawlAttack.charge:
-      if (acting && s.lane == b.lane) return StagePad(y: s.lane == 0 ? 1 : -1);
-    case BrawlAttack.whirl:
-      if (b.mode == BrawlMode.act || b.mode == BrawlMode.tell) {
-        final wall = away > 0 ? s.x > s.camera + 160 : s.x < s.camera + 20;
-        // Cornered: over the top, and on.
-        if (wall && d.abs() < 41 && s.z == 0) return StagePad(x: -away, held: 4, pressed: 4);
-        if (s.z > 0) return StagePad(x: s.face.toDouble());
-        return wall ? StagePad.none : StagePad(x: away);
-      }
-    case BrawlAttack.leap:
-      if (b.mode == BrawlMode.act && b.timer > 40 && b.timer < 76) {
-        return b.timer < 60
-            ? StagePad(x: middle.sign)
-            : (s.lane == b.lane ? StagePad(y: s.lane == 0 ? 1 : -1) : StagePad.none);
-      }
-    case _:
-      break;
-  }
-  return StagePad.none;
 }

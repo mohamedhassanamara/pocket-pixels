@@ -8,6 +8,7 @@ import 'package:pocket_pixels/games/adventure/shared/campaign_rules.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 import '../../helpers/campaign_harness.dart';
+import 'pixel_quest_bot.dart';
 
 const _game = PixelQuestGame();
 const _jump = StagePad(held: 1, pressed: 1);
@@ -148,6 +149,18 @@ void main() {
       expect(s.body.x, closeTo(cx * kTile, 1));
     });
 
+    test('the last heart may go to a shot', () {
+      final s = sim();
+      s.shots.addAll([for (var i = 0; i < 3; i++) Shot(s.body.cx, s.body.cy, 0, 0)]);
+      s
+        ..hurt()
+        ..safeSteps = 0
+        ..hurt()
+        ..safeSteps = 0
+        ..advance(StagePad.none);
+      expect((s.falls, s.hearts, s.shots.length), (1, 3, 0));
+    });
+
     test('blocks give coins and power, sparks need the bloom', () {
       final s = sim();
       final (px, py) = s.map.find('P').first;
@@ -271,26 +284,6 @@ void main() {
       expect(s.map.solid((s.arenaX / kTile).floor(), 10), isFalse, reason: 'the gate opens again');
     });
 
-    // Stand, jump at any moment, run either way, and mixes of these.
-    final tactics = <Tactic>[
-      (i) => StagePad.none,
-      for (final dir in const [-1.0, 1.0]) (i) => StagePad(x: dir),
-      for (final dir in const [0.0, -1.0, 1.0])
-        for (var at = 60; at < 200; at += 5)
-          for (final gap in const [999, 52])
-            (i) {
-              final k = i - at;
-              final press = k >= 0 && k % gap == 0;
-              return StagePad(x: k < 0 ? 0 : dir, held: k >= 0 && k % gap < 26 ? 1 : 0, pressed: press ? 1 : 0);
-            },
-      for (final dir in const [-1.0, 1.0])
-        for (final len in const [16, 30, 44])
-          for (var at = 70; at < 190; at += 20) (i) => StagePad(x: i >= at && i < at + len ? dir : 0),
-      for (final dir in const [-1.0, 1.0])
-        for (final len in const [22, 34])
-          for (var at = 70; at < 150; at += 16) (i) => StagePad(x: i >= at && (i - at) % 130 < len ? dir : 0),
-    ];
-
     for (var w = 0; w < 6; w++) {
       test('every attack of ${QuestBoss.names[w]} can be dodged from anywhere', () {
         final plan = kBossPlans[w];
@@ -299,7 +292,7 @@ void main() {
             for (final at in const [40.0, 90.0, 150.0]) {
               final ok = canDodge(
                 () => fight(w, at: at, only: attack, hp: hp),
-                tactics,
+                kDodges,
                 steps: 700,
                 until: (s) => (s as QuestSim).fight?.weak ?? false,
               );

@@ -4,6 +4,8 @@ import 'package:pocket_pixels/core/audio/synth.dart';
 import 'package:pocket_pixels/core/pixel/sprite_atlas.dart';
 import 'package:pocket_pixels/core/pixel/sprites.dart';
 import 'package:pocket_pixels/core/pixel/symbols.dart';
+import 'package:pocket_pixels/games/depth/map_sprites.dart';
+import 'package:pocket_pixels/games/depth/modifier_sprites.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/pets.dart';
 
@@ -30,6 +32,9 @@ void main() {
       _check(s, 'symbol $i');
       expect(s.length, 8);
       expect(s.first.length, 8);
+    }
+    for (final (i, s) in [...ModifierSprites.all, ...MapSprites.all].indexed) {
+      _check(s, 'depth sprite $i');
     }
     for (final p in Pets.all) {
       for (final f in p.frames) {

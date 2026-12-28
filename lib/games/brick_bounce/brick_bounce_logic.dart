@@ -97,6 +97,9 @@ class BrickWorld {
   static const slowTime = 10.0;
   static const serveDelay = 1.6;
 
+  /// Seconds without a brick hit before two more balls come to help.
+  static const stallTime = 6.0;
+
   final SeededRng _rng;
   final List<Ball> balls = List.generate(maxBalls, (_) => Ball());
   final List<PowerUp> powers = List.generate(maxPowers, (_) => PowerUp());
@@ -115,6 +118,7 @@ class BrickWorld {
   double elapsed = 0;
   double serveTimer = serveDelay;
   bool served = false;
+  double _sinceHit = 0;
   bool gameOver = false;
 
   // Events of the last step, read by the renderer for sound and juice.
@@ -202,6 +206,7 @@ class BrickWorld {
       if (br.breakAnim > 0) br.breakAnim -= dt;
     }
     if (!served) {
+      _sinceHit = 0;
       _stickBall();
       serveTimer -= dt;
       if (serveTimer <= 0) served = true;
@@ -219,6 +224,11 @@ class BrickWorld {
           _resetServe();
         }
       }
+    }
+    _sinceHit = evHits > 0 ? 0 : _sinceHit + dt;
+    if (_sinceHit > stallTime && activeBalls > 0) {
+      _sinceHit = 0;
+      apply(PowerKind.multi);
     }
     _stepPowers(dt);
     if (timeUp && !cleared) gameOver = true;

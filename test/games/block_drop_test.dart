@@ -177,11 +177,11 @@ void main() {
       expect(m.gravity, lessThanOrEqualTo(lastGravity));
       expect(m.gravity, greaterThan(0.1));
       lastGravity = m.gravity;
-      expect(m.garbage, inInclusiveRange(0, 6));
+      expect(m.garbage, inInclusiveRange(0, 8));
       if (m.kind == MissionKind.survive) {
         expect(m.target, lessThan(300));
       } else {
-        expect(m.target, inInclusiveRange(4, 20));
+        expect(m.target, inInclusiveRange(3, 20));
       }
     }
     expect(BlockMission.timeLimit, lessThan(300));

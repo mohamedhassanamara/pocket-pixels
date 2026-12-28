@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/casino/bankroll.dart';
+import 'package:pocket_pixels/progress/level_key.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 
 /// Upgrades raw saved JSON to [PlayerProfile.schemaVersion].
@@ -15,6 +16,7 @@ Map<String, dynamic> migrateProfileJson(Map<String, dynamic> json, {DateTime? no
       1 => _v1ToV2(j),
       2 => _v2ToV3(j, now ?? DateTime.now()),
       3 => _v3ToV4(j),
+      4 => _v4ToV5(j),
       _ => j,
     };
     version++;
@@ -29,6 +31,23 @@ const retiredAdventureGames = [
 ];
 const _retiredMissions = {'g_dungeon', 'g_rune', 'g_boss'};
 const _retiredCounters = ['bossesDefeated', 'floorsCleared', 'gemsCollected'];
+
+/// Games whose hand-made levels became a World of their own.
+const handMadeGames = {'crate_push', 'pixel_paint'};
+
+/// v5 writes the mode of a level into its key: `12` becomes `n12`, or `c12`
+/// for the hand-made levels that are now "Classic" and "Gallery".
+Map<String, dynamic> _v4ToV5(Map<String, dynamic> j) => j
+  ..['games'] = {
+    for (final MapEntry(:key, :value) in (j['games'] as Map<String, dynamic>? ?? {}).entries)
+      key: {
+        ...value as Map<String, dynamic>,
+        'levels': {
+          for (final l in (value['levels'] as Map<String, dynamic>? ?? {}).entries)
+            '${(handMadeGames.contains(key) ? LevelMode.classic : LevelMode.normal).code}${l.key}': l.value,
+        },
+      },
+  };
 
 /// v4 replaced the first Adventure (one hero, gold, gear, a story and six
 /// games) by campaigns. Its data goes; whoever played it gets coins for it

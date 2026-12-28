@@ -165,15 +165,33 @@ void main() {
         likeliest(f, Pick.both),
       ],
       (f) => [likeliest(f, Pick.scores)],
+      (f) => [Pick.result.first],
+      (f) => [likeliest(f, Pick.both)],
+      (f) => [Pick.result[1]],
+      (f) => [
+        likeliest(f, const [Pick(Market.home), Pick(Market.away)]),
+      ],
+      (f) => [likeliest(f, Pick.both)],
+      (f) => [Pick.result[1], likeliest(f, Pick.scores)],
+      (f) => [likeliest(f, Pick.scores)],
+      (f) => [
+        likeliest(f, const [Pick(Market.home), Pick(Market.away)]),
+        Pick.result[1],
+        likeliest(f, Pick.goals),
+      ],
+      (f) => [likeliest(f, Pick.goals)],
     ];
+    expect(MatchdayTables.all, hasLength(15));
     final rates = <String>[];
     final out = <String>[];
     for (var i = 1; i < MatchdayTables.all.length; i++) {
       final m = MatchdayTables.all[i];
       final rate = passRate(m, picks[i]);
       rates.add('${m.goal}: $rate');
-      if (rate < 0.2 || rate > 0.96) out.add('${m.goal}: $rate');
+      if (i == 6 ? rate != 1 : rate < 0.2 || rate > 0.96) out.add('${m.goal}: $rate');
     }
+    // ignore: avoid_print, records the observed values in the test log
+    print('matchday tables\n${rates.join('\n')}');
     expect(out, isEmpty, reason: rates.join('\n'));
   });
 

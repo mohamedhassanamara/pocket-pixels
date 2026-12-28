@@ -6,8 +6,10 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_car.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_champion.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_driver.dart';
+import 'package:pocket_pixels/games/adventure/pixel_rally/rally_extras.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_track.dart';
 import 'package:pocket_pixels/games/adventure/pixel_rally/rally_tracks.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
 
 const int kLaps = 3;
@@ -26,12 +28,13 @@ class RallySim extends StageSim {
     index = trial ? world * 5 + 1 : (mirror ? world * 5 + 4 : stage.index);
     final (plan, things) = kRallyTracks[index];
     track = RallyTrack(plan, things, mirror: mirror);
+    if (run.master && !stage.isPost) RallyExtras.harden(track, stage.index);
     player = Car(track, 0);
     cars.add(player);
     final fights = stage.isBoss || mirror;
     if (!trial) {
-      for (var i = 1; i <= 5; i++) {
-        cars.add(Car(track, fights && i == 5 ? 6 : i));
+      for (var i = 1; i <= (run.options['rivals'] ?? 5); i++) {
+        cars.add(Car(track, fights && i == (run.options['rivals'] ?? 5) ? 6 : i));
       }
     }
     for (final (i, c) in cars.indexed) {
@@ -39,15 +42,24 @@ class RallySim extends StageSim {
       final slot = i == 0 ? cars.length - 1 : cars.length - 1 - i;
       c
         ..line(4 + slot * 3, slot.isEven ? -14 : 14)
-        ..grip = world == 3 ? 0.8 : 1;
-      drivers.add(Driver(this, c, kTempers[c.driver]));
+        ..grip = _dryGrip;
+      if (!stage.isPost) c.travel += _from * track.length;
+      drivers.add(Driver(this, c, _temperOf(c)));
     }
     if (fights && !trial) champion = Champion(this, cars.last, world);
     if (trial) {
       ghost = (run.data['ghost$world'] as List<dynamic>?)?.cast<num>();
       _bestLap = (run.data['lap$world'] as num?)?.toInt();
     }
+    _lap = math.max(0, player.lap);
+    if (run.options['item'] case final num i) player.item = RallyItem.values[i.toInt()];
+    player.meter = (run.options['meter'] ?? 0).toDouble();
   }
+
+  /// The lap to start in: 1 is the second, 2 the last one.
+  int get _from => run.from > 0 && run.from < kLaps ? run.from : 0;
+  Temper _temperOf(Car c) => (run.master ? kMasterTempers : kTempers)[c.driver];
+  double get _dryGrip => (run.options['grip'] ?? (world == 3 ? 0.8 : 1)).toDouble();
 
   late final bool trial;
   late final bool mirror;
@@ -77,6 +89,16 @@ class RallySim extends StageSim {
   bool _full = false;
   int _bumps = 0;
 
+  // What the rules of a room can count.
+  int _boosts = 0;
+  int _pads = 0;
+  int _grass = 0;
+  int _drifts = 0;
+  int _sliding = 0;
+  int _items = 0;
+  int _knocks = 0;
+  bool _wasOff = false;
+
   /// What hit the player, for tests.
   final List<String> log = [];
 
@@ -103,6 +125,24 @@ class RallySim extends StageSim {
   @override
   double get time => trial && won && _bestLap != null ? _bestLap! * kStep : super.time;
 
+  /// `passed` is how many cars are behind the player.
+  @override
+  Map<String, int> get counts => {
+    'boosts': _boosts,
+    'pads': _pads,
+    'grass': _grass,
+    'drifts': _drifts,
+    'items': _items,
+    'bumps': _knocks,
+    'passed': cars.length - placeOf(player),
+  };
+
+  /// The pose is the direction of the nose in degrees, spins included.
+  @override
+  GhostPose? get ghostPose => stage.isPost
+      ? null
+      : (x: player.x, y: player.y, pose: (player.heading * 180 / math.pi + player.spin * 22.5).round() % 360);
+
   @override
   (String, double)? get boss => champion == null
       ? null
@@ -116,7 +156,7 @@ class RallySim extends StageSim {
   /// Rivals wait a little for the player, and hurry a little behind.
   double paceOf(Car c) {
     if (c.driver == 0) return 1;
-    final base = kTempers[c.driver].pace * kCupPace[world];
+    final base = _temperOf(c).pace * kCupPace[world];
     final behind = (player.travel - c.travel) / 60;
     return base * (1 + (behind * 0.03).clamp(-0.05, 0.025));
   }
@@ -140,8 +180,10 @@ class RallySim extends StageSim {
           ? Drive(steer: pad.x, drift: pad.a, turbo: pad.bDown, item: pad.cDown)
           : drivers[i].next();
       final boosted = c.boost;
+      final full = c.meter;
       c.step(c.finished == null ? drive : Drive(steer: drive.steer), pace: c.finished == null ? paceOf(c) : 0.6);
       if (drive.item && c.item != null && c.finished == null) _use(c);
+      if (i == 0) _count(c, full);
       if (i == 0 && c.boost > boosted) puff(c.x, c.y, 6, sfx: Sfx.whoosh);
       _road(c);
     }
@@ -150,8 +192,17 @@ class RallySim extends StageSim {
     _laps();
   }
 
+  void _count(Car c, double full) {
+    if (full >= 0.3 && c.meter == 0) _boosts++;
+    if (c.onGrass && !_wasOff) _grass++;
+    _wasOff = c.onGrass;
+    // A short tap is not a drift yet.
+    _sliding = c.drifting ? _sliding + 1 : 0;
+    if (_sliding == 12) _drifts++;
+  }
+
   void _road(Car c) {
-    c.grip = world == 3 ? 0.8 : 1;
+    c.grip = _dryGrip;
     for (final (n, i) in track.items.indexed) {
       if (i.gone > 0) {
         if (c.driver == 0) i.gone--;
@@ -163,6 +214,7 @@ class RallySim extends StageSim {
       switch (i.thing) {
         case RoadThing.boost:
           if (near > 196) continue;
+          if (c == player && c.boost < 40) _pads++;
           c.push(46);
         case RoadThing.box:
           if (near > 170) continue;
@@ -171,6 +223,13 @@ class RallySim extends StageSim {
           if (c == player) puff(i.x, i.y, 7, sfx: Sfx.pop);
         case RoadThing.puddle:
           if (near < 144) c.speed *= 0.965;
+        case RoadThing.cone:
+          if (near > 100) continue;
+          i.gone = 600;
+          c.speed *= 0.5;
+          if (c != player) continue;
+          puff(i.x, i.y, 6);
+          _hit('cone');
         case RoadThing.postcard:
           if (c != player || near > 170) continue;
           final k = track.items.take(n).where((o) => o.thing == RoadThing.postcard).length;
@@ -181,6 +240,7 @@ class RallySim extends StageSim {
           tell('POSTCARD!');
       }
     }
+    var wet = false;
     for (final h in hazards) {
       if (!h.armed || h.gone || (h.owner == c && h.age < 200)) continue;
       final near = math.sqrt((h.x - c.x) * (h.x - c.x) + (h.y - c.y) * (h.y - c.y));
@@ -204,8 +264,41 @@ class RallySim extends StageSim {
           c.grip = 0.22;
         case HazardKind.bolt:
           if (h.struck > 10 && h.struck < 30) _spin(c, 'bolt');
+        case HazardKind.turnip:
+          _knock(c, h, 'turnip', 0.45);
+        case HazardKind.water:
+          if (wet) continue;
+          wet = true;
+          final p = track.points[c.at];
+          c
+            ..speed *= 0.992
+            ..x -= math.sin(p.angle) * h.roll * 0.55
+            ..y += math.cos(p.angle) * h.roll * 0.55
+            ..place();
+        case HazardKind.pickle:
+          c
+            ..item = null
+            ..meter = 0;
+          _knock(c, h, 'pickle', 0.7);
+          if (c == player) tell('PICKLE!');
+        case HazardKind.snowball:
+          h.gone = true;
+          _spin(c, 'snowball');
+        case HazardKind.lamp:
+          if (h.lit) _spin(c, 'lamp');
+        case HazardKind.flame:
+          c.boost = 0;
+          _knock(c, h, 'flame', 0.6);
       }
     }
+  }
+
+  /// Something gives way, and the car keeps only a share of its speed.
+  void _knock(Car c, Hazard h, String by, double keeps) {
+    h.gone = true;
+    c.speed *= keeps;
+    puff(h.x, h.y, 6);
+    if (c == player) _hit(by);
   }
 
   void _hit(String by) {
@@ -221,6 +314,7 @@ class RallySim extends StageSim {
   }
 
   void _use(Car c) {
+    if (c == player) _items++;
     switch (c.item!) {
       case RallyItem.oil:
         hazards.add(Hazard(HazardKind.oil, track, (c.at - 3) % track.length, c.side.clamp(-kRoad, kRoad), owner: c));
@@ -237,7 +331,9 @@ class RallySim extends StageSim {
 
   void _roll() {
     for (final h in hazards) {
-      h.age++;
+      h
+        ..age += 1
+        ..move(near: (h.at - player.at) % track.length < 14);
       if (h.struck > 0) h.struck++;
       if (h.age > h.life || h.struck > 40) h.gone = true;
     }
@@ -276,6 +372,7 @@ class RallySim extends StageSim {
           ..place();
         if (i == 0 && frame - _bumps > 20) {
           _bumps = frame;
+          _knocks++;
           cue(Sfx.bump, haptic: Haptic.light);
         }
       }

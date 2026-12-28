@@ -35,7 +35,7 @@ class OddsInfo {
   final String note;
 }
 
-/// A casino game: 6 tables instead of 30 levels, plus published odds.
+/// A casino game: tables instead of levels, plus published odds.
 abstract class CasinoGame extends MiniGame {
   const CasinoGame();
 
@@ -48,7 +48,7 @@ abstract class CasinoGame extends MiniGame {
   /// that pay whole multiples of any bet.
   bool get lowStakes => false;
 
-  /// Exactly six, in unlock order.
+  /// Fifteen, in unlock order.
   List<TableMission> get tables;
 
   /// Built from the same numbers the game draws from.

@@ -12,3 +12,11 @@ Critters pop up one at a time on a 3×4 grid. Tap the round yellow smiley
 - **Stars:** accuracy = (hits + correct rejections) / total.
   3★ ≥ 95%, 2★ ≥ 85%, 1★ ≥ 60%, below that the level is not cleared.
 - **Stats:** `reactionMs` (avg hit), `accuracy` (0–100), `falseAlarms`, `misses`.
+
+**Difficulty mapping:** `tier` (difficulty × 29) stands for the level numbers above; the window
+stops at 0.5 s.
+
+**Valid by construction:** one critter at a time, the first one always to be tapped.
+
+**Modifiers:** swift (12% less time), decoys (every wrong critter is a look-alike), marathon (ten
+more), reverse (tap all but the smiley), sharp.

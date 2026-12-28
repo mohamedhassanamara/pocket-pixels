@@ -169,3 +169,93 @@ Plan and decisions: `PLAN_REWORK.md`. Hashes are the commit that finished the it
 - No physical device or Android emulator: 60 fps, sound, haptics and tilt are unconfirmed.
 - The other seven campaigns were seen as rendered frames and played by bots, not by hand.
 - No people have playtested it. Difficulty and target times come from bots.
+
+# Depth upgrade
+
+Branch `feature/depth-upgrade`, from `main`. Plan: `PLAN_DEPTH.md`. `main` was clean, so no snapshot commit was needed.
+
+- [x] 1. Branch and `PLAN_DEPTH.md` (`2252f09`)
+- [x] 2. Difficulty, Worlds, modifiers, save format 5, World map (`e4339d8`)
+- [x] 3. The 32 level games (`3592803`)
+  - [x] Pixel Pairs (`a876848`)
+  - [x] Number Hunt (`4510761`)
+  - [x] Grid Recall (`768dc36`)
+  - [x] Echo Tones (`4b7ae58`)
+  - [x] Tone Pairs (`5c90fd1`)
+  - [x] Trail Recall (`182a671`)
+  - [x] Market List (`730a021`)
+  - [x] Room Shift (`53639d3`)
+  - [x] N-Back Blocks (`6aafdb7`)
+  - [x] Color Clash (`abcec0d`)
+  - [x] Arrow Flanker (`b921a9c`)
+  - [x] Go / No-Go (`66031a8`)
+  - [x] Signal Watch (`0c26e50`)
+  - [x] Quick Count (`d0b262b`)
+  - [x] Odd One Out (`b7ff1a3`)
+  - [x] Steady Path (`dcb53ad`)
+  - [x] Breath Orb (`d42d98f`)
+  - [x] Sand Garden (`d4464f0`)
+  - [x] Tidy Up (`19b8319`)
+  - [x] Pixel Paint (`4c17d75`)
+  - [x] Slide 15 (`29800a2`)
+  - [x] Light Flip (`2bcd8e6`)
+  - [x] Pipe Flow (`22a99dc`)
+  - [x] Laser Mirrors (`6ab9767`)
+  - [x] Crate Push (`ba9269e`)
+  - [x] Gem Swap (`e0c0dca`)
+  - [x] Bubble Pop (`f55436d`)
+  - [x] Koi Pond (`e0ed660`)
+  - [x] Lantern Drift (`bd96fd7`)
+  - [x] Rain Window (`761950c`)
+  - [x] Brick Bounce (`05f9110`)
+  - [x] Block Drop (`a3262c8`)
+- [x] 4. Endless, Daily tab, Weekly Gauntlet, mastery, Hard Mode (`3592803`)
+- [x] 5. Adventure: Master Quest, Time Trials, ghosts, Challenge Rooms, daily (`01468f2`)
+  - [x] Shared modes, rules, mirror, ghosts (`6531dbf`)
+  - [x] Quest: Pixel Quest (`78b3863`)
+  - [x] Blade: Hollow Blade (`831a858`)
+  - [x] Star: Star Courier (`590bee4`)
+  - [x] Brawl: Knight Brawl (`de0603b`)
+  - [x] Runner: Mine Runner (`d5d7ce6`)
+  - [x] Rally: Pixel Rally (`26d2ba2`)
+  - [x] Shadow: Shadow Step (`01468f2`)
+  - [x] Saga: Tiny Saga (`c396d06`)
+- [x] 6. Casino tables raised to 15 (`371c25b`)
+- [x] 7. Polish, final tests, docs (the commit `chore: complete depth upgrade`)
+
+## Branch summary
+
+`feature/depth-upgrade`: 47 commits on top of `main` (`ce2df16`), which was not touched. Nothing was merged or pushed.
+
+- **Calm, Focus, Memory, Play:** 200 generated levels per game in ten Worlds with Gates and modifiers, Hard Mode, Endless
+  Run, Daily Challenge, Weekly Gauntlet, mastery ranks with badges. Crate Push keeps its old levels as "Classic", Pixel
+  Paint its pictures as "Gallery".
+- **Adventure:** Master Quest with its own stars and ending, time trials with medals and a best-time board, 20 Challenge
+  Rooms per game, a stage of the day; ghosts in Pixel Quest, Pixel Rally and Mine Runner. The campaigns are the same.
+- **Casino:** 15 tables per game. The bankroll code is unchanged.
+- **Saves:** format 5. Stars, coins, chips and campaign progress are kept.
+- **Fixed on the way:** Pixel Quest and Hollow Blade could crash when a shot took the last heart (also in `main`).
+
+### Decisions worth knowing
+
+- Mine Runner time trials: gems make Tilly faster, because every clean run would otherwise take the same time.
+- Star Courier: silver and bronze lie close to gold, because its routes scroll at a fixed pace.
+- The three Casino awards for "all 6 tables" now read "6 tables", so nobody loses one.
+
+### Known, left as it was
+
+- Hollow Blade: fetching the shard of room `e` with the grapple strands the hero until the hearts are gone; the
+  boomerang from the water's edge is the safe way. Sir Weathervane's listed weakness, the boots, does nothing.
+
+### Not checked
+
+- Nobody has played the new levels, Master stages or rooms by hand. Difficulty and gold times come from bots, which
+  react at once.
+- iPhone 17 Pro simulator: only an old save upgraded, the Daily tab, the start of one daily level and a World map. No
+  physical device and no Android: frame rate, sound, haptics and tilt are unconfirmed.
+
+To merge after testing:
+
+```bash
+git switch main && git merge --no-ff feature/depth-upgrade
+```

@@ -13,7 +13,7 @@ import '../helpers/game_harness.dart';
 KoiPondLevel _level(int i) => KoiPondGenerator.generate(LevelConfig.forLevel('koi_pond', i));
 
 /// Leads one koi after the other home, dropping one pellet at a time.
-double _bot(KoiPond pond) {
+double feedHome(KoiPond pond) {
   while (!pond.done && pond.time < 400) {
     if (pond.food.every((f) => !f.active)) {
       final k = pond.koi.firstWhere((k) => !k.home);
@@ -55,7 +55,7 @@ void main() {
     var longest = 0.0;
     for (var l = 0; l < 30; l++) {
       final pond = KoiPond(_level(l));
-      final seconds = _bot(pond);
+      final seconds = feedHome(pond);
       expect(pond.done, isTrue, reason: 'level $l');
       expect(seconds, lessThan(150), reason: 'level $l');
       expect(pond.bloom.every((b) => b == 3), isTrue);

@@ -93,6 +93,23 @@ abstract final class Sprites {
 
   static const Sprite infinity = ['.44...44.', '4..4.4..4', '4...4...4', '4..4.4..4', '.44...44.'];
 
+  static const Sprite medal = ['55...55', '.55.55.', '..555..', '.33333.', '3344433', '3343333', '3333333', '.33333.'];
+
+  static const Sprite calendar = [
+    '.5...5.',
+    '5555555',
+    '5555555',
+    '4444444',
+    '4.4.4.4',
+    '4444444',
+    '4.4.444',
+    '4444444',
+  ];
+
+  static const Sprite glove = [
+    '..4.4.4.', '..4.4.4.', '4.44444.', '4444444.', '.444444.', '..44444.', '..77777.', '..77777.', //
+  ];
+
   static const Sprite question = ['.444.', '4...4', '...4.', '..4..', '.....', '..4..'];
 
   // Category glyphs (10x10).
@@ -207,6 +224,9 @@ abstract final class Sprites {
     dice,
     infinity,
     question,
+    medal,
+    calendar,
+    glove,
     calm,
     focus,
     memory,

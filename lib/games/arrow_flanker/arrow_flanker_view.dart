@@ -145,6 +145,7 @@ class _FlankerPainter extends CustomPainter {
     }
     final trial = logic.trial;
     final left = 18.0 + trial.offsetX;
+    final rowY = FlankerLayout.rowY + trial.offsetY;
     if (phase == FlankerPhase.trial || (feedback && logic.lastResult != FlankerEvent.timeout)) {
       final white = pc(P.white);
       for (var i = 0; i < 5; i++) {
@@ -152,12 +153,14 @@ class _FlankerPainter extends CustomPainter {
         final sprite = i == 2
             ? FlankerSprites.arrows[trial.target]
             : (trial.flanker < 0 ? FlankerSprites.bar : FlankerSprites.arrows[trial.flanker]);
-        drawTinted(canvas, sprite, x, FlankerLayout.rowY, white, scale: 2);
+        drawTinted(canvas, sprite, x, rowY, white, scale: 2);
       }
     }
     // Marker under the middle arrow so the eye knows where to look.
-    _fill.color = pc(P.orange);
-    canvas.drawRect(Rect.fromLTWH(left + 60 + 4, FlankerLayout.rowY + 28, 16, 2), _fill);
+    _fill.color = pc(logic.level.reverse ? P.red : P.orange);
+    canvas.drawRect(Rect.fromLTWH(left + 60 + 4, rowY + 28, 16, 2), _fill);
+    // Reversed levels carry a second line as a reminder.
+    if (logic.level.reverse) canvas.drawRect(Rect.fromLTWH(left + 60 + 4, rowY - 4, 16, 2), _fill);
     final tl = logic.timeLeft;
     _fill.color = pc(P.slate);
     canvas.drawRect(const Rect.fromLTWH(14, 144, 152, 3), _fill);

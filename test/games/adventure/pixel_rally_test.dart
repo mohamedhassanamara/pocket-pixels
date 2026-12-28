@@ -85,6 +85,7 @@ void main() {
   checkCampaignData(_game);
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(_game, steps: 700);
+  checkCampaignExtras(_game);
 
   group('tracks', () {
     test('thirty different closed loops that never cross themselves', () {

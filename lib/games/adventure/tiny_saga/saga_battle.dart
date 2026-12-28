@@ -4,9 +4,11 @@ import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_sim.dart';
+import 'package:pocket_pixels/games/adventure/tiny_saga/saga_extras.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_foes.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_menu.dart';
 import 'package:pocket_pixels/games/adventure/tiny_saga/saga_rules.dart';
+import 'package:pocket_pixels/games/adventure/tiny_saga/saga_sim.dart';
 
 /// Somebody in a battle.
 sealed class Fighter {
@@ -66,6 +68,9 @@ class FoeFighter extends Fighter {
   bool gathered = false;
   int turn = 0;
 
+  /// Turns that its shell stays closed, see [Trick.shell].
+  int shell = 0;
+
   @override
   late int hp;
   @override
@@ -80,7 +85,16 @@ class FoeFighter extends Fighter {
 
 /// A strike under way, with a ring that closes on the target.
 class Strike {
-  Strike(this.actor, this.name, this.targets, this.land, {this.times = 1, this.ring = 44, this.element = Element.none});
+  Strike(
+    this.actor,
+    this.name,
+    this.targets,
+    this.land, {
+    this.times = 1,
+    this.ring = 44,
+    this.element = Element.none,
+    this.trick = Trick.none,
+  });
 
   final Fighter actor;
   final String name;
@@ -89,12 +103,32 @@ class Strike {
   int times;
 
   /// Steps until the ring meets the mark.
-  final int ring;
+  int ring;
   final Element element;
+  final Trick trick;
   int timer = 0;
   int? pressed;
 
   static const int late = 5;
+
+  /// Where a feint waits, and where the ring of a hush is lost from sight.
+  static const int feintAt = 22;
+  static const int hushAt = 13;
+
+  /// How far the ring still is from its mark to the eye; null when it cannot
+  /// be seen.
+  int? get seen {
+    final left = ring - timer;
+    switch (trick) {
+      case Trick.feint:
+        // Rushes to the halt, waits, and closes at the usual pace.
+        return left <= feintAt ? left.abs() : math.max(feintAt, ring - timer * 2);
+      case Trick.hush:
+        return left < hushAt && left > -2 ? null : left.abs();
+      case _:
+        return left.abs();
+    }
+  }
 
   /// How the press counts.
   Timing get timing {
@@ -120,7 +154,7 @@ class SagaBattle {
     }
   }
 
-  final StageSim sim;
+  final SagaSim sim;
   final Party party;
   final List<FoeFighter> foes;
   late final List<HeroFighter> heroes;
@@ -202,6 +236,7 @@ class SagaBattle {
       if (!f.up) continue;
       switch (f) {
         case HeroFighter():
+          sim.count('turns');
           active = f..guards = false;
           _to(BattlePhase.choose);
           _main();
@@ -266,10 +301,12 @@ class SagaBattle {
 
   void _attack(Fighter t) {
     final h = active!;
+    sim.count('attacks');
     _start(Strike(h, 'Attack', [t], (how) => _hurt(h, t, h.state.atk, 1, Element.none, attack: how)));
   }
 
   void _guard() {
+    sim.count('guards');
     final h = active!..guards = true;
     h.state.mp = math.min(h.state.maxMp, h.state.mp + 2 + h.state.maxMp ~/ 10);
     menu = null;
@@ -281,6 +318,7 @@ class SagaBattle {
   void _useSkill(Skill s) {
     final h = active!;
     void run(List<Fighter> on) {
+      sim.count('skills');
       h.state.mp -= s.cost;
       _start(
         Strike(h, s.name, on, element: s.element, (how) {
@@ -316,6 +354,7 @@ class SagaBattle {
   }
 
   void _useItem(Item i, HeroFighter t) {
+    sim.count('items');
     party.bag[i] = party.bag[i]! - 1;
     menu = null;
     targets = const [];
@@ -362,23 +401,69 @@ class SagaBattle {
       _fade(f);
       return _to(BattlePhase.pause);
     }
+    if (!m.strikes) return _trick(f, m);
     final alive = heroes.where((h) => h.up).toList();
+    final ring = m.slow ? 78 : (m.times > 1 ? 40 : (m.trick == Trick.feint || m.trick == Trick.hush ? 70 : 52));
     final on = m.all ? alive : [_rng.pick(alive)];
     final big = f.gathered ? 1.7 : 1.0;
     f.gathered = false;
     _start(
-      Strike(f, m.name, on, times: m.times, ring: m.slow ? 78 : (m.times > 1 ? 40 : 52), element: m.element, (how) {
-        for (final t in on) {
-          if (t.up) _hurt(f, t, f.atk, m.power * big * (1 - 0.12 * math.min(4, sim.falls)), m.element, block: how);
-        }
-        if (how == Timing.none) {
-          sim.hits++;
-        } else {
-          blocks++;
-          if (how == Timing.perfect) perfects++;
-        }
-      }),
+      Strike(
+        f,
+        m.name,
+        on,
+        times: m.times,
+        ring: sim.run.master ? masterRing(ring, boss: f.boss != null) : ring,
+        element: m.element,
+        trick: m.trick,
+        (how) {
+          for (final t in on) {
+            if (t.up) _hurt(f, t, f.atk, m.power * big * (1 - 0.12 * math.min(4, sim.falls)), m.element, block: how);
+            if (m.trick == Trick.sap && how == Timing.none) {
+              t.state.mp = math.max(0, t.state.mp - t.state.maxMp ~/ 6);
+            }
+          }
+          if (how == Timing.none) {
+            sim.hits++;
+          } else {
+            blocks++;
+            if (how != Timing.perfect) return;
+            perfects++;
+            sim.count('perfects');
+          }
+        },
+      ),
     );
+  }
+
+  /// A turn without a strike that changes [f] itself.
+  void _trick(FoeFighter f, Move m) {
+    banner = '${f.name}: ${m.name}';
+    if (m.trick == Trick.shell) {
+      f.shell = 3;
+      sim.say(f.x, f.y - 34, 'SHUT!', color: 3);
+    } else {
+      final k = f.kind;
+      // Goes round the four elements, past the one it does not mind.
+      var next = k.weak;
+      do {
+        next = Element.values[next.index % 4 + 1];
+      } while (next == k.strong);
+      f.kind = FoeKind(
+        k.name,
+        weak: next,
+        strong: k.strong,
+        hp: k.hp,
+        atk: k.atk,
+        def: k.def,
+        spd: k.spd,
+        moves: k.moves,
+      );
+      sim.say(f.x, f.y - 34, 'FEARS ${next.name.toUpperCase()}', color: 7);
+    }
+    sim.puff(f.x, f.y - 16, 12, count: 16, sfx: Sfx.chime5);
+    _fade(f);
+    _to(BattlePhase.pause);
   }
 
   /// One turn of [f] is over.
@@ -386,6 +471,7 @@ class SagaBattle {
     if (f.soft > 0) f.soft--;
     if (f.strong > 0) f.strong--;
     if (f is HeroFighter && f.wall > 0) f.wall--;
+    if (f is FoeFighter && f.shell > 0) f.shell--;
   }
 
   void _strike(StagePad pad) {
@@ -394,6 +480,11 @@ class SagaBattle {
     if (s.pressed == null && s.timer > 8 && (pad.aDown || pad.taps.isNotEmpty)) {
       s.pressed = s.timer;
       if (s.timing == Timing.none) sim.cue(Sfx.tick);
+    }
+    // The rest of the bar is counted aloud.
+    if (s.trick == Trick.hush) {
+      final left = s.ring - s.timer;
+      if (left == 36 || left == 24 || left == 12) sim.cue(Sfx.tick, haptic: Haptic.light);
     }
     if (s.timer < s.ring + Strike.late) return;
     final how = s.timing;
@@ -408,6 +499,7 @@ class SagaBattle {
       ..times -= 1
       ..timer = 0
       ..pressed = null;
+    if (s.trick == Trick.hurry) s.ring = math.max(22, (s.ring * 0.84).round());
     if (s.times > 0 && s.targets.any((t) => t.up)) return;
     strike = null;
     _fade(s.actor);
@@ -430,7 +522,7 @@ class SagaBattle {
       power: power,
       defence: foe?.def ?? hero!.state.def,
       skill: skill,
-      element: factor,
+      element: factor * ((foe?.shell ?? 0) > 0 && factor <= 1 ? 0.4 : 1),
       attack: attack,
       block: block,
       guards: hero?.guards ?? false,

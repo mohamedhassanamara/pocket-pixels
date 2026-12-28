@@ -25,6 +25,21 @@ class GemSwapGame extends MiniGame {
   List<Sprite> get sprites => const [...GemSprites.gems, GemSprites.acorn, GemSprites.burst];
 
   @override
+  List<LevelModifier> get modifiers => const [
+    LevelModifier.upsideDown,
+    LevelModifier.swift,
+    LevelModifier.fog,
+    LevelModifier.sharp,
+    LevelModifier.bonus,
+  ];
+  @override
+  String modifierText(LevelModifier m) => switch (m) {
+    LevelModifier.upsideDown => 'The gems fall upwards',
+    LevelModifier.swift => 'Fewer moves',
+    _ => m.text,
+  };
+
+  @override
   Widget buildLevel(BuildContext context, LevelConfig config, FinishCallback onFinish) =>
       GemSwapView(config: config, onFinish: onFinish);
 }

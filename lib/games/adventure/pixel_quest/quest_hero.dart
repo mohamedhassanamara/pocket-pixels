@@ -38,6 +38,19 @@ class QuestHero {
   int buffer = 0;
   bool rising = false;
 
+  void copyFrom(QuestHero o) {
+    body
+      ..x = o.body.x
+      ..y = o.body.y
+      ..vx = o.body.vx
+      ..vy = o.body.vy;
+    left = o.left;
+    grounded = o.grounded;
+    coyote = o.coyote;
+    buffer = o.buffer;
+    rising = o.rising;
+  }
+
   /// Closed tiles of the blinking groups, and crumbled ones.
   bool Function(int x, int y)? gone;
 

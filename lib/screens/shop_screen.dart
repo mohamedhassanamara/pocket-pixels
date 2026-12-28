@@ -47,6 +47,8 @@ class ShopScreen extends ConsumerWidget {
           section('HUD FRAMES', CosmeticKind.frame),
           section('PETS', CosmeticKind.pet),
           if (p.owned.contains(Shop.goldenCartridge)) section('CARTRIDGES', CosmeticKind.cartridge),
+          if (Shop.items.any((i) => i.kind == CosmeticKind.badge && p.owned.contains(i.id)))
+            section('BADGES', CosmeticKind.badge),
         ],
       ),
     );
@@ -64,6 +66,7 @@ class _ShopRow extends ConsumerWidget {
     CosmeticKind.frame => profile.hudFrame == item.id,
     CosmeticKind.pet => profile.pet == item.id,
     CosmeticKind.cartridge => profile.cartridge == item.id,
+    CosmeticKind.badge => profile.badge == item.id,
   };
 
   @override
@@ -72,6 +75,7 @@ class _ShopRow extends ConsumerWidget {
     final ctrl = ref.read(progressProvider.notifier);
     final preview = switch (item.kind) {
       CosmeticKind.pet => SpriteView(item.preview!, cell: 3),
+      CosmeticKind.badge => SpriteView(item.preview!, cell: 2),
       CosmeticKind.cartridge => Container(
         width: 36,
         height: 30,
@@ -105,7 +109,9 @@ class _ShopRow extends ConsumerWidget {
             SizedBox(width: 48, child: Center(child: preview)),
             const SizedBox(width: 12),
             Expanded(child: PixelText(item.name.toUpperCase(), size: 8)),
-            if (_equipped)
+            if (_equipped && item.kind == CosmeticKind.badge)
+              PixelButton(label: 'TAKE OFF', onPressed: () => ctrl.equip(item.id), color: pc(P.slate))
+            else if (_equipped)
               PixelText('EQUIPPED', color: pc(P.yellow), size: 7)
             else if (owned)
               PixelButton(label: 'USE', onPressed: () => ctrl.equip(item.id), color: pc(P.blue))

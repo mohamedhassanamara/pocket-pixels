@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_boss.dart';
+import 'package:pocket_pixels/games/adventure/shadow_step/shadow_extras.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_guard.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_map.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_rooms.dart';
@@ -43,7 +44,7 @@ class ShadowSim extends StageSim {
     ghost = stage.mode?.id == 'ghost';
     final master = stage.mode?.id == 'master';
     world = stage.isPost ? stage.variant % 6 : stage.world;
-    map = ShadowMap(ShadowRooms.routes[routeOf(run)]);
+    map = mapOf(run);
     dark = master ? 5 : world;
     final (sx, sy) = map.start;
     body = Body((sx + 0.5) * kFloorTile - 4, (sy + 0.5) * kFloorTile - 4, 8, 8);
@@ -51,7 +52,46 @@ class ShadowSim extends StageSim {
     _safeY = body.y;
     _flagX = body.x;
     _flagY = body.y;
-    pebbles = ghost ? 0 : 3;
+    pebbles = _pocket;
+    _hearts = maxHearts;
+    final (fx, fy) = map.flags.firstOrNull ?? (0, 0);
+    if (run.from == 1 && fy > 0) {
+      _setFlag(fx, fy);
+      body
+        ..x = _safeX = _flagX
+        ..y = _safeY = _flagY;
+    }
+  }
+
+  static ShadowMap mapOf(StageRun run) => ShadowMap(
+    ShadowRooms.routes[routeOf(run)],
+    skills: run.master ? kMasterGuards : const {},
+    gates: run.master ? kMasterGates : 0,
+    seed: run.stage.index,
+    hounds: run.options.containsKey('hounds'),
+  );
+
+  /// Pebbles after every checkpoint.
+  int get _pocket => ghost ? 0 : run.options['pebbles']?.toInt() ?? 3;
+
+  /// Counters for the rules of challenge rooms.
+  int _thrownSoFar = 0;
+  int _caughtSoFar = 0;
+  int _heardSoFar = 0;
+  int _slips = 0;
+
+  @override
+  Map<String, int> get counts => {
+    'alerts': hits,
+    'pebbles': _thrownSoFar,
+    'caught': _caughtSoFar,
+    'heard': _heardSoFar,
+    'slips': _slips,
+  };
+
+  void _setFlag(int x, int y) {
+    _flagX = (x + 0.5) * kFloorTile - 4;
+    _flagY = y * kFloorTile + 1;
   }
 
   /// The route of a stage: the campaign, a stage of it again, or a master map.
@@ -68,7 +108,7 @@ class ShadowSim extends StageSim {
   late final Body body;
   late final TileCollider _collider = TileCollider(kFloorTile, solid: map.solid);
 
-  int _hearts = 3;
+  late int _hearts;
   bool treasure = false;
   late int pebbles;
 
@@ -98,7 +138,7 @@ class ShadowSim extends StageSim {
   @override
   int get hearts => _hearts;
   @override
-  int get maxHearts => 3;
+  int get maxHearts => run.options['hearts']?.toInt() ?? 3;
   @override
   (String, double)? get boss => fight?.bar;
   @override
@@ -196,6 +236,7 @@ class ShadowSim extends StageSim {
       return;
     }
     pebbles--;
+    _thrownSoFar++;
     final l = math.sqrt(lookX * lookX + lookY * lookY);
     thrown.add(Pebble(body.cx, body.cy, lookX / l * 2.6, lookY / l * 2.6));
     cue(Sfx.whoosh);
@@ -228,6 +269,7 @@ class ShadowSim extends StageSim {
       l
         ..pins = math.max(0, l.pins - 1)
         ..shake = 14;
+      _slips++;
       cue(Sfx.fail);
       noise(body.cx, body.cy, 44);
     }
@@ -280,14 +322,17 @@ class ShadowSim extends StageSim {
     // Every room remembers where the hero came in.
     for (final f in map.flags) {
       if (ty > f.$2 + 1 || _flagY <= f.$2 * kFloorTile + 1) continue;
-      _flagX = (f.$1 + 0.5) * kFloorTile - 4;
-      _flagY = f.$2 * kFloorTile + 1;
+      _setFlag(f.$1, f.$2);
       _hearts = maxHearts;
-      if (!ghost) pebbles = 3;
+      pebbles = _pocket;
       puff(_flagX + 4, _flagY, 8, count: 16, sfx: Sfx.levelUp);
       say(body.cx, body.cy - 18, 'CHECKPOINT', color: 8);
     }
-    if (map.at(tx, ty) == '.' && tx == 7 && map.at(5, ty) == '#' && map.at(9, ty) == '#' && body.y < _safeY - 12) {
+    // Right behind a doorway; behind the light of a barred one.
+    final door = map.at(tx, ty) == '.' ? ty : -1;
+    final barred = run.master && map.at(tx, ty + 1) == '=' ? ty + 1 : -1;
+    final doorway = [door, barred].any((y) => y > 0 && map.at(5, y) == '#' && map.at(9, y) == '#');
+    if (doorway && tx == 7 && body.y < _safeY - 12) {
       _safeX = body.x;
       _safeY = body.y;
     }
@@ -320,7 +365,8 @@ class ShadowSim extends StageSim {
     for (final g in map.guards) {
       if (g.kind == GuardKind.lamp || g.mood == GuardMood.chase) continue;
       final d = math.sqrt((g.x - x) * (g.x - x) + (g.y - y) * (g.y - y));
-      if (d > reach * g.kind.ears) continue;
+      if (d > reach * g.ears) continue;
+      if (g.mood == GuardMood.round || g.mood == GuardMood.back) _heardSoFar++;
       _wonder(g, x, y);
     }
   }
@@ -342,7 +388,7 @@ class ShadowSim extends StageSim {
     final sees = close && safeSteps == 0 && !hidden && g.sees(map, body.cx, body.cy, dark: inShade);
     if (sees) {
       final d = math.sqrt((g.x - body.cx) * (g.x - body.cx) + (g.y - body.cy) * (g.y - body.cy));
-      g.sure = math.min(1, g.sure + 1 / (15 + d * 0.45));
+      g.sure = math.min(1, g.sure + g.skill.eye / (15 + d * 0.45));
     } else if (g.mood != GuardMood.chase) {
       g.sure = math.max(0, g.sure - 1 / 110);
     }
@@ -424,6 +470,7 @@ class ShadowSim extends StageSim {
   void caught() {
     if (safeSteps > 0 || won) return;
     _hearts--;
+    _caughtSoFar++;
     if (fight != null) hits++;
     lock = null;
     thrown.clear();
@@ -433,7 +480,7 @@ class ShadowSim extends StageSim {
       _hearts = maxHearts;
       _safeX = _flagX;
       _safeY = _flagY;
-      if (!ghost) pebbles = 3;
+      pebbles = _pocket;
       if (fight != null) {
         fight = null;
         final again = ShadowMap(ShadowRooms.routes[routeOf(run)]).loot;

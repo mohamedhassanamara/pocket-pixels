@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pocket_pixels/core/pixel/mirror.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/core/pixel/tiny_digits.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_boss.dart';
@@ -9,6 +10,7 @@ import 'package:pocket_pixels/games/adventure/mine_runner/runner_sim.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_sprites.dart';
 import 'package:pocket_pixels/games/adventure/mine_runner/runner_wardrobe.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_game.dart';
+import 'package:pocket_pixels/games/adventure/shared/ghost.dart';
 import 'package:pocket_pixels/games/adventure/shared/stage_hud.dart';
 
 /// Colours and scenery of a depth of the mine.
@@ -91,14 +93,17 @@ class RunnerArtist extends StageArtist {
     final boss = sim.fight;
     if (boss != null) _boss(canvas, boss, cam, s);
     if (sim.chase && boss == null) _pursuer(canvas, cam, s);
+    if (s.ghost case final ghost?) _ghost(canvas, ghost);
+    if (sim.dash > 0.15) _wind(canvas);
     _hero(canvas, s);
     s.fx.paint(canvas);
     canvas
       ..restore()
       ..restore();
+    if (sim.run.options.containsKey('dark')) _dark(canvas);
     _rect(canvas, 0, _end, 180, 320 - _end, 1);
     _rect(canvas, 0, _end, 180, 2, k.top);
-    _hud(canvas);
+    Mirror.whole(canvas, () => _hud(canvas));
   }
 
   // --- scenery -------------------------------------------------------------------
@@ -219,15 +224,18 @@ class RunnerArtist extends StageArtist {
         _rect(c, cx - 1, -topY, 2, topY + y * kMine + 2, 2);
         if (cx > sim.hero.x - 6 && cx < sim.hero.x + 50) _rect(c, cx - 7, bottom - 13, 14, 14, 7, 0.3);
         _put(c, RunnerSprites.ring, cx, bottom - 2);
-      case 'm' || 'b' || 'o':
+      case 'm' || 'b' || 'o' || 'M' || 'B' || 'O':
         final (px, feet) = RunnerMap.creature(g, x, y, sim.hero.x);
-        if (g == 'm') {
+        if (g == 'm' || g == 'M') {
           _put(c, RunnerSprites.mole, px, feet - (beat.isEven ? 0 : 1));
-        } else if (g == 'b') {
+        } else if (g == 'b' || g == 'B') {
           _put(c, beat.isEven ? RunnerSprites.bat : RunnerSprites.batUp, px, feet);
         } else {
           _roll(c, px, feet - 5, px / 5);
         }
+        // The quick ones of the Master Quest pull a streak of dust.
+        if (g == 'M' || g == 'O') _rect(c, px + 8 + beat % 3, feet - 3, 5, 2, 7, 0.7);
+        if (g == 'B') _rect(c, px + 7, feet - 6 + beat % 2, 4, 1, 7, 0.7);
       case 'x':
         _put(c, RunnerSprites.barrier, cx, bottom, scale: 1.5);
     }
@@ -294,6 +302,7 @@ class RunnerArtist extends StageArtist {
     final (bool high, bool low) = switch (b.attack) {
       RunnerAttack.beam || RunnerAttack.swarm => (false, true),
       RunnerAttack.mix || RunnerAttack.sweep || RunnerAttack.bounce => (true, true),
+      RunnerAttack.lurch || RunnerAttack.stairs || RunnerAttack.bubbles || RunnerAttack.knock => (true, true),
       _ => (true, false),
     };
     const y = kFloorY - 62;
@@ -332,6 +341,18 @@ class RunnerArtist extends StageArtist {
         _rect(c, x - 1, top + 6, 2, 6, k.speck);
       case 3:
         _put(c, (h.age ~/ 8).isEven ? RunnerSprites.bat : RunnerSprites.batUp, x, bottom - 2);
+      case 5:
+        for (var i = 0; i < h.wide ~/ 3; i++) {
+          final lick = (h.age ~/ 4 + i * 5) % 4;
+          _rect(c, x - h.wide + i * 6, top + lick, 6, bottom - top - lick, i.isEven ? 6 : 5);
+          _rect(c, x - h.wide + i * 6 + 2, bottom - 5 + lick / 2, 3, 5 - lick / 2, 7);
+        }
+      case 6:
+        final y = (top + bottom) / 2;
+        _rect(c, x - 5, y - 6, 10, 12, 10);
+        _rect(c, x - 6, y - 5, 12, 10, 10);
+        _rect(c, x - 4, y - 4, 8, 8, 11);
+        _rect(c, x - 3, y - 4, 2, 3, 4);
       case _:
         // A fist, low or high.
         final low = h.bottom < 5;
@@ -386,6 +407,49 @@ class RunnerArtist extends StageArtist {
     final px = h.x - 16 + math.sin(s.time * 2) * 3;
     final py = h.y - 26 + math.sin(s.time * 3.4) * 3;
     _put(c, (s.time * 8).floor().isEven ? RunnerSprites.pip : RunnerSprites.pipUp, px, math.min(py, kFloorY - 18));
+  }
+
+  /// The best run of a time trial, see-through.
+  void _ghost(Canvas c, GhostPose g) {
+    if ((g.x - sim.camera - 90).abs() > 110) return;
+    _p.color = Colors.white.withValues(alpha: 0.4);
+    final step = (g.x / 9).floor() % 4;
+    switch (g.pose) {
+      case 0:
+        _put(c, _body, g.x + 1, g.y - 8, paint: _p);
+        _put(c, _cart, g.x, g.y, scale: _cart.spriteWidth > 16 ? 1 : 1.25, paint: _p);
+      case 1:
+        _put(c, _swing, g.x, g.y, paint: _p);
+      case 2:
+        _put(c, _slide, g.x + 2, g.y, paint: _p);
+      case 3:
+        _put(c, _legsJump, g.x, g.y, paint: _p);
+        _put(c, _pump, g.x, g.y - 7, paint: _p);
+      case _:
+        _put(c, _legs[step], g.x, g.y, paint: _p);
+        _put(c, step.isEven ? _body : _pump, g.x, g.y - 7 + (step.isEven ? 1 : 0), paint: _p);
+    }
+  }
+
+  /// Streaks behind the runner: the more, the faster she is.
+  void _wind(Canvas c) {
+    for (var i = 0; i < (sim.dash * 5).ceil(); i++) {
+      final x = sim.hero.x - 14 - (sim.walked * 3 + i * 13) % 26;
+      _rect(c, x, sim.hero.y - 4 - i * 4, 7, 1, i.isEven ? 11 : 4, 0.7);
+    }
+  }
+
+  /// A mine without lamps in a challenge room: only the one on the helmet.
+  void _dark(Canvas c) {
+    const reach = 76.0;
+    const x = RunnerSim.heroScreen + 34;
+    final y = (topY + sim.hero.y - 16).roundToDouble();
+    for (var row = 0.0; row < _end; row += 4) {
+      final up = (row + 2 - y).abs();
+      final half = up >= reach ? 0.0 : (math.sqrt(reach * reach - up * up) / 4).round() * 4.0;
+      _rect(c, 0, row, math.max(0, x - half), 4, 0, 0.94);
+      _rect(c, x + half, row, math.max(0, 180 - x - half), 4, 0, 0.94);
+    }
   }
 
   void _hud(Canvas c) {

@@ -1,3 +1,4 @@
+import 'package:pocket_pixels/games/adventure/pixel_quest/quest_extras.dart';
 import 'package:pocket_pixels/games/adventure/pixel_quest/quest_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
@@ -79,6 +80,9 @@ final CampaignSpec questSpec = CampaignSpec(
     110, 120, 125, 130, 100,
     120, 125, 130, 135, 115,
   ],
+  trialGold: questGold,
+  rooms: questRooms,
+  masterEnding: questMasterEnding,
   bossMusic: tune('quest_boss', seed: 77, mood: Mood.dark, bpm: 156, root: 52),
   cover: SceneArt(
     sky: 11,

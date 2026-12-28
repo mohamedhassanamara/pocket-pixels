@@ -51,7 +51,7 @@ class _Slide15ViewState extends GameLoopState<Slide15View> {
         widget.onFinish(
           LevelResult(
             completed: true,
-            stars: Slide15Logic.stars(logic.moves, scramble),
+            stars: Slide15Logic.stars(logic.moves, scramble, tight: _tight),
             score: Slide15Logic.score(logic.moves, scramble, time),
             time: time,
             stats: {'moves': logic.moves},
@@ -86,6 +86,8 @@ class _Slide15ViewState extends GameLoopState<Slide15View> {
     setState(() {});
   }
 
+  double get _tight => widget.config.tight(0.3);
+
   void _tap(Offset pos) {
     final i = _layout.hit(pos);
     if (i == null) return;
@@ -109,7 +111,7 @@ class _Slide15ViewState extends GameLoopState<Slide15View> {
 
   @override
   Widget build(BuildContext context) {
-    final (three, _) = Slide15Logic.thresholds(logic.level.scrambleLength);
+    final (three, _) = Slide15Logic.thresholds(logic.level.scrambleLength, tight: _tight);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) => _tap(d.localPosition),
@@ -125,7 +127,11 @@ class _Slide15ViewState extends GameLoopState<Slide15View> {
             left: 0,
             right: 0,
             top: _layout.top + _layout.board + 14,
-            child: PixelText('TAP OR SWIPE TILES', color: pc(P.grey), align: TextAlign.center),
+            child: PixelText(
+              logic.level.descending ? 'SORT FROM HIGH TO LOW' : 'TAP OR SWIPE TILES',
+              color: pc(P.grey),
+              align: TextAlign.center,
+            ),
           ),
         ],
       ),

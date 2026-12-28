@@ -57,7 +57,8 @@ class BubblePopLevel {
 }
 
 abstract final class BubblePopGenerator {
-  /// Levels 15+ are pattern levels.
+  /// From this tier on every level is a pattern level. From World 2 on every
+  /// third level is one, too.
   static const patternFrom = 15;
 
   /// Endless zen runs end on their own after this long.
@@ -80,26 +81,26 @@ abstract final class BubblePopGenerator {
         endless: true,
       );
     }
-    final byGlyph = config.levelIndex >= patternFrom;
+    final tier = config.tier;
+    final late = tier >= patternFrom;
+    final byGlyph = late ? config.levelIndex % 4 != 2 : config.levelIndex >= 20 && config.levelIndex % 3 == 2;
     // Within each half the variety ramps up again, so pattern levels start gently.
-    final local = byGlyph
-        ? (config.levelIndex - patternFrom) / (29 - patternFrom)
-        : config.levelIndex / (patternFrom - 1);
-    final kinds = (2 + local * 3).round().clamp(2, 5);
+    final local = late ? (tier - patternFrom) / (29 - patternFrom) : tier / (patternFrom - 1);
+    final kinds = (2 + local * 3).round().clamp(2, 6);
     final colors = byGlyph ? rng.sample(kBubbleColors, 4) : rng.sample(kBubbleColors, kinds);
     final glyphs = byGlyph
         ? rng.sample(kBubbleGlyphs, kinds)
         : [for (final c in colors) BubblePopLevel.glyphForColor(c)];
     return BubblePopLevel(
-      targetCount: config.lerpInt(6, 20),
+      targetCount: config.lerpInt(6, 20).clamp(6, 24),
       colors: colors,
       glyphs: glyphs,
       byGlyph: byGlyph,
       target: byGlyph ? glyphs.first : colors.first,
-      spawnEvery: config.lerp(0.9, 0.55),
+      spawnEvery: math.max(0.5, config.lerp(0.9, 0.55)),
       riseMin: config.lerp(12, 20),
       riseMax: config.lerp(18, 30),
-      targetChance: config.lerp(0.6, 0.35),
+      targetChance: math.max(0.3, config.lerp(0.6, 0.35)),
       seed: config.seed,
     );
   }

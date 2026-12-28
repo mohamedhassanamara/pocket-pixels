@@ -9,3 +9,11 @@ outline, never by colour alone.
 one to four.
 
 **Stars:** (hits - half the false alarms) / targets: 95% = 3, 80% = 2, 55% = 1.
+
+**Difficulty mapping:** the numbers above follow the difficulty; Hard Mode and Endless stop at
+90 s, 8% targets and a 0.8 s window. From tier 10 (World 4) any of the five shapes can be the
+wanted one; the top bar shows it.
+
+**Valid by construction:** one target in each equal stretch, one blip at a time.
+
+**Modifiers:** swift (shorter window), decoys (all four other shapes), sway, sharp, negative.

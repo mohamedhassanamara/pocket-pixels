@@ -5,9 +5,12 @@ import 'package:pocket_pixels/casino/bankroll.dart';
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/pixel_derby/pixel_derby_logic.dart';
 
+import '../helpers/parts.dart';
+
 const _horses = [0, 1, 2, 3, 4, 5];
 
-void main() {
+void derbyRtpCases(Part part) {
+  final test = part.test;
   test('every bet in 10,000 random fields has 90-97% RTP at every stake', () {
     final rng = SeededRng(11);
     final low = [1.0, 1.0, 1.0];
@@ -34,9 +37,9 @@ void main() {
     print('pixel_derby exact RTP range win/place/show: $low .. $high');
   });
 
-  test('200,000 bets per type over changing fields agree with the exact RTP', () {
-    const rounds = 200000;
-    for (final b in DerbyBet.values) {
+  for (final b in DerbyBet.values) {
+    test('200,000 ${b.name} bets over changing fields agree with the exact RTP', () {
+      const rounds = 200000;
       final rng = SeededRng(900 + b.index);
       var paid = 0;
       var exact = 0.0;
@@ -53,6 +56,6 @@ void main() {
       // ignore: avoid_print, records the observed value in the test log
       print('pixel_derby ${b.name}: exact ${exact / rounds}, simulated $got');
       expect(got, closeTo(exact / rounds, 4 * math.sqrt(variance) / rounds));
-    }
-  });
+    });
+  }
 }

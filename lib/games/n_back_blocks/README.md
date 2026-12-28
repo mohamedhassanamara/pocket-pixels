@@ -16,3 +16,13 @@ drops by 0.4 s (1-back 2.2→1.8 s, 3-back 2.6→2.2 s).
 **Stars:** accuracy = (hits + correct rejections) / scored steps.
 ≥ 90 % → 3, ≥ 75 % → 2, ≥ 60 % → 1, below that the level isn't cleared.
 Stats: `accuracy` (0–100), `nbackPerfect3: 1` for a perfect 3-back level.
+
+**Difficulty mapping:** `tier` (difficulty × 29) picks N and the place within its band. From tier
+13 (World 5) *lures* appear: blocks that repeat a cell from one step too early or too late, up to
+45% of the other steps.
+
+**Valid by construction:** the number of matches is placed first and every other step is forced to
+differ.
+
+**Modifiers:** swift (faster steps), marathon (eight more blocks), decoys (a hollow block lights up
+as well), sharp, negative.

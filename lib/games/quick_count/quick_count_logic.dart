@@ -39,9 +39,9 @@ abstract final class QuickCountGenerator {
 
   static CountLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
-    final rounds = 5 + c.levelIndex ~/ 10;
+    final rounds = 5 + c.tier ~/ 10 + (c.longer ? 2 : 0);
     return CountLevel(
-      flash: c.lerp(2.4, 1.1),
+      flash: math.max(0.95, c.lerp(2.4, 1.1)) * c.pace,
       rounds: [for (var i = 0; i < rounds; i++) _round(c, rng, i / (rounds - 1))],
     );
   }
@@ -53,7 +53,7 @@ abstract final class QuickCountGenerator {
     final answer = rng.range(math.max(2, most ~/ 2 - 1), most);
     final target = rng.nextInt(kAnimals);
     // Look-alikes join from level 9 and make up half the others by level 30.
-    final alike = c.levelIndex < 8 ? 0.0 : c.lerp(0, 0.5);
+    final alike = c.has(LevelModifier.decoys) ? 0.7 : (c.tier < 8 ? 0.0 : c.lerp(0, 0.5));
     final kinds = c.lerpInt(1, 4);
     final others = [
       for (var i = 0; i < kAnimals; i++)

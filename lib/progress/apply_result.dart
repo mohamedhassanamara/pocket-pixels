@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/utils/date_utils.dart';
+import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/missions.dart';
+import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/meta/streak.dart';
 import 'package:pocket_pixels/progress/apply_special.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -21,6 +23,9 @@ class Reward {
   int oldLevel = 1;
   int newLevel = 1;
   bool freezeUsed = false;
+
+  /// Set when the result earned a new rank in the game.
+  Mastery? rank;
 
   /// Names of cosmetics unlocked by this result.
   final List<String> unlocks = [];
@@ -78,6 +83,15 @@ void payMissions(PlayerProfile p, Reward reward, MissionEvent event) {
   }
 }
 
+/// Days of Daily Challenge results that are kept.
+const dailyHistoryDays = 90;
+
+void _keepRecentDailies(GameProgress g, DateTime now) {
+  final oldest = dateKey(DateTime(now.year, now.month, now.day - dailyHistoryDays));
+  final daily = g.mode(LevelMode.daily);
+  daily.keys.where((d) => d < oldest).toList().forEach(daily.remove);
+}
+
 /// Applies [result] for level [levelIndex] of [gameId] to [p] in place.
 Reward applyResult(
   PlayerProfile p, {
@@ -87,6 +101,7 @@ Reward applyResult(
   required LevelResult result,
   required DateTime now,
   required AchievementContext context,
+  LevelMode mode = LevelMode.normal,
 }) {
   if (category == GameCategory.casino) {
     return applyCasinoResult(p, gameId: gameId, table: levelIndex, result: result, context: context);
@@ -94,8 +109,16 @@ Reward applyResult(
   final reward = Reward()..oldLevel = Xp.levelForXp(p.xp);
   ensureMissionsForToday(p, now);
   final g = p.game(gameId)..playTimeMs += result.time.inMilliseconds;
+  final oldRank = Mastery.forStars(g.totals.total);
 
-  if (levelIndex >= (context.levelCounts[gameId] ?? 30)) {
+  if (mode == LevelMode.gauntlet || mode == LevelMode.endless && levelIndex >= 0) {
+    // The run keeps the score; a round only pays a little.
+    if (result.cleared) {
+      reward
+        ..xp = Xp.replayClear
+        ..coins = Xp.coinsReplay;
+    }
+  } else if (mode == LevelMode.normal && levelIndex >= (context.levelCounts[gameId] ?? 30)) {
     // Post-game stages keep their own records in the campaign.
     reward
       ..previousBest = (result.stats['previousBest'] ?? 0).toInt()
@@ -111,7 +134,7 @@ Reward applyResult(
       ..newBest = result.score > g.endlessBest;
     g.endlessBest = math.max(g.endlessBest, result.score);
   } else {
-    final rec = g.levels.putIfAbsent(levelIndex, LevelRecord.new)..plays += 1;
+    final rec = g.records.putIfAbsent(LevelKey.of(mode, levelIndex).value, LevelRecord.new)..plays += 1;
     reward
       ..previousBest = rec.bestScore
       ..newBest = result.cleared && result.score > rec.bestScore;
@@ -128,6 +151,18 @@ Reward applyResult(
       final t = result.time.inMilliseconds;
       if (rec.bestTimeMs == null || t < rec.bestTimeMs!) rec.bestTimeMs = t;
     }
+  }
+
+  if (mode == LevelMode.daily) {
+    if (reward.firstClear) p.addCounter('dailiesDone', 1);
+    _keepRecentDailies(g, now);
+  }
+  g.refreshTotals();
+  if (context.hasWorlds(gameId)) {
+    final rank = Mastery.forStars(g.totals.total);
+    if (rank.index > oldRank.index) reward.rank = rank;
+    final badge = Shop.badgeId(gameId);
+    if (rank != Mastery.none && p.owned.add(badge)) reward.unlocks.add(Shop.byId(badge)?.name ?? 'a badge');
   }
 
   if (result.completed) reward.freezeUsed = StreakLogic.registerPlay(p.streak, now);

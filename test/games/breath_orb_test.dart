@@ -14,17 +14,22 @@ void main() {
     expect(BreathPattern.coherent.cycleSeconds, 10);
   });
 
-  test('all 30 missions stay under 5 minutes and cycles rise per pattern', () {
-    final last = <BreathPattern, int>{};
+  test('missions begin with the classics, stay under 5 minutes and get longer', () {
+    expect([for (var l = 0; l < 3; l++) _m(l).pattern], BreathPattern.all);
     for (var l = 0; l < 30; l++) {
-      final m = _m(l);
-      expect(m.cycles, greaterThanOrEqualTo(2));
-      expect(m.totalSeconds + BreathOrbGenerator.leadIn, lessThan(300), reason: 'level $l');
-      expect(m.cycles, greaterThanOrEqualTo(last[m.pattern] ?? 0));
-      last[m.pattern] = m.cycles;
+      expect(_m(l).cycles, greaterThanOrEqualTo(2));
+      expect(_m(l).totalSeconds + BreathOrbGenerator.leadIn, lessThan(300), reason: 'level $l');
     }
-    expect(last.length, 3);
-    expect(_m(29).cycles, greaterThan(_m(2).cycles));
+    expect(_m(29).totalSeconds, greaterThan(_m(2).totalSeconds * 2));
+  });
+
+  test('gentle rhythms never ask for more than is comfortable', () {
+    for (final p in BreathPattern.gentle) {
+      expect(p.cycleSeconds, lessThanOrEqualTo(20), reason: p.name);
+    }
+    expect(BreathPattern.gentle.length, greaterThan(180));
+    expect(BreathPattern.of(4, 4, 4, 4), same(BreathPattern.box));
+    expect(BreathPattern.of(4, 0, 6, 0).name, '4-6');
   });
 
   test('session walks through phases and counts cycles', () {

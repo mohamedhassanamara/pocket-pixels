@@ -1,6 +1,7 @@
 import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_boss.dart';
+import 'package:pocket_pixels/games/adventure/shadow_step/shadow_extras.dart';
 import 'package:pocket_pixels/games/adventure/shadow_step/shadow_sprites.dart';
 import 'package:pocket_pixels/games/adventure/shared/campaign_spec.dart';
 import 'package:pocket_pixels/games/adventure/shared/composer.dart';
@@ -104,6 +105,34 @@ final CampaignSpec shadowSpec = CampaignSpec(
         Line('', 'In the morning every toy sat on its own doorstep.'),
         Line('', "The Collector's house is a toy workshop now. Broken ones welcome."),
         Line(_miso, 'And nobody saw who did it. Shame, really.'),
+      ],
+    ),
+  ],
+  trialGold: kShadowGold,
+  rooms: kShadowRooms,
+  masterEnding: [
+    Scene(
+      _places[5].plus([
+        ArtPiece(ShadowSprites.collector, 118, 172, scale: 4),
+        ArtPiece(ShadowSprites.miso, 40, 172, scale: 3),
+        const ArtPiece(ShadowSprites.toy, 74, 174, scale: 2),
+      ]),
+      const [
+        Line('The Collector', 'You came back. The whole house, back to front. And nothing is MISSING.'),
+        Line(_miso, 'Count again. There is one more than before.'),
+        Line('The Collector', 'A rubber duck. With a note. It says: please squeeze.'),
+      ],
+    ),
+    Scene(
+      _places[0].plus([
+        ArtPiece(ShadowSprites.miso, 40, 172, scale: 3, bob: 3),
+        ArtPiece(ShadowSprites.collector, 96, 172, scale: 3, bob: 2),
+        const ArtPiece(ShadowSprites.gosling, 142, 172, scale: 3, bob: 4),
+      ]),
+      const [
+        Line('', 'Six houses, six new toys on six shelves. And nobody saw a thing.'),
+        Line(_pim, 'You broke in everywhere just to GIVE things away?'),
+        Line(_miso, 'Do not tell anyone. I have a reputation to ruin.'),
       ],
     ),
   ],

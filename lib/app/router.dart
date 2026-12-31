@@ -90,7 +90,7 @@ GoRouter buildRouter({String initialLocation = _start}) => GoRouter(
           game: gameById(s.pathParameters['id']!)!,
           levelIndex: int.parse(s.pathParameters['level']!),
           mode: modeFromCode(s.uri.queryParameters['mode']),
-          dailyMix: s.uri.queryParameters['mix'] == '1',
+          mix: s.uri.queryParameters['mix'] == '1',
         ),
       ),
     ),

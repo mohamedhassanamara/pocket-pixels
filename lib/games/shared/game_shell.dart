@@ -9,19 +9,16 @@ import 'package:pocket_pixels/core/audio/audio_service.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/haptics/haptics.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
-import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/depth/level_intro.dart';
 import 'package:pocket_pixels/games/depth/modifier_layer.dart';
 import 'package:pocket_pixels/games/depth/modifier_sprites.dart';
 import 'package:pocket_pixels/games/depth/play_modes.dart';
 import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
-import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
 import 'package:pocket_pixels/games/shared/hud.dart';
 import 'package:pocket_pixels/games/shared/overlays.dart';
 import 'package:pocket_pixels/games/shared/results_view.dart';
-import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/shop.dart';
 import 'package:pocket_pixels/progress/apply_result.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -35,7 +32,7 @@ class GameShell extends ConsumerStatefulWidget {
     required this.levelIndex,
     super.key,
     this.mode = LevelMode.normal,
-    this.dailyMix = false,
+    this.mix = false,
     this.run,
   });
 
@@ -43,12 +40,14 @@ class GameShell extends ConsumerStatefulWidget {
   GameShell.round({required this.game, required RunHost this.run, super.key})
     : levelIndex = run.config.levelIndex,
       mode = run.config.mode,
-      dailyMix = false;
+      mix = false;
 
   final MiniGame game;
   final int levelIndex; // -1 = endless
   final LevelMode mode;
-  final bool dailyMix;
+
+  /// Part of Your Mix, which goes on with another game.
+  final bool mix;
   final RunHost? run;
 
   @override
@@ -189,12 +188,7 @@ class _GameShellState extends ConsumerState<GameShell> {
       audio.play(Sfx.fail);
       ref.read(hapticsProvider).fire(Haptic.heavy);
     }
-    if (widget.dailyMix && result.cleared) {
-      final mix = dailyMixFor(dateKey(DateTime.now()), gameRegistry);
-      final idx = mix.indexOf(game.id);
-      final notifier = ref.read(progressProvider.notifier);
-      if (idx >= 0 && notifier.dailyMixStepToday() <= idx) notifier.setDailyMixStep(idx + 1);
-    }
+    if (widget.mix && result.cleared) ref.read(progressProvider.notifier).addMixClear();
     setState(() {
       _result = result;
       _reward = reward;
@@ -202,21 +196,17 @@ class _GameShellState extends ConsumerState<GameShell> {
     });
   }
 
+  void _nextInMix() {
+    final (:game, :level) = ref.read(progressProvider.notifier).drawMix();
+    context.pushReplacement('/play/${game.id}/$level?mix=1');
+  }
+
   ({String label, VoidCallback action})? _next() {
     final r = _result!;
     final run = widget.run;
     if (run != null) return run.onNext == null ? null : (label: run.nextLabel, action: run.onNext!);
-    if (widget.dailyMix) {
-      if (!r.cleared) return null;
-      final mix = dailyMixFor(dateKey(DateTime.now()), gameRegistry);
-      final idx = mix.indexOf(game.id);
-      if (idx < 0 || idx + 1 >= mix.length) {
-        return (label: 'MIX DONE!', action: _quit);
-      }
-      final nextGame = gameById(mix[idx + 1])!;
-      final level = dailyMixLevel(nextGame, ref.read(progressProvider), dateKey(DateTime.now()));
-      return (label: 'NEXT GAME', action: () => context.pushReplacement('/play/${nextGame.id}/$level?mix=1'));
-    }
+    // The mix goes on after a loss too.
+    if (widget.mix) return (label: 'NEXT GAME', action: _nextInMix);
     if (_config.isEndless || !r.cleared) return null;
     final next = widget.levelIndex + 1;
     final open = switch (widget.mode) {
@@ -272,6 +262,7 @@ class _GameShellState extends ConsumerState<GameShell> {
         return PauseOverlay(
           onResume: _resume,
           onRestart: widget.run == null ? _restart : null,
+          onSkip: widget.mix ? _nextInMix : null,
           onHowTo: () => setState(() => _howToOpen = true),
           onQuit: _quit,
         );

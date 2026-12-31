@@ -6,11 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/casino/casino_widgets.dart';
 import 'package:pocket_pixels/core/audio/sfx.dart';
 import 'package:pocket_pixels/core/pixel/pixel.dart';
-import 'package:pocket_pixels/core/utils/date_utils.dart';
 import 'package:pocket_pixels/games/depth/worlds.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
-import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
 import 'package:pocket_pixels/meta/pets.dart';
 import 'package:pocket_pixels/meta/shop.dart';
@@ -90,7 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (p.adventureGift > 0) ...[_RebuiltNotice(coins: p.adventureGift), const SizedBox(height: 12)],
     _PlayerCard(profile: p),
     const SizedBox(height: 12),
-    _DailyMixButton(profile: p),
+    const _YourMixButton(),
     const SectionTitle("TODAY'S MISSIONS"),
     for (final m in p.missions) _MissionTile(templateId: m.templateId, progress: m.progress, target: m.target),
     const SectionTitle('GAMES'),
@@ -225,41 +223,26 @@ class _PlayerCard extends StatelessWidget {
   }
 }
 
-class _DailyMixButton extends ConsumerWidget {
-  const _DailyMixButton({required this.profile});
-
-  final PlayerProfile profile;
+/// Starts Your Mix: a random game, then another, with no limit.
+class _YourMixButton extends ConsumerWidget {
+  const _YourMixButton();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mix = dailyMixFor(dateKey(DateTime.now()), gameRegistry);
-    if (mix.isEmpty) return const SizedBox.shrink();
-    final step = ref.read(progressProvider.notifier).dailyMixStepToday();
-    final done = step >= mix.length;
-    final names = mix.map((id) => gameById(id)!.title).join(' + ');
-    return PixelButton(
-      color: done ? pc(P.slate) : pc(P.pink),
-      sfx: Sfx.select,
-      onPressed: done
-          ? null
-          : () {
-              final g = gameById(mix[step])!;
-              final level = dailyMixLevel(g, profile, dateKey(DateTime.now()));
-              unawaited(context.push('/play/${g.id}/$level?mix=1'));
-            },
-      child: Column(
-        children: [
-          PixelText(
-            done ? 'DAILY MIX DONE!' : 'DAILY MIX  ${step + 1}/${mix.length}',
-            size: 12,
-            align: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          PixelText(names, align: TextAlign.center, color: pc(P.white)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => PixelButton(
+    color: pc(P.pink),
+    sfx: Sfx.select,
+    onPressed: () {
+      final (:game, :level) = ref.read(progressProvider.notifier).drawMix();
+      unawaited(context.push('/play/${game.id}/$level?mix=1'));
+    },
+    child: Column(
+      children: [
+        const PixelText('YOUR MIX', size: 12, align: TextAlign.center),
+        const SizedBox(height: 6),
+        PixelText('Bored? Tap for a random game.', align: TextAlign.center, color: pc(P.white)),
+      ],
+    ),
+  );
 }
 
 class _MissionTile extends StatelessWidget {

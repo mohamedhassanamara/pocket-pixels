@@ -135,7 +135,7 @@ abstract final class Achievements {
     Achievement('streak_30', 'Unstoppable', 'Play 30 days in a row', (p, c) => p.streak.best >= 30),
     Achievement('mission_1', 'On a Mission', 'Complete a daily mission', (p, c) => p.counter('missionsDone') >= 1),
     Achievement('missions_30', 'Taskmaster', 'Complete 30 daily missions', (p, c) => p.counter('missionsDone') >= 30),
-    Achievement('mix_1', 'Mixtape', 'Finish a Daily Mix', (p, c) => p.counter('dailyMixes') >= 1),
+    Achievement('mix_1', 'Mixtape', 'Clear three games in Your Mix', (p, c) => p.counter('mixGames') >= 3),
     const Achievement('game_master', 'Game Master', 'Clear all levels of any game', _anyGameComplete),
     Achievement(
       'zen_master',

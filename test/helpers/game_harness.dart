@@ -24,6 +24,7 @@ Future<ProviderContainer> pumpGame(
   int casinoSeed = 1234,
   LevelMode mode = LevelMode.normal,
   RunHost? run,
+  bool mix = false,
 }) async {
   tester.view.physicalSize = const Size(1080, 2160);
   tester.view.devicePixelRatio = 3;
@@ -49,7 +50,7 @@ Future<ProviderContainer> pumpGame(
       child: MaterialApp(
         home: run != null
             ? GameShell.round(game: game, run: run)
-            : GameShell(game: game, levelIndex: level, mode: mode),
+            : GameShell(game: game, levelIndex: level, mode: mode, mix: mix),
       ),
     ),
   );

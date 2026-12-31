@@ -24,8 +24,7 @@ class PlayerProfile {
     List<MoodEntry>? moods,
     Map<String, num>? counters,
     List<int>? nbackTrend,
-    this.dailyMixDateKey = 0,
-    this.dailyMixStep = 0,
+    List<String>? mixRecent,
     this.createdAt = 0,
     Map<String, CampaignState>? campaigns,
     this.adventureGift = 0,
@@ -39,6 +38,7 @@ class PlayerProfile {
        moods = moods ?? [],
        counters = counters ?? {},
        nbackTrend = nbackTrend ?? [],
+       mixRecent = mixRecent ?? [],
        campaigns = campaigns ?? {},
        gauntlets = gauntlets ?? {},
        bankroll = bankroll ?? BankrollState();
@@ -72,8 +72,7 @@ class PlayerProfile {
     moods: [for (final m in j['moods'] as List<dynamic>? ?? <dynamic>[]) MoodEntry.fromJson(m as Map<String, dynamic>)],
     counters: (j['counters'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as num)),
     nbackTrend: [for (final v in j['nbackTrend'] as List<dynamic>? ?? <dynamic>[]) (v as num).toInt()],
-    dailyMixDateKey: (j['mixDate'] as num?)?.toInt() ?? 0,
-    dailyMixStep: (j['mixStep'] as num?)?.toInt() ?? 0,
+    mixRecent: [for (final id in j['mixRecent'] as List<dynamic>? ?? <dynamic>[]) id as String],
     createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
     campaigns: (j['campaigns'] as Map<String, dynamic>? ?? {}).map(
       (k, v) => MapEntry(k, CampaignState.fromJson(v as Map<String, dynamic>)),
@@ -108,8 +107,9 @@ class PlayerProfile {
   final List<MoodEntry> moods;
   final Map<String, num> counters;
   final List<int> nbackTrend; // accuracy % of recent N-Back runs
-  int dailyMixDateKey;
-  int dailyMixStep; // 0..3
+
+  /// Ids of the last games of Your Mix, oldest first.
+  final List<String> mixRecent;
   int createdAt;
 
   /// Saves of the Adventure campaigns, by game id.
@@ -158,8 +158,7 @@ class PlayerProfile {
     'moods': [for (final m in moods) m.toJson()],
     'counters': counters,
     'nbackTrend': nbackTrend,
-    'mixDate': dailyMixDateKey,
-    'mixStep': dailyMixStep,
+    'mixRecent': mixRecent,
     'createdAt': createdAt,
     'campaigns': campaigns.map((k, v) => MapEntry(k, v.toJson())),
     'adventureGift': adventureGift,

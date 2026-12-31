@@ -15,7 +15,7 @@ A small turn-based role-playing game: a tinker, a kite rider and a baker bring t
 | `saga_artist.dart`, `saga_sprites.dart` | Pictures |
 
 The party lives in the campaign's own save data under `party` and is kept when a stage is cleared. Whoever starts a stage
-with too low a level is raised to `floorLevel`, so any open stage can be played (Daily Mix, skipped stages).
+with too low a level is raised to `floorLevel`, so any open stage can be played (Your Mix, skipped stages).
 
 ## A new stage
 

@@ -22,3 +22,8 @@ planning instead of trial and error.
 
 **Modifiers:** reverse (sort from the highest number down, always with numbers), fog, sharp, time
 bonus, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five faces take turns
+(`SlideFace`): row by row, column by column, along a snake, in a spiral to the middle, or a picture.
+A small map under the board shows the way the numbers run. These replace the fixed picture levels
+named above; the first levels stay row by row.

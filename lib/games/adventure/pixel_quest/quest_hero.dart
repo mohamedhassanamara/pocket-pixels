@@ -26,6 +26,9 @@ class QuestHero {
   static const int coyoteSteps = 6;
   static const int bufferSteps = 7;
 
+  /// Both are this much longer for a person.
+  static const int graceSteps = 4;
+
   final QuestMap map;
 
   /// For the check: moving platforms count as floors along their whole way.
@@ -101,9 +104,9 @@ class QuestHero {
     if (collider.moveX(b, (b.vx + push) * kStep)) b.vx = 0;
 
     // Jump: a few steps of grace after a ledge and before landing.
-    coyote = ground || sinking ? coyoteSteps : (coyote > 0 ? coyote - 1 : 0);
+    coyote = ground || sinking ? coyoteSteps + (pad.thumbs ? graceSteps : 0) : (coyote > 0 ? coyote - 1 : 0);
     if (pad.aDown) {
-      buffer = bufferSteps;
+      buffer = bufferSteps + (pad.thumbs ? graceSteps : 0);
     } else if (buffer > 0) {
       buffer--;
     }

@@ -18,3 +18,7 @@ order can't be read off from habit. Star limits shrink to 78% at the end.
 
 **Modifiers:** reverse (count down), swift (shorter star limits), decoys (every tile coloured),
 sway, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): numbers go up in steps of
+1, 2, 3 or 5 (the next one is always shown on top), and coloured tiles lie in six patterns
+(`HuntPaint`).

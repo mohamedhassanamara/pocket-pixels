@@ -26,3 +26,6 @@ differ.
 
 **Modifiers:** swift (faster steps), marathon (eight more blocks), decoys (a hollow block lights up
 as well), sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five fields
+(`NBackField`: all cells, ring, cross, corners, or one step at a time).

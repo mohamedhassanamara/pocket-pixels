@@ -26,6 +26,24 @@ class NBackLevel {
   int get matchCount => [for (var i = n; i < length; i++) i].where(isMatch).length;
 }
 
+/// Which cells of the grid the blocks use, and how they travel.
+enum NBackField {
+  all([0, 1, 2, 3, 4, 5, 6, 7, 8]),
+  ring([0, 1, 2, 3, 5, 6, 7, 8]),
+  cross([1, 3, 4, 5, 7]),
+  corners([0, 2, 4, 6, 8]),
+
+  /// Everywhere, but only one step at a time.
+  walk([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+  NBackField(this.cells);
+
+  final List<int> cells;
+
+  bool allows(int from, int to) =>
+      cells.contains(to) && (this != walk || (from % 3 - to % 3).abs() + (from ~/ 3 - to ~/ 3).abs() == 1);
+}
+
 abstract final class NBackGenerator {
   static const cells = 9;
   static const matchRatio = 0.3;
@@ -48,6 +66,7 @@ abstract final class NBackGenerator {
     final length = scored + n;
     final targets = (scored * matchRatio).round().clamp(minMatches, scored);
     final matchSteps = rng.sample([for (var i = n; i < length; i++) i], targets).toSet();
+    final field = config.vary(NBackField.values);
     final pos = <int>[];
     for (var i = 0; i < length; i++) {
       if (matchSteps.contains(i)) {
@@ -60,13 +79,17 @@ abstract final class NBackGenerator {
         pos.add(lure);
         continue;
       }
-      var p = rng.nextInt(cells);
       // A non-target must differ from the cell n back, and avoid an
       // immediate repeat so every step visibly moves.
-      while ((i >= n && p == pos[i - n]) || (i > 0 && p == pos[i - 1])) {
-        p = rng.nextInt(cells);
-      }
-      pos.add(p);
+      final open = [
+        for (final p in field.cells)
+          if ((i < n || p != pos[i - n]) && (i == 0 || p != pos[i - 1])) p,
+      ];
+      final near = [
+        for (final p in open)
+          if (i == 0 || field.allows(pos[i - 1], p)) p,
+      ];
+      pos.add(rng.pick(near.isEmpty ? open : near));
     }
     return NBackLevel(
       n: n,

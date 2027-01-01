@@ -62,7 +62,7 @@ lib/
   progress/        PlayerProfile + models (versioned JSON), migration, repository,
                    XP math, applyResult (rewards), ProgressController (Riverpod)
   casino/          bankroll rules and service, table goals, CasinoGame + shared table UI, odds
-  meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, daily mix,
+  meta/            streaks (with weekly freeze), daily missions, achievements, shop, pets, Your Mix,
                    Endless Run and Weekly Gauntlet rules
   games/           game_contract.dart, game_registry.dart, shared/ (GameShell, HUD,
                    pause/tutorial/mood overlays, results, GameLoopState), one folder per game
@@ -136,7 +136,7 @@ The full checklist is in [docs/GAME_GUIDE.md](docs/GAME_GUIDE.md). Pixel Pairs
 Every round ends in the shared result dialog (`CasinoTableState` shows it): what was staked, what came
 back and the balance, in the same calm style for a win and a loss. A loss is never dressed up as a near
 win, there is no auto-play, and no urging text. Casino never counts for streaks, missions, XP, coins or
-the Daily Mix.
+Your Mix.
 
 ## Font license
 

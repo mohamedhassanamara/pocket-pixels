@@ -45,6 +45,26 @@ class KoiPondLevel {
   final bool endless;
 }
 
+/// Where the lilies grow.
+enum PondShape {
+  anywhere,
+  ring,
+  banks,
+  shores,
+  stream;
+
+  bool has(PondSpot s) {
+    final (x, y) = ((s.x - 90) / 70, (s.y - 174) / 122); // -1..1 from the middle
+    return switch (this) {
+      anywhere => true,
+      ring => math.max(x.abs(), y.abs()) > 0.66,
+      banks => x.abs() > 0.5,
+      shores => y.abs() > 0.45,
+      stream => (x - y).abs() < 0.6,
+    };
+  }
+}
+
 abstract final class KoiPondGenerator {
   /// The free pond closes by itself after this long.
   static const endlessSeconds = 300.0;
@@ -64,9 +84,12 @@ abstract final class KoiPondGenerator {
     final count = config.isEndless ? 5 : koiFor(config.tier);
     final rocks = config.isEndless ? 2 : rocksFor(config.tier);
     final travel = config.isEndless ? 0.0 : math.min(130, config.lerp(80, 120));
-    while (true) {
+    final shape = config.isEndless ? PondShape.anywhere : config.vary(PondShape.values);
+    for (var n = 0; ; n++) {
       final things = <PondSpot>[];
-      if (!_scatter(rng, things, count + rocks, 44)) continue;
+      // The lilies keep to the shape as long as they find room in it.
+      if (!_scatter(rng, things, count, 44, n < 40 ? shape : PondShape.anywhere)) continue;
+      if (!_scatter(rng, things, count + rocks, 44, PondShape.anywhere)) continue;
       final lilies = things.sublist(0, count);
       final koi = <PondSpot>[];
       for (final lily in lilies) {
@@ -95,10 +118,10 @@ abstract final class KoiPondGenerator {
   static PondSpot _spot(SeededRng rng) =>
       PondSpot(rng.range(20, 160).toDouble(), rng.range(52, kPondBottom.toInt() - 24).toDouble());
 
-  static bool _scatter(SeededRng rng, List<PondSpot> out, int count, double gap) {
+  static bool _scatter(SeededRng rng, List<PondSpot> out, int count, double gap, PondShape shape) {
     for (var tries = 0; tries < 200 && out.length < count; tries++) {
       final s = _spot(rng);
-      if (out.every((o) => o.distanceTo(s.x, s.y) >= gap)) out.add(s);
+      if (shape.has(s) && out.every((o) => o.distanceTo(s.x, s.y) >= gap)) out.add(s);
     }
     return out.length == count;
   }

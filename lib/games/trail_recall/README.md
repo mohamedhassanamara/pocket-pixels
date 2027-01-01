@@ -20,3 +20,6 @@ piece.
 
 **Modifiers:** swift (faster hiker), marathon (five trails), reverse (walk from the flag back to
 the start), sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): four ways to run
+(`TrailStyle`: wander, sweep, twist, edge).

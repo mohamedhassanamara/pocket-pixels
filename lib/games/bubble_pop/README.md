@@ -24,3 +24,6 @@ after 5 calm minutes. Reports `popped`.
 
 **Stars:** always 3 for finishing (calm game). Score = 10 per target + 2 per
 other pop.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five streams
+(`BubbleStream`: anywhere, columns, weave, sides, fountain).

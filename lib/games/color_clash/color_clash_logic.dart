@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/games/depth/rhythm.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 /// One ink colour: its word, palette index and colourblind shape (symbol id).
@@ -66,16 +67,19 @@ abstract final class ColorClashGenerator {
     final reverse = config.has(LevelModifier.reverse);
     final words = reverse ? 1.0 : wordShare(level);
     final incongruent = (count * math.min(0.9, 0.3 + 0.5 * d)).round();
-    final flags = [for (var i = 0; i < count; i++) i < incongruent];
-    rng.shuffle(flags);
+    final flags = config.vary(Rhythm.values).arrange(rng, [for (var i = 0; i < count; i++) i >= count - incongruent]);
+    // The rule changes from card to card, or holds for a few in a row.
+    final stretch = config.vary(const [1, 3, 5], salt: 1);
+    var askWord = false;
     final trials = <ClashTrial>[];
     var lastInk = -1;
-    for (final inc in flags) {
+    for (final (i, inc) in flags.indexed) {
+      if (i % stretch == 0) askWord = words > 0 && rng.chance(words);
       var ink = rng.nextInt(colors);
       if (ink == lastInk) ink = (ink + 1 + rng.nextInt(colors - 1)) % colors;
       var word = ink;
       if (inc) word = (ink + 1 + rng.nextInt(colors - 1)) % colors;
-      trials.add(ClashTrial(word, ink, askWord: words > 0 && rng.chance(words)));
+      trials.add(ClashTrial(word, ink, askWord: askWord));
       lastInk = ink;
     }
     return ColorClashLevel(colorCount: colors, window: math.max(1.1, 3.0 - 1.7 * d) * config.pace, trials: trials);

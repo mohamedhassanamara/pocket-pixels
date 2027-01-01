@@ -17,6 +17,20 @@ class TrailLevel {
   final double step;
 }
 
+/// How a trail likes to run.
+enum TrailStyle {
+  wander,
+
+  /// Long straight stretches.
+  sweep,
+
+  /// A bend at almost every step.
+  twist,
+
+  /// Along the edge of the field.
+  edge,
+}
+
 abstract final class TrailRecallGenerator {
   /// Trails may cross their own path from this level on (0-based).
   static const crossingsFrom = 12;
@@ -29,13 +43,15 @@ abstract final class TrailRecallGenerator {
         ? 5
         : 6;
     final length = c.lerpInt(4, 12);
+    final style = c.vary(TrailStyle.values);
     final crossings = c.tier < crossingsFrom ? 0 : 1 + (c.tier - crossingsFrom) ~/ 11;
     return TrailLevel(
       size: size,
       step: c.lerp(0.55, 0.38) * c.pace,
       backwards: c.has(LevelModifier.reverse),
       trails: [
-        for (var i = 0; i < (c.longer ? 5 : 3); i++) trail(rng, size, length + (c.longer ? i - 1 : i), crossings),
+        for (var i = 0; i < (c.longer ? 5 : 3); i++)
+          trail(rng, size, length + (c.longer ? i - 1 : i), crossings, style),
       ],
     );
   }
@@ -44,16 +60,16 @@ abstract final class TrailRecallGenerator {
   /// A crossing goes straight over an earlier straight piece, so the path
   /// always reads clearly. Some lengths leave no room for the crossings; after
   /// enough tries the walk gets a step longer.
-  static List<int> trail(SeededRng rng, int size, int length, int crossings) {
+  static List<int> trail(SeededRng rng, int size, int length, int crossings, [TrailStyle style = TrailStyle.wander]) {
     for (var extra = 0; ; extra++) {
       for (var i = 0; i < 1500; i++) {
-        final path = _walk(rng, size, length + extra, crossings);
+        final path = _walk(rng, size, length + extra, crossings, style);
         if (path != null) return path;
       }
     }
   }
 
-  static List<int>? _walk(SeededRng rng, int size, int length, int crossings) {
+  static List<int>? _walk(SeededRng rng, int size, int length, int crossings, TrailStyle style) {
     final path = [rng.nextInt(size * size)];
     var left = crossings;
     int? forced; // direction to keep while on a crossing
@@ -67,7 +83,13 @@ abstract final class TrailRecallGenerator {
         final next = _step(here, d, size);
         if (next == null) continue;
         if (!path.contains(next)) {
-          options.add(d);
+          final liked = switch (style) {
+            TrailStyle.wander => false,
+            TrailStyle.sweep => d == last,
+            TrailStyle.twist => last != null && d != last,
+            TrailStyle.edge => next < size || next >= size * (size - 1) || next % size == 0 || next % size == size - 1,
+          };
+          options.addAll([for (var n = liked ? 4 : 1; n > 0; n--) d]);
         } else if (left > 0 && _straightAcross(path, next, d) && path.length + 1 < length) {
           options.addAll([d, d, d]);
         }

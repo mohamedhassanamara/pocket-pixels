@@ -87,6 +87,28 @@ void main() {
   checkCampaignDrawing(_game, steps: 700);
   checkCampaignExtras(_game);
 
+  test('a person stays on the road without steering, but steering changes the side', () {
+    final s = RallySim(runOf(_game, 0));
+    var grass = 0;
+    while (s.frame < 60 * 40) {
+      s
+        ..advance(const StagePad(thumbs: true))
+        ..cues.clear();
+      if (s.player.onGrass) grass++;
+    }
+    expect(grass, lessThan(60));
+    final (l, r) = (RallySim(runOf(_game, 0)), RallySim(runOf(_game, 0)));
+    for (var i = 0; i < 60 * 6; i++) {
+      l
+        ..advance(const StagePad(x: -0.6, thumbs: true))
+        ..cues.clear();
+      r
+        ..advance(const StagePad(x: 0.6, thumbs: true))
+        ..cues.clear();
+    }
+    expect(r.player.side, greaterThan(l.player.side + 10));
+  });
+
   group('tracks', () {
     test('thirty different closed loops that never cross themselves', () {
       expect(kRallyTracks.length, 30);

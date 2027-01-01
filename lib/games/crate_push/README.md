@@ -29,3 +29,8 @@ both on the Classic maps and `minMoves` to confirm the generator's own counts.
 
 **Stars:** moves ≤ optimal + max(4, optimal / 5) → 3 ("GOAL"; that margin halves by World 10),
 ≤ 2 × optimal + 10 → 2, otherwise 1.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): six floor plans
+(`CratePlan`: rubble, hall, pillars, doorway, round, island), four ways to place the targets
+(`CrateGoals`), and rooms lie or stand in turns. If a plan turns out too easy, loose blocks and up
+to 40 rooms are tried.

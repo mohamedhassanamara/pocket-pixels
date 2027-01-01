@@ -177,7 +177,7 @@ class RallySim extends StageSim {
     champion?.step();
     for (final (i, c) in cars.indexed) {
       final drive = i == 0 && !autopilot
-          ? Drive(steer: pad.x, drift: pad.a, turbo: pad.bDown, item: pad.cDown)
+          ? Drive(steer: _steer(pad), drift: pad.a, turbo: pad.bDown, item: pad.cDown)
           : drivers[i].next();
       final boosted = c.boost;
       final full = c.meter;
@@ -190,6 +190,18 @@ class RallySim extends StageSim {
     _shove();
     _roll();
     _laps();
+  }
+
+  /// A person picks the side of the road and the car keeps to it: with the
+  /// thumb off the wheel it loosely follows the middle, at full lock it cuts
+  /// right to the edge. Tuned so that steering late still beats not steering.
+  double _steer(StagePad pad) {
+    if (!pad.thumbs || autopilot) return pad.x;
+    final c = player;
+    final (tx, ty) = track.point(c.at + 5 + c.speed ~/ 17).beside(pad.x * (kRoad - 6));
+    final off = wrapAngle(math.atan2(ty - c.y, tx - c.x) - c.way);
+    final hold = (off - (c.drifting ? c.slip * 0.35 : 0)) * 1.1;
+    return (hold + pad.x * 0.25).clamp(-1.0, 1.0);
   }
 
   void _count(Car c, double full) {

@@ -81,6 +81,32 @@ class TidyLevel {
   final List<TidyItem> items;
 }
 
+/// What most things of a level look like.
+enum TidyTheme {
+  mixed,
+  flat,
+  upright,
+  chunky,
+
+  /// Two shapes in many colours.
+  twins;
+
+  List<TidyShape> pick(SeededRng rng, List<TidyShape> known) {
+    final liked = [
+      for (final s in known)
+        if (switch (this) {
+          mixed || twins => true,
+          flat => s.width > s.height,
+          upright => s.height > s.width,
+          chunky => s.cells.length > 2,
+        })
+          s,
+    ];
+    if (this == twins && liked.length > 2) return rng.sample(liked, 2);
+    return liked.isEmpty ? known : liked;
+  }
+}
+
 abstract final class TidyUpGenerator {
   static const shelfCols = 7;
   static const pileCols = 8;
@@ -94,18 +120,20 @@ abstract final class TidyUpGenerator {
   static TidyLevel generate(LevelConfig config) {
     final tier = config.tier;
     final rng = SeededRng(config.seed);
+    final theme = config.vary(TidyTheme.values);
     // A tightly packed shelf can run out of room; then it starts again.
     for (var tries = 0; tries < 20; tries++) {
-      final level = _pack(rng, tier);
+      final level = _pack(rng, tier, tries < 14 ? theme : TidyTheme.mixed);
       if (level.items.length == itemCount(tier)) return level;
     }
-    return _pack(rng, 0);
+    return _pack(rng, 0, TidyTheme.mixed);
   }
 
-  static TidyLevel _pack(SeededRng rng, int tier) {
+  static TidyLevel _pack(SeededRng rng, int tier, TidyTheme theme) {
     final rows = shelfRows(tier);
     final shapes = TidyShape.unlockOrder.sublist(0, shapeCount(tier));
     final kinds = kindCount(tier);
+    final liked = theme.pick(rng, shapes);
     final shelf = List.generate(rows, (_) => List.filled(shelfCols, false));
     final pile = List.generate(pileRows, (_) => List.filled(pileCols, false));
     final slots = <TidySlot>[];
@@ -118,8 +146,8 @@ abstract final class TidyUpGenerator {
       final shape = attempts > 60
           ? rng.pick(shapes.sublist(0, math.min(3, shapes.length)))
           : rng.chance(0.35)
-          ? shapes.last
-          : rng.pick(shapes);
+          ? (theme == TidyTheme.mixed ? shapes.last : rng.pick(shapes))
+          : rng.pick(liked);
       final kind = rng.nextInt(kinds);
       final s = _place(rng, shelf, shape);
       if (s == null) continue;

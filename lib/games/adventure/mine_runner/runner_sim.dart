@@ -362,7 +362,7 @@ class RunnerSim extends StageSim {
     dash = 0;
     _hearts--;
     _unhurt = 0;
-    safeSteps = 90;
+    safeSteps = mercy(90);
     puff(hero.x, hero.y - 12, 5, count: 14, sfx: Sfx.fail, shake: 3, freeze: 6);
     if (_hearts > 0) return;
     if (endless) {
@@ -372,7 +372,7 @@ class RunnerSim extends StageSim {
     }
     falls++;
     _hearts = maxHearts;
-    safeSteps = 100;
+    safeSteps = mercy(100);
     balloon = 0;
     fight = null;
     hero

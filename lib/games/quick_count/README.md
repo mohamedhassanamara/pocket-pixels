@@ -17,3 +17,7 @@ four numbers.
 
 **Modifiers:** swift (shorter flash), decoys (70% look-alikes), marathon (two more crowds), sharp,
 fog.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): six crowds (`CrowdShape`:
+loose, herd, rows, ring, corners, checker); in one of three levels the same animal is wanted all
+through.

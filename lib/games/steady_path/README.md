@@ -23,3 +23,6 @@ yellow/orange flag without touching the walls.
 than 12 px. The par for three stars shrinks to 70% at the end.
 
 **Modifiers:** upside down (the way leads up), swift (shorter par), fog, sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): five corridors
+(`SteadyStyle`: wander, sweep, stairs, zigzag, funnel).

@@ -14,7 +14,11 @@ class NumberHuntLevel {
     required this.textColors,
     this.first = 1,
     this.down = false,
+    this.step = 1,
   });
+
+  /// Distance from one number to the next.
+  final int step;
 
   /// Grid is [size] x [size].
   final int size;
@@ -33,10 +37,33 @@ class NumberHuntLevel {
   final bool down;
 
   /// What a cell with the [n]th number to find (1..N) shows.
-  int label(int n) => down ? first + count - n : first + n - 1;
+  int label(int n) => first + (down ? count - n : n - 1) * step;
 
   int get count => size * size;
   bool get hasDistractors => tileColors.any((c) => c >= 0);
+}
+
+/// How the coloured tiles lie on the board.
+enum HuntPaint {
+  confetti,
+  rows,
+  columns,
+  checker,
+  frames,
+  two;
+
+  /// Place in the colour list for a cell, or null for any.
+  int? group(int i, int size) {
+    final (x, y) = (i % size, i ~/ size);
+    return switch (this) {
+      confetti => null,
+      rows => y,
+      columns => x,
+      checker => (x + y) % 2,
+      frames => [x, y, size - 1 - x, size - 1 - y].reduce(math.min),
+      two => x * 2 < size ? 0 : 1,
+    };
+  }
 }
 
 abstract final class NumberHuntGenerator {
@@ -54,6 +81,18 @@ abstract final class NumberHuntGenerator {
   /// From this tier on the numbers no longer start at 1.
   static const offsetFrom = 13;
 
+  /// Boards that count in steps turn up from here on.
+  static const stepsFrom = 1;
+
+  static int _stepFor(LevelConfig config, int n) {
+    if (config.tier < stepsFrom) return 1;
+    var step = config.vary(const [1, 2, 1, 3, 5]);
+    while (step > 1 && step * n > 90) {
+      step--;
+    }
+    return step;
+  }
+
   static NumberHuntLevel generate(LevelConfig config) {
     final level = config.tier;
     final size = sizeFor(level);
@@ -64,9 +103,14 @@ abstract final class NumberHuntGenerator {
     final share = config.has(LevelModifier.decoys) ? 1.0 : distractorShareFor(level);
     final tiles = List.filled(n, -1);
     final texts = List.filled(n, -1);
+    final paint = config.vary(HuntPaint.values, salt: 1);
+    final colors = [...kHuntTileColors];
+    rng.shuffle(colors);
+    final step = _stepFor(config, n);
     if (share > 0) {
       for (var i = 0; i < n; i++) {
-        if (rng.chance(share)) tiles[i] = rng.pick(kHuntTileColors);
+        final group = paint.group(i, size);
+        if (rng.chance(share)) tiles[i] = group == null ? rng.pick(kHuntTileColors) : colors[group];
         // Later levels also tint digits so colour never hints at order.
         if (level >= 16 && rng.chance(0.5)) texts[i] = rng.pick(kHuntTileColors);
         if (texts[i] == tiles[i] && texts[i] >= 0) texts[i] = -1;
@@ -77,7 +121,8 @@ abstract final class NumberHuntGenerator {
       numbers: numbers,
       tileColors: tiles,
       textColors: texts,
-      first: level < offsetFrom ? 1 : rng.range(2, 99 - n),
+      first: level < offsetFrom ? step : rng.range(2, 99 - n * step),
+      step: step,
       down: config.has(LevelModifier.reverse),
     );
   }

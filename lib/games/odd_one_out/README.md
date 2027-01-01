@@ -26,3 +26,6 @@ mirrored half the time and from tier 6 in new colours. The par shrinks to 75% at
 of the outline.
 
 **Modifiers:** swift (shorter par), marathon (two more boards), sway, fog, sharp.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): all kinds of difference,
+one kind or two (`OddTheme`), on boards of one size, growing or shrinking by one.

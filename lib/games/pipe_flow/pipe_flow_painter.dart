@@ -70,7 +70,14 @@ class PipePainter extends CustomPainter {
     final tile = level.tiles[i];
     final r = layout.rect(i);
     canvas.drawRect(r.deflate(0.5).translate(-0.5, -0.5), _p..color = pc(P.ink));
-    if (tile.kind == PipeKind.empty) return;
+    if (tile.kind == PipeKind.empty) {
+      // A flat stone: nothing flows here.
+      final stone = Rect.fromCenter(center: r.center, width: r.width - 10, height: r.height - 14);
+      canvas
+        ..drawRect(stone.shift(const Offset(0, 2)), _p..color = pc(P.navy))
+        ..drawRect(stone, _p..color = pc(P.slate));
+      return;
+    }
     if (tile.kind == PipeKind.bridge) {
       _pipe(canvas, r, PipeMask.ew, _waterColor(i, 1), logic.water.at(i, channel: 1));
       // A dark gap on both sides shows that the other pipe passes over.

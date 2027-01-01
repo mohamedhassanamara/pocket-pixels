@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:pocket_pixels/core/pixel/pixel.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_artist.dart';
 import 'package:pocket_pixels/games/adventure/hollow_blade/blade_sim.dart';
@@ -43,5 +45,12 @@ class HollowBladeGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => BladeArtist(sim as BladeSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B', 'C', 'D']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(
+    PadKind.cross,
+    ['A', 'B', 'C', 'D'],
+    words: ['SWORD', 'BLOCK', 'DASH', 'TOOL'],
+    repeat: true,
+    // The tool box.
+    keep: Rect.fromLTRB(74, 230, 106, 262),
+  );
 }

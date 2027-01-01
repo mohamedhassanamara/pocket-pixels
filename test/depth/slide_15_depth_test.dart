@@ -3,24 +3,19 @@ import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/slide_15/slide_15_game.dart';
 import 'package:pocket_pixels/games/slide_15/slide_15_logic.dart';
 
+import '../helpers/slide_parity.dart';
 import 'depth_check.dart';
 
 void main() {
   checkDepth<Slide15Level>(
     const Slide15Game(),
     build: Slide15Generator.generate,
-    print: (l) => [l.tiles, l.picture, l.descending],
+    print: (l) => [l.tiles, l.picture, l.descending, l.route],
     valid: (c, l) {
       expect(l.tiles.toSet(), {for (var i = 0; i < l.size * l.size; i++) i});
       expect(Slide15Logic(l).solved, isFalse);
       expect(l.descending, c.has(LevelModifier.reverse));
-      // The same parity as its goal: solvable.
-      final n = l.size * l.size;
-      final tiles = [
-        for (final t in l.tiles)
-          if (t == 0 || !l.descending) t else n - t,
-      ];
-      expect(Slide15Logic.isSolvable(tiles, l.size), isTrue);
+      expect(evenShuffle(l), isTrue);
     },
     rising: {'side': (l) => l.size},
   );

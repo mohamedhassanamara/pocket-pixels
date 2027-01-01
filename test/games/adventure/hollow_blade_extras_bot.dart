@@ -864,6 +864,16 @@ class Fix {
         );
 }
 
+/// Drops sword and dash presses that cannot act in this very step. The game
+/// would remember them for a moment, which helps thumbs but not a bot that
+/// plans by the frame.
+StagePad _atOnce(BladeSim s, StagePad p) {
+  var pressed = p.pressed;
+  if (s.hooked || s.swing > 1 || s.dash > 1 || s.leap > 1) pressed &= ~kSword;
+  if (s.hooked || s.dashWait > 1 || s.leap > 0) pressed &= ~kDashButton;
+  return StagePad(x: p.x, y: p.y, held: p.held, pressed: pressed, drag: p.drag, taps: p.taps, touching: p.touching);
+}
+
 typedef MakeBot = BladeBot Function(BladeSim s);
 
 BladeResult playBlade(
@@ -887,7 +897,7 @@ BladeResult playBlade(
     }
     final before = s.hits;
     s
-      ..advance(pad)
+      ..advance(_atOnce(s, pad))
       ..cues.clear();
     if (s.hits > before) hitAt.add(s.frame);
     if (maxHits != null && s.hits > maxHits) break;

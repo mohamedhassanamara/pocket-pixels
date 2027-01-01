@@ -58,6 +58,51 @@ class SevenBag {
   }
 }
 
+/// Shapes of the junk a level starts with. Every row keeps an opening, and
+/// every opening can be reached from above.
+enum JunkPile {
+  scattered,
+
+  /// One straight shaft.
+  well,
+
+  /// The opening climbs sideways.
+  stairs,
+
+  /// Highest in the middle.
+  hill,
+
+  /// Lowest in the middle.
+  valley,
+
+  /// A slope down to one side.
+  slope,
+
+  /// Two towers with a street between them.
+  towers;
+
+  /// Whether column [x] is open, [up] rows above the floor.
+  bool isOpen(int x, int up, int cols, int gap, int shift) => switch (this) {
+    scattered => false,
+    well => x >= shift % (cols - gap + 1) && x < shift % (cols - gap + 1) + gap,
+    // Wide enough to stay open while it moves by one.
+    stairs => _within(x, _bounce(shift + up, cols - gap - 2), gap + 2),
+    // However tall the pile, some junk is left in the top row.
+    hill => x < 1 + math.min(3, up ~/ 2) || x > cols - 1 - math.min(3, up ~/ 2),
+    valley => (x - (cols - 1) / 2).abs() < 1 + math.min(3, up ~/ 2),
+    slope => x < math.min(cols - 1, 1 + up),
+    towers => _within(x, 2 + shift % 4, 3) || up > 2 && (x == 0 || x == cols - 1),
+  };
+
+  static bool _within(int x, int from, int n) => x >= from && x < from + n;
+
+  /// Runs up and down between 0 and [most].
+  static int _bounce(int v, int most) {
+    final m = v % (most * 2);
+    return m <= most ? m : most * 2 - m;
+  }
+}
+
 class BlockBoard {
   BlockBoard({this.cols = 10, this.rows = 20}) : cells = List.filled(cols * rows, 0);
 
@@ -143,8 +188,21 @@ class BlockBoard {
   }
 
   /// Fills the bottom [count] rows with grey junk, each with a gap of [gap]
-  /// cells that moves from row to row with the chance [wander].
-  void addGarbage(int count, SeededRng rng, {double wander = 1, int gap = 1}) {
+  /// cells. In a scattered pile the gap moves from row to row with the chance
+  /// [wander], other piles have a shape of their own.
+  void addGarbage(int count, SeededRng rng, {double wander = 1, int gap = 1, JunkPile pile = JunkPile.scattered}) {
+    if (pile != JunkPile.scattered) {
+      final flip = rng.chance(0.5);
+      final shift = rng.nextInt(cols);
+      for (var i = 0; i < count; i++) {
+        final up = count - 1 - i; // rows above the floor
+        for (var x = 0; x < cols; x++) {
+          final c = flip ? cols - 1 - x : x;
+          set(x, rows - count + i, pile.isOpen(c, up, cols, gap, shift) ? 0 : junk);
+        }
+      }
+      return;
+    }
     var hole = rng.nextInt(cols - gap + 1);
     for (var y = rows - count; y < rows; y++) {
       if (rng.chance(wander)) hole = rng.nextInt(cols - gap + 1);
@@ -165,7 +223,11 @@ class BlockMission {
     required this.garbage,
     this.wander = 1,
     this.tight = 1,
+    this.pile = JunkPile.scattered,
   });
+
+  /// Shape of the junk.
+  final JunkPile pile;
 
   final MissionKind kind;
 
@@ -207,6 +269,11 @@ class BlockMission {
       garbage: kind == MissionKind.dig ? rows : c.lerpInt(0, 6).clamp(0, 7),
       wander: kind == MissionKind.dig ? c.lerp(0.25, 0.7) : 1,
       tight: c.tight(0.25),
+      // Digging down a staircase to the last row takes too much luck.
+      pile: switch (c.vary(JunkPile.values)) {
+        JunkPile.stairs when kind == MissionKind.dig => JunkPile.slope,
+        final pile => pile,
+      },
     );
   }
 
@@ -229,6 +296,7 @@ class BlockEngine {
         SeededRng(seed ^ 0x9e37),
         wander: mission.wander,
         gap: mission.kind == MissionKind.dig ? 2 : 1,
+        pile: mission.pile,
       );
       junkLeft = mission.garbage;
     }

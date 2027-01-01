@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/games/depth/rhythm.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 enum StimKind { good, bad, lookAlike }
@@ -35,6 +36,41 @@ class GoNoGoLevel {
   int get lookAlikeCount => stimuli.where((s) => s.kind == StimKind.lookAlike).length;
 }
 
+/// Where the critters turn up.
+enum CritterPath {
+  anywhere,
+
+  /// Left and right in turns.
+  sides,
+
+  /// Hole after hole, with a leap now and then.
+  parade,
+
+  /// Around the edge.
+  rim,
+
+  /// Close to the last one.
+  near;
+
+  int next(SeededRng rng, int last) {
+    const cols = GoNoGoLayout.cols;
+    const slots = GoNoGoLayout.slots;
+    if (this == parade && last >= 0 && rng.chance(0.8)) return (last + 1) % slots;
+    final open = [
+      for (var s = 0; s < slots; s++)
+        if (s != last &&
+            switch (this) {
+              anywhere || parade => true,
+              sides => s % cols == (last < 0 || last % cols != 0 ? 0 : cols - 1),
+              rim => s % cols != 1 || s < cols || s >= slots - cols,
+              near => last < 0 || (s % cols - last % cols).abs() <= 1 && (s ~/ cols - last ~/ cols).abs() <= 1,
+            })
+          s,
+    ];
+    return rng.pick(open);
+  }
+}
+
 abstract final class GoNoGoGenerator {
   /// Share of no-go stimuli that are look-alikes (none before level 10).
   static double lookAlikeShareFor(int level) => level < 10 ? 0 : math.min(0.75, 0.3 + (level - 10) * 0.025);
@@ -58,7 +94,9 @@ abstract final class GoNoGoGenerator {
     for (var i = smileys; i < count && looks > 0; i++, looks--) {
       kinds[i] = StimKind.lookAlike;
     }
-    rng.shuffle(kinds);
+    final order = config.vary(Rhythm.values).arrange(rng, kinds);
+    kinds.setAll(0, order);
+    final path = config.vary(CritterPath.values, salt: 1);
     // Start with a go so the first round teaches the target.
     final firstGo = kinds.indexWhere((k) => (k == StimKind.good) != reverse);
     final go = kinds[firstGo];
@@ -67,8 +105,7 @@ abstract final class GoNoGoGenerator {
     final stimuli = <Stimulus>[];
     var last = -1;
     for (final k in kinds) {
-      var slot = rng.nextInt(GoNoGoLayout.slots);
-      if (slot == last) slot = (slot + 1 + rng.nextInt(GoNoGoLayout.slots - 1)) % GoNoGoLayout.slots;
+      final slot = path.next(rng, last);
       stimuli.add(Stimulus(k, slot, reverse: reverse));
       last = slot;
     }

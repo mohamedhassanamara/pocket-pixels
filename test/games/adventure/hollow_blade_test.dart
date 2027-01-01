@@ -185,6 +185,35 @@ void main() {
     }
   });
 
+  test('a person stops at the edge of water and can walk along it', () {
+    for (final thumbs in [true, false]) {
+      final s = _lab(Tool.bombs);
+      final tx = _tx(s);
+      for (var y = 1; y < BladeRoom.h - 1; y++) {
+        s.room.tiles[y][tx + 2] = '~';
+      }
+      final hearts = s.hearts;
+      final y = s.body.y;
+      _run(s, 60, StagePad(x: 1, thumbs: thumbs));
+      expect(s.hearts, thumbs ? hearts : lessThan(hearts));
+      if (!thumbs) continue;
+      _run(s, 20, const StagePad(x: 1, y: 1, thumbs: true));
+      expect(s.body.y, greaterThan(y + 8));
+      expect(s.hearts, hearts);
+    }
+  });
+
+  test('a sword press just before the last swing ends still counts, an early one does not', () {
+    for (final (early, swings) in [(5, 2), (12, 1)]) {
+      final s = _lab(Tool.bombs);
+      _press(s, _a);
+      _run(s, BladeSim.swingSteps + 4 - early);
+      _press(s, _a);
+      _run(s, 30);
+      expect(s.swings, swings, reason: '$early steps early');
+    }
+  });
+
   group('hands', () {
     test('sword beats a creature, the shield stops what comes from the front', () {
       final s = _lab(Tool.rod);

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pocket_pixels/core/rng/seeded_rng.dart';
+import 'package:pocket_pixels/games/depth/rhythm.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
 /// Directions: 0 left, 1 right, 2 up, 3 down.
@@ -44,6 +45,25 @@ class FlankerLevel {
   double share(FlankerType t) => trials.where((x) => x.type == t).length / trials.length;
 }
 
+/// How the row moves from trial to trial.
+enum FlankerDrift {
+  jump,
+
+  /// From one side to the other and back.
+  march,
+
+  /// Left and right in turns.
+  swing,
+  still;
+
+  int at(SeededRng rng, int i, int most) => switch (this) {
+    jump => rng.range(-most, most),
+    march => (((i % 8) - 4).abs() - 2) * most ~/ 2,
+    swing => i.isEven ? -most : most,
+    still => 0,
+  };
+}
+
 abstract final class FlankerGenerator {
   static int directionsFor(int level) => level < 15 ? 2 : 4;
 
@@ -58,17 +78,20 @@ abstract final class FlankerGenerator {
     final count = (14 + 8 * d).round() + (config.longer ? 8 : 0);
     final inc = (count * (config.has(LevelModifier.decoys) ? 0.9 : math.min(0.85, 0.3 + 0.45 * d))).round();
     final neutral = math.min(count - inc, (count * math.max(0, 0.25 - 0.5 * d)).round());
-    final types = [
-      for (var i = 0; i < inc; i++) FlankerType.incongruent,
-      for (var i = 0; i < neutral; i++) FlankerType.neutral,
+    final types = config.vary(Rhythm.values).arrange(rng, [
       for (var i = inc + neutral; i < count; i++) FlankerType.congruent,
-    ];
-    rng.shuffle(types);
+      for (var i = 0; i < neutral; i++) FlankerType.neutral,
+      for (var i = 0; i < inc; i++) FlankerType.incongruent,
+    ]);
+    final drift = config.vary(FlankerDrift.values, salt: 1);
+    // Some levels like one direction better than the others.
+    final bias = config.vary(const [0.0, 0.35], salt: 2);
+    final liked = rng.nextInt(dirs);
     final jitter = level < 10 ? 0 : (6 + (level - 10) ~/ 2).clamp(0, 16);
     final trials = [
-      for (final type in types)
+      for (final (i, type) in types.indexed)
         () {
-          final target = rng.nextInt(dirs);
+          final target = rng.chance(bias) ? liked : rng.nextInt(dirs);
           final flanker = switch (type) {
             FlankerType.congruent => target,
             FlankerType.neutral => -1,
@@ -80,7 +103,7 @@ abstract final class FlankerGenerator {
             target: target,
             flanker: flanker,
             type: type,
-            offsetX: jitter == 0 ? 0 : rng.range(-jitter, jitter),
+            offsetX: jitter == 0 ? 0 : drift.at(rng, i, jitter),
             offsetY: level < liftFrom ? 0 : rng.range(-20, 8),
           );
         }(),

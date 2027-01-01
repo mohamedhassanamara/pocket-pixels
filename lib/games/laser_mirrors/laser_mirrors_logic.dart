@@ -144,6 +144,27 @@ abstract final class LaserRules {
   }
 }
 
+/// Where the bricks stand.
+enum LaserWalls {
+  scattered,
+  edge,
+  middle,
+  row,
+  column;
+
+  /// Lower comes first; ties are drawn.
+  int order(int x, int y, int cols, int rows, int line) => switch (this) {
+    scattered => 0,
+    edge => [x, y, cols - 1 - x, rows - 1 - y].reduce(math.min),
+    middle => (x - cols ~/ 2).abs() + (y - rows ~/ 2).abs(),
+    row => (y - line % rows).abs(),
+    column => (x - line % cols).abs(),
+  };
+}
+
+/// What a level is mostly made of.
+enum LaserMix { mirrors, sockets, bricks, crystals }
+
 abstract final class LaserGenerator {
   static LaserLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
@@ -153,11 +174,14 @@ abstract final class LaserGenerator {
         : tier < 14
         ? 6
         : 7;
-    final rows = cols + 1;
+    // Tall, square and flat fields.
+    final rows = cols + c.vary<int>(const [1, 0, 2], salt: 1);
+    final walls = c.vary(LaserWalls.values);
+    final mix = c.vary(LaserMix.values, salt: 2);
     final mirrors = c.lerpInt(2, 6).clamp(2, 7);
     final splitters = tier < 8 ? 0 : (tier < 20 ? 1 : 2);
-    final sockets = tier < 12 ? 0 : (tier < 22 ? 1 : 2);
-    final crystals = 1 + splitters + (tier >= 3 ? 1 : 0) + (tier >= 16 ? 1 : 0);
+    final sockets = tier < 12 ? 0 : (tier < 22 ? 1 : 2) + (mix == LaserMix.sockets ? 1 : 0);
+    final crystals = 1 + splitters + (tier >= 3 ? 1 : 0) + (tier >= 16 ? 1 : 0) + (mix == LaserMix.crystals ? 1 : 0);
     // Wanted taps drop slowly, so the search always ends.
     for (var n = 0; ; n++) {
       final want = ((mirrors + splitters) * 0.6 + sockets).round() - n ~/ 400;
@@ -170,7 +194,8 @@ abstract final class LaserGenerator {
         sockets: sockets,
         crystals: crystals,
         decoys: c.lerpInt(0, 2),
-        blocks: c.lerpInt(1, 5),
+        blocks: c.lerpInt(1, 5) + (mix == LaserMix.bricks ? 3 : 0),
+        walls: walls,
         want: want < 1 ? 1 : want,
       );
       if (l != null) return l;
@@ -187,6 +212,7 @@ abstract final class LaserGenerator {
     required int crystals,
     required int decoys,
     required int blocks,
+    required LaserWalls walls,
     required int want,
   }) {
     final kinds = List.filled(cols * rows, LaserKind.empty);
@@ -261,8 +287,12 @@ abstract final class LaserGenerator {
     for (var i = 0; i < decoys; i++) {
       kinds[dark.removeLast()] = LaserKind.mirror;
     }
-    for (var i = 0; i < blocks; i++) {
-      kinds[dark.removeLast()] = LaserKind.block;
+    final line = rng.nextInt(cols * rows);
+    int rank(int i) => walls.order(i % cols, i ~/ cols, cols, rows, line);
+    final place = {for (final (n, i) in dark.indexed) i: n};
+    dark.sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : place[a]! - place[b]!);
+    for (final i in dark.take(blocks)) {
+      kinds[i] = LaserKind.block;
     }
 
     final start = [

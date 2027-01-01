@@ -12,7 +12,10 @@ void main() {
     print: (l) => '${l.cols} ${l.cards}',
     valid: (c, l) {
       expect(l.cards, hasLength(l.cols * l.rows));
-      for (final id in l.cards.toSet()) {
+      final (cols, rows) = PixelPairsGenerator.sizeFor(c.tier);
+      expect(l.pairs * 2, cols * rows, reason: 'the shape never changes the number of cards');
+      expect(l.cols <= 6 && l.rows <= 9, isTrue);
+      for (final id in l.cards.toSet()..remove(-1)) {
         expect(l.cards.where((x) => x == id), hasLength(2));
       }
     },

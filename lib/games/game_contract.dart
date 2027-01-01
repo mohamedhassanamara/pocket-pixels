@@ -37,6 +37,7 @@ class LevelConfig {
     required this.difficulty,
     this.mode = LevelMode.normal,
     this.modifiers = const [],
+    this.series = '',
   });
 
   /// A plain ramp over [levelCount] levels. Campaigns and tables use it, and
@@ -45,6 +46,7 @@ class LevelConfig {
     levelIndex: levelIndex,
     seed: SeededRng.levelSeed(gameId, levelIndex),
     difficulty: levelCount <= 1 ? 0 : (levelIndex / (levelCount - 1)).clamp(0.0, 1.0),
+    series: gameId,
   );
 
   /// Level [levelIndex] of the Worlds of [game], in Hard Mode if [hard].
@@ -61,6 +63,7 @@ class LevelConfig {
       modifiers: hard
           ? ModifierPicker.draw(game.modifiers, seed, 2)
           : ModifierPicker.forLevel(game.modifiers, levelIndex, seed),
+      series: hard ? '${game.id} ${mode.code}' : game.id,
     );
   }
 
@@ -70,6 +73,7 @@ class LevelConfig {
     seed: SeededRng.levelSeed(gameId, index),
     difficulty: (index / 29).clamp(0.0, 1.0),
     mode: LevelMode.classic,
+    series: gameId,
   );
 
   /// The level of the day of [game]: one for everybody, with one fixed twist.
@@ -81,6 +85,7 @@ class LevelConfig {
       difficulty: 0.3 + SeededRng(seed).nextInt(8) * 0.05,
       mode: LevelMode.daily,
       modifiers: ModifierPicker.draw(game.modifiers, seed, 1),
+      series: '${game.id} ${LevelMode.daily.code}',
     );
   }
 
@@ -93,6 +98,7 @@ class LevelConfig {
       difficulty: endlessDifficultyFor(stage),
       mode: LevelMode.endless,
       modifiers: ModifierPicker.draw(game.modifiers, seed, stage < 6 || stage.isEven ? 0 : (stage < 20 ? 1 : 2)),
+      series: '${game.id} ${LevelMode.endless.code}$runSeed',
     );
   }
 
@@ -105,6 +111,7 @@ class LevelConfig {
       difficulty: 0.25 + round * 0.12,
       mode: LevelMode.gauntlet,
       modifiers: ModifierPicker.draw(game.modifiers, seed, round < 2 ? 0 : 1),
+      series: '${game.id} ${LevelMode.gauntlet.code}$week',
     );
   }
 
@@ -123,6 +130,37 @@ class LevelConfig {
   final double difficulty; // 0..1, up to 1.25 in Hard Mode and Endless
   final LevelMode mode;
   final List<LevelModifier> modifiers;
+
+  /// The run of levels this one belongs to. Levels of one series share the
+  /// rota of [vary], so neighbours never get the same style.
+  final String series;
+
+  /// The one of [options] whose turn it is at this level. Every style comes up
+  /// once before any comes back, in a new order each round, and never twice in
+  /// a row. Use another [salt] for a second, independent choice.
+  T vary<T>(List<T> options, {int salt = 0}) {
+    final n = options.length;
+    if (n == 1) return options.first;
+    // A free run has no neighbours, so its seed decides.
+    if (isEndless) return options[SeededRng(seed ^ (salt * 7919 + 0x2B)).nextInt(n)];
+    final start = SeededRng.keySeed(series, 'style$salt');
+    if (n == 2) return options[(levelIndex + start) % 2];
+    List<int> round(int k) {
+      final order = [for (var i = 0; i < n; i++) i];
+      SeededRng(SeededRng.keySeed(series, 'style$salt-$k')).shuffle(order);
+      return order;
+    }
+
+    final k = levelIndex ~/ n;
+    final order = round(k);
+    // The first two may trade places; the last one never moves.
+    if (k > 0 && round(k - 1).last == order.first) {
+      order
+        ..[0] = order[1]
+        ..[1] = round(k - 1).last;
+    }
+    return options[order[levelIndex % n]];
+  }
 
   /// The first level of the Worlds that reaches [tier]: where something new
   /// turns up.

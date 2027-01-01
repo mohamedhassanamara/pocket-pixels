@@ -33,25 +33,52 @@ class CountLevel {
   final double flash;
 }
 
+/// How the animals stand.
+enum CrowdShape {
+  loose,
+  herd,
+  rows,
+  ring,
+  corners,
+  checker;
+
+  /// Lower fills first; ties are drawn. [spot] is the middle of the herd.
+  int order(int i, int spot) {
+    const n = QuickCountGenerator.cols;
+    final (x, y) = (i % n, i ~/ n);
+    return switch (this) {
+      loose => 0,
+      herd => (x - spot % n).abs() + (y - spot ~/ n).abs(),
+      rows => y.isOdd == spot.isOdd ? 0 : 1,
+      ring => [x, y, n - 1 - x, n - 1 - y].reduce(math.min),
+      corners => math.min(x, n - 1 - x) + math.min(y, n - 1 - y),
+      checker => (x + y).isOdd == spot.isOdd ? 0 : 1,
+    };
+  }
+}
+
 abstract final class QuickCountGenerator {
   static const cols = 6;
   static const rows = 6;
 
   static CountLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
+    final shape = c.vary(CrowdShape.values);
+    // Now and then one animal is wanted all through the level.
+    final same = c.vary(const [false, true, false], salt: 1) ? rng.nextInt(kAnimals) : null;
     final rounds = 5 + c.tier ~/ 10 + (c.longer ? 2 : 0);
     return CountLevel(
       flash: math.max(0.95, c.lerp(2.4, 1.1)) * c.pace,
-      rounds: [for (var i = 0; i < rounds; i++) _round(c, rng, i / (rounds - 1))],
+      rounds: [for (var i = 0; i < rounds; i++) _round(c, rng, i / (rounds - 1), shape, same)],
     );
   }
 
   /// [ramp] makes later rounds of a level a little fuller.
-  static CountRound _round(LevelConfig c, SeededRng rng, double ramp) {
+  static CountRound _round(LevelConfig c, SeededRng rng, double ramp, CrowdShape shape, int? same) {
     final crowd = (c.lerp(6, 21) + ramp * 3).round();
     final most = (crowd * 0.55).round().clamp(3, 11);
     final answer = rng.range(math.max(2, most ~/ 2 - 1), most);
-    final target = rng.nextInt(kAnimals);
+    final target = same ?? rng.nextInt(kAnimals);
     // Look-alikes join from level 9 and make up half the others by level 30.
     final alike = c.has(LevelModifier.decoys) ? 0.7 : (c.tier < 8 ? 0.0 : c.lerp(0, 0.5));
     final kinds = c.lerpInt(1, 4);
@@ -63,8 +90,13 @@ abstract final class QuickCountGenerator {
     final cells = List.filled(cols * rows, -1);
     final places = [for (var i = 0; i < cells.length; i++) i];
     rng.shuffle(places);
+    final spot = places.first;
+    final rank = [for (final (n, i) in places.indexed) (shape.order(i, spot) * 100 + n, i)]
+      ..sort((a, b) => a.$1 - b.$1);
+    final taken = [for (final (_, i) in rank.take(crowd)) i];
+    rng.shuffle(taken);
     for (var i = 0; i < crowd; i++) {
-      cells[places[i]] = i < answer
+      cells[taken[i]] = i < answer
           ? target
           : rng.chance(alike)
           ? lookAlikeOf(target)

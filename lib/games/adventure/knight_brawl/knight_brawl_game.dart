@@ -43,5 +43,11 @@ class KnightBrawlGame extends CampaignGame {
   StageArtist createArtist(StageSim sim) => BrawlArtist(sim as BrawlSim);
 
   @override
-  PadLayout padFor(StageSpec stage) => const PadLayout(PadKind.cross, ['A', 'B', 'C', 'D']);
+  PadLayout padFor(StageSpec stage) => const PadLayout(
+    PadKind.cross,
+    ['A', 'B', 'C', 'D'],
+    words: ['PUNCH', 'HEAVY', 'JUMP', 'CLEAR'],
+    lanes: true,
+    repeat: true,
+  );
 }

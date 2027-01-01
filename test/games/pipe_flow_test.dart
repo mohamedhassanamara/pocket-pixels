@@ -62,7 +62,8 @@ void main() {
       expect(_count(level, PipeKind.bridge), PipeFlowGenerator.bridgesFor(l), reason: 'level $l');
       expect(_count(level, PipeKind.source), PipeFlowGenerator.colorsFor(l));
       expect(_count(level, PipeKind.outlet), greaterThanOrEqualTo(2));
-      expect(_count(level, PipeKind.empty), lessThanOrEqualTo(level.cells ~/ 16));
+      // A few cells the water missed, and at most four stones.
+      expect(_count(level, PipeKind.empty), lessThanOrEqualTo(level.cells ~/ 16 + 4));
       for (var c = 0; c < level.colors; c++) {
         expect(level.tiles.any((t) => t.kind == PipeKind.outlet && t.color == c), isTrue);
       }

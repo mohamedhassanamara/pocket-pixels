@@ -33,6 +33,79 @@ class GridRecallLevel {
   int get rounds => patterns.length;
 }
 
+/// Shapes of the lit cells.
+enum RecallShape {
+  /// Anywhere.
+  loose,
+
+  /// The same left and right.
+  mirrored,
+
+  /// The same after half a turn.
+  spun,
+
+  /// One connected patch.
+  patch,
+
+  /// Whole rows, columns and diagonals.
+  lines,
+
+  /// Along the edge.
+  frame;
+
+  /// [lit] cells of a board of [size]. What a shape leaves open is filled up
+  /// at random.
+  Set<int> draw(SeededRng rng, int size, int lit) {
+    final all = [for (var i = 0; i < size * size; i++) i];
+    rng.shuffle(all);
+    final out = <int>{};
+    void add(int i) {
+      if (out.length < lit) out.add(i);
+    }
+
+    switch (this) {
+      case loose:
+        break;
+      case mirrored || spun:
+        for (final i in all) {
+          final twin = this == spun ? size * size - 1 - i : i ~/ size * size + size - 1 - i % size;
+          // The last free cell goes to one that is its own twin.
+          if (i != twin && out.length + 2 > lit) continue;
+          add(i);
+          add(twin);
+        }
+      case patch:
+        add(all.first);
+        while (out.length < lit) {
+          final next = [
+            for (final i in all)
+              if (!out.contains(i) && out.any((o) => (o % size - i % size).abs() + (o ~/ size - i ~/ size).abs() == 1))
+                i,
+          ];
+          add(rng.pick(next));
+        }
+      case lines:
+        final ways = [for (var n = 0; n < size * 2 + 2; n++) n];
+        rng.shuffle(ways);
+        for (final n in ways) {
+          for (var m = 0; m < size; m++) {
+            add(switch (n) {
+              _ when n < size => n * size + m,
+              _ when n < size * 2 => m * size + n - size,
+              _ when n == size * 2 => m * size + m,
+              _ => m * size + size - 1 - m,
+            });
+          }
+        }
+      case frame:
+        bool edge(int i) => i < size || i >= size * (size - 1) || i % size == 0 || i % size == size - 1;
+        all.where(edge).forEach(add);
+    }
+    all.forEach(add);
+    return out;
+  }
+}
+
 abstract final class GridRecallGenerator {
   static const rounds = 3;
 
@@ -52,9 +125,10 @@ abstract final class GridRecallGenerator {
     final size = sizeFor(config.tier);
     final cells = List.generate(size * size, (i) => i);
     final lit = config.lerpInt(3, 10).clamp(3, cells.length ~/ 2);
+    final shape = config.vary(RecallShape.values);
     final patterns = <Set<int>>[];
     while (patterns.length < (config.longer ? rounds + 2 : rounds)) {
-      final p = rng.sample(cells, lit).toSet();
+      final p = shape.draw(rng, size, lit);
       if (patterns.isNotEmpty && patterns.last.containsAll(p)) continue;
       patterns.add(p);
     }

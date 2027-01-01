@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocket_pixels/games/adventure/epilogue.dart';
@@ -7,10 +9,11 @@ import 'package:pocket_pixels/games/adventure/shared/scene.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/games/shared/game_scope.dart';
+import 'package:pocket_pixels/games/shared/game_shell.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
-import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
 import 'package:pocket_pixels/meta/shop.dart';
+import 'package:pocket_pixels/meta/your_mix.dart';
 import 'package:pocket_pixels/progress/models.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -71,29 +74,79 @@ void main() {
     });
   });
 
-  group('daily mix', () {
-    test('never holds a casino game and reaches every campaign', () {
-      final seen = <String>{};
-      for (var d = 1; d <= 400; d++) {
-        final mix = dailyMixFor(20260000 + d, gameRegistry);
-        expect(mix, hasLength(3));
-        expect(mix.any((id) => gameById(id)!.category == GameCategory.casino), isFalse);
-        seen.addAll(mix);
+  group('your mix', () {
+    test('goes on without end, varied, and reaches every game but the casino', () {
+      final random = math.Random(7);
+      final drawn = <String>[];
+      for (var i = 0; i < 3000; i++) {
+        final recent = drawn.skip(math.max(0, drawn.length - YourMix.memory)).toList();
+        final game = YourMix.draw(gameRegistry, recent, random);
+        expect(recent, isNot(contains(game.id)));
+        if (drawn.isNotEmpty) expect(game.category, isNot(gameById(drawn.last)!.category));
+        drawn.add(game.id);
       }
-      expect(seen, containsAll([for (final g in campaigns) g.id]));
+      expect(drawn.toSet(), {
+        for (final g in gameRegistry)
+          if (g.category != GameCategory.casino) g.id,
+      });
     });
 
     test('takes any stage that is open, others their next level', () {
+      final random = math.Random(7);
       final p = PlayerProfile();
       final saga = campaigns.last;
-      expect(dailyMixLevel(saga, p, 20261220), 0);
+      final gems = gameById('gem_swap')!;
+      expect(YourMix.level(saga, p, random), 0);
       for (var i = 0; i < 9; i++) {
         p.game(saga.id).levels[i] = LevelRecord(stars: 1);
-        p.game('gem_swap').levels[i] = LevelRecord(stars: 1);
+        p.game(gems.id).levels[i] = LevelRecord(stars: 1);
       }
-      final days = {for (var d = 1; d < 200; d++) dailyMixLevel(saga, p, 20260000 + d)};
-      expect(days, {for (var i = 0; i <= 9; i++) i});
-      expect(dailyMixLevel(gameById('gem_swap')!, p, 20261220), 9);
+      expect({for (var i = 0; i < 300; i++) YourMix.level(saga, p, random)}, {for (var i = 0; i <= 9; i++) i});
+      expect(YourMix.level(gems, p, random), 9);
+    });
+
+    test('a game with every star gives any of its levels', () {
+      final random = math.Random(7);
+      final p = PlayerProfile();
+      final gems = gameById('gem_swap')!;
+      for (var i = 0; i < gems.levelCount; i++) {
+        p.game(gems.id).levels[i] = LevelRecord(stars: 3);
+      }
+      expect({for (var i = 0; i < 50; i++) YourMix.level(gems, p, random)}.length, greaterThan(10));
+    });
+
+    testWidgets('starts from home and can be skipped again and again', (tester) async {
+      final profile = PlayerProfile();
+      for (final g in gameRegistry) {
+        profile.game(g.id).tutorialSeen = true;
+      }
+      profile.settings.moodCheckIn = false;
+      final container = await pumpApp(tester, profile: profile);
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await settle();
+      await tester.tap(find.text('YOUR MIX'));
+      await settle();
+      for (var i = 1; i <= 6; i++) {
+        final shell = tester.widget<GameShell>(find.byType(GameShell));
+        expect(shell.mix, isTrue);
+        expect(container.read(progressProvider).mixRecent, hasLength(i));
+        expect(container.read(progressProvider).mixRecent.last, shell.game.id);
+        for (final label in ['START', "LET'S GO!"]) {
+          if (find.text(label).evaluate().isNotEmpty) {
+            await tester.tap(find.text(label).first);
+            await settle();
+          }
+        }
+        await tester.tap(find.bySemanticsLabel('Pause').first);
+        await settle();
+        await tester.tap(find.text('SKIP GAME'));
+        await settle();
+      }
     });
   });
 

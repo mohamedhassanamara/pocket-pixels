@@ -36,6 +36,23 @@ class SteadyLevel {
   int indexAt(double x, double y) => indexOf(((x - originX) / cell).floor(), ((y - originY) / cell).floor());
 }
 
+/// How the corridor runs.
+enum SteadyStyle {
+  wander,
+
+  /// From side to side as far as it goes.
+  sweep,
+
+  /// Down to one side, then to the other, like stairs.
+  stairs,
+
+  /// Short bends left and right.
+  zigzag,
+
+  /// Wide at the top, narrow at the bottom.
+  funnel,
+}
+
 abstract final class SteadyGenerator {
   /// Corridor width: 20 px at level 1 down to 13 px at level 30.
   static int cellFor(double difficulty) => math.max(12, 20 - 7 * difficulty).round();
@@ -54,6 +71,8 @@ abstract final class SteadyGenerator {
 
     var c = rng.nextInt(cols);
     var r = 0;
+    final style = config.vary(SteadyStyle.values);
+    var way = rng.chance(0.5) ? 1 : -1;
     final path = <(int, int)>[(c, r)];
     // Waypoint walk that always progresses downward. Vertical steps of >= 2
     // rows keep horizontal runs apart, so the corridor never touches itself.
@@ -67,7 +86,9 @@ abstract final class SteadyGenerator {
         for (var tc = 0; tc < cols; tc++)
           if ((tc - c).abs() >= minRun && (tc - c).abs() <= maxRun) tc,
       ];
-      final tc = options.isEmpty ? (c < cols / 2 ? cols - 1 : 0) : rng.pick(options);
+      final tc = options.isEmpty ? (c < cols / 2 ? cols - 1 : 0) : _pick(rng, style, options, c, way, r / rows, cols);
+      // Stairs keep their way until they reach the side.
+      if (style != SteadyStyle.stairs || (tc - c) * way < 0 || tc == 0 || tc == cols - 1) way = tc > c ? -1 : 1;
       final step = tc > c ? 1 : -1;
       while (c != tc) {
         c += step;
@@ -75,6 +96,25 @@ abstract final class SteadyGenerator {
       }
     }
     return SteadyLevel(cols: cols, rows: rows, cell: cell, path: path);
+  }
+
+  /// The next column out of [options], going [way] if the style asks for it.
+  /// [down] runs from 0 at the top to 1 at the bottom.
+  static int _pick(SeededRng rng, SteadyStyle style, List<int> options, int c, int way, double down, int cols) {
+    if (style == SteadyStyle.wander) return rng.pick(options);
+    final ahead = [
+      for (final o in options)
+        if ((o - c) * way > 0) o,
+    ];
+    final fit = (ahead.isEmpty ? options : ahead)..sort((a, b) => (a - c).abs() - (b - c).abs());
+    // One bend in four goes its own way, or corridors would soon repeat.
+    if (rng.chance(0.25)) return rng.pick(fit);
+    return switch (style) {
+      SteadyStyle.wander => rng.pick(options),
+      SteadyStyle.sweep => fit[fit.length - 1 - rng.nextInt(math.min(3, fit.length))],
+      SteadyStyle.stairs || SteadyStyle.zigzag => fit[rng.nextInt(math.min(3, fit.length))],
+      SteadyStyle.funnel => fit[((fit.length - 1) * (1 - down) + rng.range(-1, 1)).round().clamp(0, fit.length - 1)],
+    };
   }
 }
 

@@ -15,14 +15,46 @@ class PixelPairsLevel {
   final int cols;
   final int rows;
 
-  /// Symbol id per cell, row-major. Each id appears exactly twice.
+  /// Symbol id per cell, row-major. Each id appears exactly twice; -1 is a
+  /// place without a card.
   final List<int> cards;
 
   /// After this many mismatches two closed cards trade places; 0 is never.
   final int swapEvery;
   final int seed;
 
-  int get pairs => cards.length ~/ 2;
+  int get pairs => cards.where((c) => c >= 0).length ~/ 2;
+}
+
+/// Shapes of the table. The number of cards never depends on the shape.
+enum PairsTable {
+  block,
+  flipped,
+  corners,
+  window,
+  both;
+
+  /// Columns, rows and empty places for [cards] cards whose plain grid is
+  /// [plain], or null where the shape does not work out.
+  (int cols, int rows, Set<int> gaps)? fit(int cards, (int, int) plain) {
+    final (pc, pr) = plain;
+    if (this == block) return (pc, pr, const {});
+    if (this == flipped) return pc == pr || pr > 6 ? null : (pr, pc, const {});
+    (int, int, Set<int>)? best;
+    for (var cols = 3; cols <= 6; cols++) {
+      for (var rows = cols; rows <= 8; rows++) {
+        final gaps = {
+          if (this != window) ...{0, cols - 1, (rows - 1) * cols, rows * cols - 1},
+          if (this != corners)
+            for (final r in {(rows - 1) ~/ 2, rows ~/ 2})
+              for (final c in {(cols - 1) ~/ 2, cols ~/ 2}) r * cols + c,
+        };
+        if (cols * rows - gaps.length != cards) continue;
+        if (best == null || rows - cols < best.$2 - best.$1) best = (cols, rows, gaps);
+      }
+    }
+    return best;
+  }
 }
 
 abstract final class PixelPairsGenerator {
@@ -42,12 +74,18 @@ abstract final class PixelPairsGenerator {
   static int swapEveryFor(int tier) => tier < 15 ? 0 : math.max(3, 8 - (tier - 15) ~/ 4);
 
   static PixelPairsLevel generate(LevelConfig config, {int symbolCount = 18}) {
-    final (cols, rows) = sizeFor(config.tier);
+    final plain = sizeFor(config.tier);
+    final count = plain.$1 * plain.$2;
+    final tables = [for (final t in PairsTable.values) ?t.fit(count, plain)];
+    final (cols, rows, gaps) = config.vary(tables);
     final rng = SeededRng(config.seed);
-    final pairs = cols * rows ~/ 2;
+    final pairs = count ~/ 2;
     final symbols = rng.sample(List.generate(symbolCount, (i) => i), pairs);
     final cards = [...symbols, ...symbols];
     rng.shuffle(cards);
+    for (final g in gaps.toList()..sort()) {
+      cards.insert(g, -1);
+    }
     return PixelPairsLevel(
       cols: cols,
       rows: rows,
@@ -64,7 +102,7 @@ enum FlipOutcome { ignored, first, match, mismatch }
 class PixelPairsLogic {
   PixelPairsLogic(this.level)
     : cards = [...level.cards],
-      matched = List.filled(level.cards.length, false),
+      matched = [for (final c in level.cards) c < 0],
       _rng = SeededRng(level.seed ^ 0x51AB);
 
   final PixelPairsLevel level;
@@ -80,7 +118,7 @@ class PixelPairsLogic {
 
   bool isFaceUp(int i) => matched[i] || i == first || i == second;
   bool get waitingToHide => second != null;
-  int get matchedPairs => matched.where((m) => m).length ~/ 2;
+  int get matchedPairs => level.pairs - matched.where((m) => !m).length ~/ 2;
   bool get done => matchedPairs == level.pairs;
 
   FlipOutcome flip(int i) {

@@ -19,3 +19,6 @@ every second level hides two *odd bells* that have no partner. Star limits shrin
 stated distance apart.
 
 **Modifiers:** swift (bells close sooner), decoys (two odd bells), sharp, sway, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): deep, middle and small
+bells; few bells also change their number of columns.

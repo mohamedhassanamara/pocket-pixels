@@ -56,7 +56,7 @@ void main() {
         expect(level.boards.length, inInclusiveRange(4, 6));
         for (final b in level.boards) {
           final reason = 'level $l ${b.kind}';
-          expect(b.size, OddOneOutGenerator.sizeFor(l));
+          expect((b.size - OddOneOutGenerator.sizeFor(l)).abs(), lessThanOrEqualTo(1));
           final odd = [
             for (var i = 0; i < b.cells; i++)
               if (OddGrid.diff(b.spriteAt(i), b.base) > 0) i,

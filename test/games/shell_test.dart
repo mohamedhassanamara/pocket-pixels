@@ -63,6 +63,15 @@ void main() {
     expect(find.text('NEXT'), findsNothing);
   });
 
+  testWidgets('Your Mix goes on after a loss', (tester) async {
+    await pumpGame(tester, const _FakeGame(stars: 0), mix: true);
+    await tester.pump();
+    await tester.tap(find.byType(GestureDetector).last);
+    await tester.pump();
+    expect(find.text('TRY AGAIN'), findsOneWidget);
+    expect(find.text('NEXT GAME'), findsOneWidget);
+  });
+
   testWidgets('pause menu opens and resumes', (tester) async {
     await pumpGame(tester, const _FakeGame());
     await tester.pump();

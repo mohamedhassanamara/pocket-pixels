@@ -5,6 +5,30 @@ import 'package:pocket_pixels/core/rng/seeded_rng.dart';
 import 'package:pocket_pixels/games/crate_push/crate_push_logic.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 
+/// Floor plans.
+enum CratePlan {
+  /// Loose blocks anywhere.
+  rubble,
+
+  /// The same blocks left and right.
+  hall,
+
+  /// Single pillars with aisles between them.
+  pillars,
+
+  /// Two rooms and a doorway.
+  doorway,
+
+  /// Corners bitten off, open in the middle.
+  round,
+
+  /// One solid block to walk around.
+  island,
+}
+
+/// Where the targets lie.
+enum CrateGoals { anywhere, store, line, apart }
+
 /// Builds Crate Push levels backwards: a random room with every crate already
 /// on its goal, then a breadth-first search over everything that can come
 /// *before* that (walking back, and pulling crates off).
@@ -35,11 +59,17 @@ abstract final class CratePushGenerator {
   static CrateLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
     final tier = config.tier;
-    final (w, h) = roomFor(tier);
+    // Every other room stands upright.
+    final (long, short) = roomFor(tier);
+    final (w, h) = config.vary(const [true, false], salt: 2) ? (long, short) : (short, long);
+    final plan = config.vary(CratePlan.values);
+    final goals = config.vary(CrateGoals.values, salt: 1);
     final want = movesFor(config);
     _Search? best;
-    for (var i = 0; best == null || (i < rooms && best.score < want); i++) {
-      final room = _Room.random(rng, w, h, cratesFor(tier));
+    bool enough(int i) => best!.score >= want || i >= rooms && (best.score >= want * 0.7 || i >= 40);
+    for (var i = 0; best == null || !enough(i); i++) {
+      // A plan that turns out too easy gives way to loose blocks.
+      final room = _Room.random(rng, w, h, cratesFor(tier), i < rooms ? plan : CratePlan.rubble, goals);
       if (room == null) continue;
       final search = _Search(room, want)..run();
       if (search.pick(rng) && (best == null || search.score > best.score)) best = search;
@@ -59,21 +89,10 @@ class _Room {
   /// In rising order.
   final List<int> goals;
 
-  static _Room? random(SeededRng rng, int w, int h, int crates) {
+  static _Room? random(SeededRng rng, int w, int h, int crates, CratePlan plan, CrateGoals style) {
     final cells = w * h;
     final walls = List.filled(cells, false);
-    // Blocks of one or two cells give corners to work around.
-    final wanted = (cells * 0.16).round() + rng.nextInt(3);
-    for (var n = 0; n < wanted;) {
-      final i = rng.nextInt(cells);
-      walls[i] = true;
-      n++;
-      if (n < wanted && rng.chance(0.45)) {
-        final j = rng.chance(0.5) ? (i % w < w - 1 ? i + 1 : i - 1) : (i + w < cells ? i + w : i - w);
-        walls[j] = true;
-        n++;
-      }
-    }
+    _build(rng, walls, w, h, plan);
     // Keep the largest connected floor, wall up the rest.
     var floor = <int>{};
     final seen = <int>{};
@@ -107,13 +126,93 @@ class _Room {
     ];
     if (spots.length < crates + 2) return null;
     rng.shuffle(spots);
-    // Half of the rooms gather their goals in one corner, like a store room.
-    if (rng.chance(0.5)) {
-      final c = spots.first;
-      int far(int i) => (i % w - c % w).abs() + (i ~/ w - c ~/ w).abs();
-      spots.sort((a, b) => far(a) - far(b));
+    final c = spots.first;
+    final (cx, cy) = (c % w, c ~/ w);
+    int far(int i) => (i % w - cx).abs() + (i ~/ w - cy).abs();
+    switch (style) {
+      case CrateGoals.anywhere:
+        break;
+      case CrateGoals.store:
+        spots.sort((a, b) => far(a) - far(b));
+      case CrateGoals.line:
+        // Off the line counts for more than far along it.
+        final upright = rng.chance(0.5);
+        int off(int i) => far(i) + 9 * (upright ? (i % w - cx).abs() : (i ~/ w - cy).abs());
+        spots.sort((a, b) => off(a) - off(b));
+      case CrateGoals.apart:
+        for (var n = 1; n < crates; n++) {
+          int near(int i) =>
+              [for (final g in spots.take(n)) (i % w - g % w).abs() + (i ~/ w - g ~/ w).abs()].reduce(math.min);
+          final next = spots.skip(n).reduce((a, b) => near(b) > near(a) ? b : a);
+          spots
+            ..remove(next)
+            ..insert(n, next);
+        }
     }
     return _Room(w, h, walls, spots.take(crates).toList()..sort());
+  }
+
+  static void _build(SeededRng rng, List<bool> walls, int w, int h, CratePlan plan) {
+    final cells = w * h;
+    void put(int x, int y) {
+      if (x >= 0 && y >= 0 && x < w && y < h) walls[y * w + x] = true;
+    }
+
+    // Blocks of one or two cells give corners to work around.
+    void rubble(int wanted, {bool twin = false}) {
+      void block(int i) {
+        walls[i] = true;
+        if (twin) put(w - 1 - i % w, i ~/ w);
+      }
+
+      for (var n = 0; n < wanted;) {
+        final i = rng.nextInt(cells);
+        block(i);
+        n++;
+        if (n < wanted && rng.chance(0.45)) {
+          block(rng.chance(0.5) ? (i % w < w - 1 ? i + 1 : i - 1) : (i + w < cells ? i + w : i - w));
+          n++;
+        }
+      }
+    }
+
+    switch (plan) {
+      case CratePlan.rubble:
+        rubble((cells * 0.16).round() + rng.nextInt(3));
+      case CratePlan.hall:
+        rubble((cells * 0.09).round() + rng.nextInt(2), twin: true);
+      case CratePlan.pillars:
+        final (ox, oy) = (rng.nextInt(2), rng.nextInt(2));
+        for (var y = oy; y < h; y += 2) {
+          for (var x = ox; x < w; x += 2) {
+            if (rng.chance(0.6)) put(x, y);
+          }
+        }
+      case CratePlan.doorway:
+        final upright = w > h || w == h && rng.chance(0.5);
+        final length = upright ? h : w;
+        final at = (upright ? w : h) ~/ 2 - rng.nextInt(2);
+        final door = rng.nextInt(length - 1);
+        for (var n = 0; n < length; n++) {
+          // Two cells wide, so crates can be steered through it.
+          if (n == door || n == door + 1) continue;
+          upright ? put(at, n) : put(n, at);
+        }
+        rubble(rng.nextInt(2));
+      case CratePlan.round:
+        for (final (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]) {
+          put(x, y);
+          if (cells > 20 && rng.chance(0.4)) put(x == 0 ? 1 : x - 1, y);
+        }
+        rubble(rng.nextInt(3));
+      case CratePlan.island:
+        final x = rng.range(1, w - 3 < 1 ? 1 : w - 3);
+        final y = rng.range(1, h - 3 < 1 ? 1 : h - 3);
+        put(x, y);
+        put(x + 1, y);
+        if (cells > 20) put(rng.chance(0.5) ? x : x + 1, y + 1);
+        rubble(rng.nextInt(3));
+    }
   }
 
   static int _next(int i, int d, int w, int h) => switch (d) {

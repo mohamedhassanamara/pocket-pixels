@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
@@ -7,6 +8,7 @@ import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
 import 'package:pocket_pixels/meta/shop.dart';
+import 'package:pocket_pixels/meta/your_mix.dart';
 import 'package:pocket_pixels/progress/apply_result.dart';
 import 'package:pocket_pixels/progress/gauntlet_result.dart';
 import 'package:pocket_pixels/progress/models.dart';
@@ -25,6 +27,8 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 final progressProvider = NotifierProvider<ProgressController, PlayerProfile>(ProgressController.new);
 
 class ProgressController extends Notifier<PlayerProfile> {
+  final _random = math.Random();
+
   @override
   PlayerProfile build() {
     final p = ref.read(initialProfileProvider).copy();
@@ -168,22 +172,17 @@ class ProgressController extends Notifier<PlayerProfile> {
     if (p.moods.length > 60) p.moods.removeRange(0, p.moods.length - 60);
   });
 
-  /// Daily Mix bookkeeping. [step] is how many mix games are done today.
-  void setDailyMixStep(int step) => _mutate((p) {
-    final today = dateKey(_now);
-    if (p.dailyMixDateKey != today) {
-      p
-        ..dailyMixDateKey = today
-        ..dailyMixStep = 0;
-    }
-    p.dailyMixStep = step;
-    if (step == 3) {
-      p.addCounter('dailyMixes', 1);
-      Achievements.check(p, _context);
-    }
+  /// Draws the next game of Your Mix and remembers it, so it does not come
+  /// back soon.
+  ({MiniGame game, int level}) drawMix() => _mutate((p) {
+    final game = YourMix.draw(gameRegistry, p.mixRecent, _random);
+    p.mixRecent.add(game.id);
+    if (p.mixRecent.length > YourMix.memory) p.mixRecent.removeRange(0, p.mixRecent.length - YourMix.memory);
+    return (game: game, level: YourMix.level(game, p, _random));
   });
 
-  int dailyMixStepToday() => state.dailyMixDateKey == dateKey(_now) ? state.dailyMixStep : 0;
+  /// Counts a cleared game of Your Mix.
+  void addMixClear() => updateAndCheck((p) => p.addCounter('mixGames', 1));
 
   Future<void> resetAll() async {
     final settings = state.settings;

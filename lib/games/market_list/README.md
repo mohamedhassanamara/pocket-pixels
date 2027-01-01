@@ -22,3 +22,8 @@ list length (at most 8) and the seconds per food, which keep falling past the la
 
 **Modifiers:** swift (less time with the list), reverse (pick the list from bottom to top), sharp,
 time bonus, fog.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): shelves of 8 or 9, then
+12, then 15 or 16 places in different grids. The order counts in one of three levels from tier 2 and
+in two of three from tier 15 (this replaces "from level 16" above); early ordered lists get 15% more
+time, late free ones 15% less.

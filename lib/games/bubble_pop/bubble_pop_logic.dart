@@ -15,6 +15,24 @@ const double kFieldHeight = 320;
 /// Bubbles spawn below this line and float up to y = 0.
 const double kFieldBottom = 300;
 
+/// Where the bubbles rise.
+enum BubbleStream {
+  anywhere,
+  columns,
+  weave,
+  sides,
+  fountain;
+
+  /// Place across the field, 0..1.
+  double at(SeededRng rng, double time) => switch (this) {
+    anywhere => rng.nextDouble(),
+    columns => (rng.nextInt(5) + 0.3 + rng.nextDouble() * 0.4) / 5,
+    weave => 0.5 + math.sin(time * 0.8) * 0.42 + (rng.nextDouble() - 0.5) * 0.16,
+    sides => rng.chance(0.5) ? rng.nextDouble() * 0.3 : 1 - rng.nextDouble() * 0.3,
+    fountain => 0.5 + (rng.nextDouble() + rng.nextDouble() - 1) * 0.4,
+  };
+}
+
 class BubblePopLevel {
   const BubblePopLevel({
     required this.targetCount,
@@ -28,7 +46,10 @@ class BubblePopLevel {
     required this.targetChance,
     required this.seed,
     this.endless = false,
+    this.stream = BubbleStream.anywhere,
   });
+
+  final BubbleStream stream;
 
   /// Target bubbles to pop (0 in endless).
   final int targetCount;
@@ -101,6 +122,7 @@ abstract final class BubblePopGenerator {
       riseMin: config.lerp(12, 20),
       riseMax: config.lerp(18, 30),
       targetChance: math.max(0.3, config.lerp(0.6, 0.35)),
+      stream: config.vary(BubbleStream.values),
       seed: config.seed,
     );
   }
@@ -196,7 +218,7 @@ class BubbleField {
     b
       ..state = Bubble.alive
       ..size = _rng.chance(0.5) ? 16 : 12
-      ..baseX = 12 + _rng.nextDouble() * (kFieldWidth - 24)
+      ..baseX = 12 + level.stream.at(_rng, time) * (kFieldWidth - 24)
       ..x = b.baseX
       ..y = kFieldBottom + 16
       ..speed = level.riseMin + _rng.nextDouble() * (level.riseMax - level.riseMin)

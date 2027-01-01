@@ -25,3 +25,7 @@ wide that wanders more and more, 0 to 7 junk rows under the other missions.
 
 **Modifiers:** upside down (blocks fall upwards), swift (18% faster), marathon (a quarter longer),
 fog, sharp. A simple bot in the tests wins every one of the levels.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): the junk comes in seven
+piles (`JunkPile`: scattered, well, stairs, hill, valley, slope, towers). Dig missions have no
+stairs.

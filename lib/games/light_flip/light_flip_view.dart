@@ -167,6 +167,7 @@ class _FlipPainter extends CustomPainter {
     strokeRectPx(canvas, board, _edge..color = pc(flashing ? P.white : P.slate));
     final symScale = layout.cell >= 34 ? 2.0 : 1.0;
     for (var i = 0; i < logic.lights.length; i++) {
+      if (logic.level.isGap(i)) continue;
       var r = layout.rect(i);
       final t = pop[i];
       if (t > 0) {

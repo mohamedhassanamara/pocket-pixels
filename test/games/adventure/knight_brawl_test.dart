@@ -79,6 +79,26 @@ void main() {
   checkCampaignOnScreen(_game);
   checkCampaignDrawing(_game, prepare: (s) => (s as BrawlSim)..arm = Arm.lance);
 
+  test('a punch turns to the only rascal in reach, for a person', () {
+    for (final thumbs in [true, false]) {
+      final s = _lab()..face = 1;
+      s.spawn(0, s.x - 20, s.lane);
+      _run(s, 1, StagePad(held: 1, pressed: 1, thumbs: thumbs));
+      expect(s.face, thumbs ? -1 : 1);
+    }
+  });
+
+  test('a press just before the hero is free again still counts, an early one does not', () {
+    for (final (early, move) in [(5, Move.light), (20, Move.free)]) {
+      final s = _lab();
+      _run(s, 1, _b);
+      _run(s, BrawlSim.heavySteps - early);
+      _run(s, 1, _a);
+      _run(s, early + 2);
+      expect(s.move, move, reason: '$early steps early');
+    }
+  });
+
   group('streets', () {
     test('blocks are two lanes of nine known cells', () {
       for (final MapEntry(:key, :value) in BrawlStreets.all.entries) {

@@ -19,3 +19,6 @@ open lilies slowly close again. Ends with DONE or after 5 minutes.
 
 **Stars:** always 3 for finishing (calm game). Score = 50 per koi home + 5 per
 snack.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): lilies grow anywhere, in
+a ring, on the banks, the shores or along a stream (`PondShape`).

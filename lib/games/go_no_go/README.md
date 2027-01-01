@@ -20,3 +20,6 @@ stops at 0.5 s.
 
 **Modifiers:** swift (12% less time), decoys (every wrong critter is a look-alike), marathon (ten
 more), reverse (tap all but the smiley), sharp.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): four rhythms and five
+paths of the critters (`CritterPath`: anywhere, sides, parade, rim, near).

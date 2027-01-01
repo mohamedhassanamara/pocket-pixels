@@ -65,6 +65,31 @@ class GemLevel {
   );
 }
 
+/// Where the ice lies.
+enum IceField {
+  patches,
+  frame,
+  diamond,
+  columns,
+  rows,
+  checker,
+  floor,
+  cross;
+
+  /// How early the cell [x] columns from the edge (0..3) in row [y] freezes;
+  /// lower comes first, ties are drawn.
+  int order(int x, int y) => switch (this) {
+    patches => 0,
+    frame => math.min(x, math.min(y, kGemSide - 1 - y)),
+    diamond => 3 - x + (y - 3.5).abs().floor(),
+    columns => x.isOdd ? 0 : 1,
+    rows => y.isOdd ? 0 : 1,
+    checker => (x + y).isEven ? 0 : 1,
+    floor => kGemSide - 1 - y,
+    cross => math.min(3 - x, (y - 3.5).abs().floor()),
+  };
+}
+
 abstract final class GemSwapGenerator {
   static GemLevel generate(LevelConfig c) {
     final rng = SeededRng(c.seed);
@@ -83,7 +108,9 @@ abstract final class GemSwapGenerator {
       }
     }
     final ice = List.filled(_cells, false);
-    if (wants.contains(1)) _freeze(ice, rng, (c.lerp(12, 28) * light / (wants.length > 1 ? 1.4 : 1)).round());
+    if (wants.contains(1)) {
+      _freeze(ice, rng, c.vary(IceField.values), (c.lerp(12, 28) * light / (wants.length > 1 ? 1.4 : 1)).round());
+    }
     final acorns = wants.contains(2) ? (tier < 15 ? 2 : 3) : 0;
     final board = _board(rng, kinds, rng.sample([for (var x = 1; x < kGemSide - 1; x++) x], acorns));
     final level = GemLevel(
@@ -101,12 +128,15 @@ abstract final class GemSwapGenerator {
   }
 
   /// Ice in mirrored patches, away from the corners where matches are rare.
-  static void _freeze(List<bool> ice, SeededRng rng, int count) {
+  static void _freeze(List<bool> ice, SeededRng rng, IceField field, int count) {
+    final cells = [
+      for (var y = 1; y < kGemSide; y++)
+        for (var x = 0; x < kGemSide ~/ 2; x++)
+          if (x > 0 || y < kGemSide - 1) (x: x, y: y, rank: field.order(x, y) * 100 + rng.nextInt(100)),
+    ]..sort((a, b) => a.rank - b.rank);
     var n = 0;
-    while (n < count) {
-      final x = rng.range(0, 3);
-      final y = rng.range(1, kGemSide - 1);
-      if ((x == 0 && y == kGemSide - 1) || ice[y * kGemSide + x]) continue;
+    for (final (:x, :y, rank: _) in cells) {
+      if (n >= count) break;
       ice[y * kGemSide + x] = true;
       ice[y * kGemSide + kGemSide - 1 - x] = true;
       n += 2;

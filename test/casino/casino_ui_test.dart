@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pixels/casino/bankroll.dart';
@@ -7,8 +9,8 @@ import 'package:pocket_pixels/casino/casino_widgets.dart';
 import 'package:pocket_pixels/games/game_contract.dart';
 import 'package:pocket_pixels/games/game_registry.dart';
 import 'package:pocket_pixels/meta/achievements.dart';
-import 'package:pocket_pixels/meta/daily_mix.dart';
 import 'package:pocket_pixels/meta/missions.dart';
+import 'package:pocket_pixels/meta/your_mix.dart';
 import 'package:pocket_pixels/progress/apply_special.dart';
 import 'package:pocket_pixels/progress/player_profile.dart';
 import 'package:pocket_pixels/progress/progress_controller.dart';
@@ -63,11 +65,11 @@ void main() {
     expect(xps, {casinoTableXp});
   });
 
-  test('daily mix and missions never involve the casino', () {
+  test('your mix and missions never involve the casino', () {
     final casinoIds = games.map((g) => g.id).toSet();
-    for (var d = 0; d < 400; d++) {
-      final key = 20260101 + d;
-      expect(dailyMixFor(key, gameRegistry).toSet().intersection(casinoIds), isEmpty);
+    final random = math.Random(1);
+    for (var i = 0; i < 400; i++) {
+      expect(casinoIds, isNot(contains(YourMix.draw(gameRegistry, [], random).id)));
     }
     for (final t in Missions.pool) {
       expect(t.category, isNot(GameCategory.casino));

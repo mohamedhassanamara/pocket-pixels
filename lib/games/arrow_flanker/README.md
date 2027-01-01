@@ -24,3 +24,6 @@ mislead you.
 
 **Modifiers:** swift (shorter window), decoys (90% conflict), marathon (eight more rows), reverse
 (tap the opposite; the marker turns red), sharp, negative.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): four rhythms, four ways
+for the row to move (`FlankerDrift`), and in every other level one direction comes more often.

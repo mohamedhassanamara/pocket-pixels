@@ -44,6 +44,19 @@ class RoomShiftLevel {
   int get totalChanges => rounds.fold(0, (s, r) => s + r.changes.length);
 }
 
+/// What goes on in the rooms of a level.
+enum RoomCase {
+  mixed(ShiftKind.values),
+  movers([ShiftKind.move]),
+  thief([ShiftKind.vanish]),
+  traders([ShiftKind.swap]),
+  removal([ShiftKind.move, ShiftKind.vanish]);
+
+  RoomCase(this.kinds);
+
+  final List<ShiftKind> kinds;
+}
+
 abstract final class RoomShiftGenerator {
   static int roundsFor(int level) => level < 10 ? 3 : (level < 20 ? 4 : 5);
 
@@ -64,17 +77,36 @@ abstract final class RoomShiftGenerator {
   static RoomShiftLevel generate(LevelConfig config) {
     final rng = SeededRng(config.seed);
     final level = config.tier;
+    final swaps = level >= swapsFrom;
+    final kinds = [
+      for (final k in config.vary(RoomCase.values).kinds)
+        if (swaps || k != ShiftKind.swap) k,
+    ];
+    // Bare walls, an even room or bare floors.
+    final wall = config.vary(const [0.4, 0.25, 0.5], salt: 1);
     return RoomShiftLevel(
       lookSeconds: config.lerp(6, 4.5) * config.pace,
       rounds: [
         for (var i = 0; i < roundsFor(level) + (config.longer ? 1 : 0); i++)
-          _round(rng, objectsFor(config), changesFor(level), swaps: level >= swapsFrom),
+          _round(
+            rng,
+            objectsFor(config),
+            changesFor(level),
+            kinds: kinds.isEmpty ? const [ShiftKind.move] : kinds,
+            wall: wall,
+          ),
       ],
     );
   }
 
-  static RoomRound _round(SeededRng rng, int objects, int changeCount, {required bool swaps}) {
-    final onWall = (objects * 0.4).round();
+  static RoomRound _round(
+    SeededRng rng,
+    int objects,
+    int changeCount, {
+    required List<ShiftKind> kinds,
+    required double wall,
+  }) {
+    final onWall = (objects * wall).round().clamp(1, kWallObjects);
     final before = List.filled(kPlaces, -1);
     _furnish(rng, before, 0, kWallPlaces, 0, kWallObjects, onWall);
     _furnish(rng, before, kWallPlaces, kPlaces, kWallObjects, kFloorObjects, objects - onWall);
@@ -86,7 +118,7 @@ abstract final class RoomShiftGenerator {
         for (var p = 0; p < kPlaces; p++)
           if (before[p] >= 0 && !used.contains(p)) p,
       ]);
-      final kind = rng.pick(swaps ? ShiftKind.values : const [ShiftKind.move, ShiftKind.vanish]);
+      final kind = rng.pick(kinds);
       final places = [from];
       if (kind != ShiftKind.vanish) {
         // Things stay on their wall or floor, and no place is used twice.

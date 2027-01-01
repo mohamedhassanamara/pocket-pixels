@@ -61,6 +61,18 @@ abstract final class OddGrid {
   ];
 }
 
+/// What the boards of a level have in common.
+enum OddTheme {
+  /// Every kind of difference in turn.
+  mixed,
+
+  /// One kind all through.
+  single,
+
+  /// Two kinds that take turns.
+  pair,
+}
+
 abstract final class OddOneOutGenerator {
   /// A turned or flipped picture must differ in at least this many cells of its
   /// outline, so the change never depends on colour.
@@ -109,23 +121,32 @@ abstract final class OddOneOutGenerator {
     final rng = SeededRng(config.seed);
     final count = boardsFor(level) + (config.longer ? 2 : 0);
     final kinds = <OddKind>[];
+    final theme = config.vary(OddTheme.values);
+    final main = config.vary(OddKind.values, salt: 1);
+    final other = OddKind.values[(main.index + 1 + rng.nextInt(3)) % 4];
     while (kinds.length < count) {
-      final round = [...OddKind.values];
+      final round = switch (theme) {
+        OddTheme.mixed => [...OddKind.values],
+        OddTheme.single => [main],
+        OddTheme.pair => [main, other],
+      };
       rng.shuffle(round);
-      kinds.addAll(round);
+      kinds.addAll(round.take(count - kinds.length));
     }
     final pictures = [
       for (final p in rng.sample(OddSprites.all, count)) dress(rng, p, recolour: level >= recolourFrom),
     ];
-    final size = sizeFor(level);
+    // Boards of one size, or growing, or shrinking.
+    final slope = config.vary(const [0, 1, -1], salt: 2);
+    int size(int i) => (sizeFor(level) + ((i / (count - 1) - 0.5) * 2 * slope).round()).clamp(3, 8);
     final subtlety = subtletyFor(level);
     return OddLevel([
       for (var i = 0; i < count; i++)
         // Without colour, shade boards become bolder shape boards.
         if (shapeMode && kinds[i] == OddKind.shade)
-          _board(rng, pictures[i], size, OddKind.pixels, 5 - subtlety)
+          _board(rng, pictures[i], size(i), OddKind.pixels, 5 - subtlety)
         else
-          _board(rng, pictures[i], size, kinds[i], const [4, 2, 1][subtlety], subtlety),
+          _board(rng, pictures[i], size(i), kinds[i], const [4, 2, 1][subtlety], subtlety),
     ]);
   }
 

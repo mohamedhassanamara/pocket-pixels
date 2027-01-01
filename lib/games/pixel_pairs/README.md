@@ -14,3 +14,7 @@ places in plain sight. Symbols are sampled from 18 shapes, each in its own colou
 
 **Stars:** mismatches ≤ pairs → 3, ≤ 2 × pairs → 2, otherwise 1. From World 4 both
 limits shrink, to 70% at the end.
+
+**Variety:** neighbouring levels never share a style (`LevelConfig.vary`): the table is a block, a
+block on its side, or has its corners, its middle or both cut out (`PairsTable`). The number of
+cards never changes with the shape.
